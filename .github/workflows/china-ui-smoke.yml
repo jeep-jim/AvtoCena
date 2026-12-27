@@ -7,15 +7,15 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 45
     steps:
       - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: |
-          for i in {1..50}; do
-            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="46ebecfc862647dd49f06b701e96aa199fefc0d7"';then break;fi
-            sleep 10
+          for i in {1..150}; do
+            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="cb531d3d44efe37cde14054f04f0c4f216cad4aa"';then break;fi
+            sleep 15
           done
-          curl --max-time 15 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="46ebecfc862647dd49f06b701e96aa199fefc0d7"'
+          curl --max-time 15 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="cb531d3d44efe37cde14054f04f0c4f216cad4aa"'
       - run: |
           node --input-type=module <<'NODE'
           import {chromium} from 'playwright-core'
@@ -40,17 +40,17 @@ jobs:
             await card.hover()
             const next=card.locator('[data-photo-arrow="next"]')
             await next.waitFor()
-            await page.waitForTimeout(1800)
+            await page.waitForTimeout(150)
             const timings=await card.evaluate(async el=>{
               const get=()=>[...el.querySelectorAll('img[data-photo-primary]')].find(i=>i.complete&&i.naturalWidth&&i.src.includes('view=card')&&i.checkVisibility({checkOpacity:true}))?.src
-              const ms=[]
+              const ms=[],seen=new Set([get()])
               for(let k=0;k<4;k++){
                 const before=get(),start=performance.now()
                 el.querySelector('[data-photo-arrow="next"]').click()
                 do{await new Promise(requestAnimationFrame)}while((!get()||get()===before)&&performance.now()-start<4500)
-                ms.push(Math.round(performance.now()-start))
+                seen.add(get());ms.push(Math.round(performance.now()-start))
               }
-              return ms
+              return {ms,distinct:seen.size}
             })
             console.log('CLICK_TO_VISIBLE_MS',timings)
             for(const theme of ['light','dark']){
@@ -60,6 +60,6 @@ jobs:
             }
             console.log('OTHER',await page.locator('[data-related-market]').evaluateAll(els=>els.map(e=>[e.dataset.relatedMarket,e.querySelectorAll('article').length])))
             assert.ok(await page.locator('[data-related-market] article').count())
-            assert.ok(timings.every(t=>t<4500))
+            assert.ok(timings.ms.every(t=>t<900))
           }finally{await browser.close()}
           NODE
