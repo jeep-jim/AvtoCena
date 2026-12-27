@@ -35,7 +35,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
   if(!found)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:false}};
   const {showcase,offer}=found;const calculation=calculateSpecial(showcase,offer,q.estimate?decodeShareDraft(q.estimate)?.deliveryCity||"":"");
   const title=offerShareTitle({title:specialTitle(offer),year:offer.year,engineCc:offer.engineCc,fuel:offer.fuel,totalRub:calculation.totalRub});
-  return metadata(q.share==='3'?title.replace(/ — (?:[\d ]+ ₽|Цена уточняется)$/,''):title,`${calculation.city?'Доставка: '+calculation.city+'. ':''}Фотографии, комплектация и условия покупки — в карточке автомобиля.`,absoluteAvtocenaUrl(`/cars/offer/${id}`),offer.photos.slice(0,3).map(p=>absoluteAvtocenaUrl(p.url)),!q.preview);
+  return metadata(title,`${calculation.city?'Доставка: '+calculation.city+'. ':''}Фотографии, комплектация и условия покупки — в карточке автомобиля.`,absoluteAvtocenaUrl(`/cars/offer/${id}`),offer.photos.slice(0,3).map(p=>absoluteAvtocenaUrl(p.url)),!q.preview);
  }
  const power=Number(q.powerHp||0);const safePower=Number.isFinite(power)&&power>=20&&power<=2500?Math.round(power):0;
  const detail=await readOfferDetailForPage(id,!Boolean(q.calculation||q.estimate||q.modificationId||safePower),{market:q.market,city:q.city,preparedCut:q.preparedCut});
@@ -70,9 +70,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
   if(prepared){query.set('market','green');query.set('preparedCut',prepared.generationId);if(prepared.city)query.set('city',prepared.city);}
  }
  const url=offerShareUrl(absoluteAvtocenaUrl(offerPath(stored))+(query.size?'?'+query:''),offerPath(stored));
- // The share message already contains the calculated price; avoid repeating it in its preview.
- const previewTitle=q.share==='3'?title.replace(/ — (?:[\d ]+ ₽|Цена уточняется)$/,''):title;
  const images=rankedCatalogImageUrls(pricedOffer).slice(0,3).map(u=>absoluteAvtocenaUrl(protectedPhotoUrl(u,offer.market)));
  const privateScenario=Boolean(q.preview||q.dealer||q.calculation||q.estimate||q.powerHp||q.modificationId);
- return metadata(previewTitle,description,url,images,!privateScenario&&Boolean(scenario||visibleRub||selectionRequired||sellerPricing),absoluteAvtocenaUrl(offerPath(stored)));
+ return metadata(title,description,url,images,!privateScenario&&Boolean(scenario||visibleRub||selectionRequired||sellerPricing),absoluteAvtocenaUrl(offerPath(stored)));
 }

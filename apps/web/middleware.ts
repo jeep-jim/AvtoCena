@@ -238,6 +238,14 @@ async function dealerWorkspaceRoute(request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
+  // Small, non-streamed document for unfurlers, including clients without a bot UA.
+  const share = /^\/s\/([a-zA-Z0-9_-]{16})$/.exec(request.nextUrl.pathname);
+  if (share && ['GET','HEAD'].includes(request.method) && !request.headers.has('rsc') &&
+      request.nextUrl.searchParams.get('open') !== 'web') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/share-card/' + share[1];
+    return NextResponse.rewrite(url);
+  }
   const workspaceResponse=await dealerWorkspaceRoute(request);
   const response = workspaceResponse||await routeRequest(request);
   // Never overwrite logout/login responses, errors, or redirects with a renewed cookie.
