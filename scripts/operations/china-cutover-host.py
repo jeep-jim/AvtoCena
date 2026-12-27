@@ -27,10 +27,14 @@ def docker(*args):
     return subprocess.check_output(['docker', *args], stderr=subprocess.DEVNULL, timeout=15)
 
 
-def sha256_file(path):
+def sha256_file(path, *, private=False):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as stream:
-        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), 'manifest_type')
+        metadata = os.fstat(stream.fileno())
+        require(stat.S_ISREG(metadata.st_mode), 'manifest_type')
+        if private:
+            require(metadata.st_uid == 0 and metadata.st_nlink == 1 and not metadata.st_mode & 0o022,
+                    'native_receipt_owner')
         data = stream.read(1024 * 1024 + 1)
     require(0 < len(data) <= 1024 * 1024, 'manifest_size')
     return hashlib.sha256(data).hexdigest(), json.loads(data)
@@ -68,18 +72,47 @@ def overlaps_native_generations(source):
     return False
 
 
+def native_identity(source):
+    require(NATIVE_ROOT in source.parents, 'native_source_path')
+    parts = source.relative_to(NATIVE_ROOT).parts
+    require(len(parts) == 4 and parts[1] == 'china-next' and parts[3] == 'generation'
+            and re.fullmatch(r'[0-9a-f]{40}', parts[0]) and re.fullmatch(r'[0-9a-f]{32}', parts[2])
+            and source.resolve(strict=True) == source, 'native_source_path')
+    return parts[0], parts[2]
+
+
 def mount_layout(source, env, labels, active):
     if source.parent == ROOT:
         require(source.resolve(strict=True) == source, 'verified_source_alias')
         return 'verified'
     require(not active, 'active_source_path')
-    release = env.get('AVTOCENA_RELEASE_SHA', '')
-    nonce = labels.get('avtocena.china.nonce', '')
-    require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'[0-9a-f]{32}', nonce)
-            and env.get('CATALOG_CHINA_LOCAL_GENERATION_DIR') == MOUNT, 'native_release_binding')
-    expected = NATIVE_ROOT / release / 'china-next' / nonce / 'generation'
-    require(source == expected and source.resolve(strict=True) == source, 'native_source_path')
-    return 'native'
+    origin_release, origin_nonce = native_identity(source)
+    serving_release = env.get('AVTOCENA_RELEASE_SHA', '')
+    require(re.fullmatch(r'[0-9a-f]{40}', serving_release)
+            and env.get('CATALOG_CHINA_LOCAL_GENERATION_DIR') == MOUNT, 'native_release_environment')
+    nonce = labels.get('avtocena.china.nonce')
+    require(nonce is None or nonce == origin_nonce, 'native_nonce_conflict')
+    if nonce == origin_nonce and serving_release == origin_release:
+        return 'native'
+    return 'native-receipt'
+
+
+def verify_retained_native_receipt(source, generation_id, digest, pricing):
+    origin_release, origin_nonce = native_identity(source)
+    registration = source.parent
+    require(registration.stat().st_uid == 0 and not registration.stat().st_mode & 0o022,
+            'native_registration_owner')
+    _, plan = sha256_file(registration / 'PLAN.json', private=True)
+    _, accepted = sha256_file(registration / 'ACCEPTED.json', private=True)
+    common = {'nonce': origin_nonce, 'generationId': generation_id,
+              'generationManifestSha256': digest, 'pricingRuntimeSha': pricing}
+    require(plan.get('runtimeSha') == origin_release and all(plan.get(k) == v for k, v in common.items()),
+            'native_plan_binding')
+    require(accepted.get('version') == 1 and accepted.get('kind') == 'china-host-acceptance-v1'
+            and accepted.get('release') == origin_release and all(accepted.get(k) == v for k, v in common.items())
+            and accepted.get('browser', {}).get('passed') is True
+            and re.fullmatch(r'sha256:[0-9a-f]{64}', accepted.get('imageId', ''))
+            and accepted['imageId'] == plan.get('imageId'), 'native_acceptance_binding')
 
 
 def observe():
@@ -121,6 +154,8 @@ def observe():
                     pricing = env.get('CATALOG_CHINA_LOCAL_RUNTIME_SHA', '')
                     require(re.fullmatch(r'[0-9a-f]{40}', pricing) and manifest['runtimeSha'] == pricing,
                             'native_pricing_binding')
+                    if layout == 'native-receipt':
+                        verify_retained_native_receipt(source, generation_id, digest, pricing)
                 require(env.get('CATALOG_CHINA_LOCAL_MANIFEST_SHA256') == digest, 'manifest_digest')
                 release, image = env.get('AVTOCENA_RELEASE_SHA', ''), c['Image']
                 require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'sha256:[0-9a-f]{64}', image),
