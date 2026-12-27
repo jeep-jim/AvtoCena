@@ -48,7 +48,11 @@ class AleadoTradesSlot(unittest.TestCase):
 class AleadoReaderAdmission(unittest.TestCase):
     def test_verified_live_reader_and_its_rollback_are_admitted(self):
         reviewed = scope['reviewed_web_reader']
-        for sha in ('cc34bda98c52cc922a8ac9f48625d53c34655fd8', '58b9f63171b221e52104981a0bb839db1f784260'):
+        for sha in (
+            '758a17a9032348772ae8b12b82efb301177f2769',
+            'cc34bda98c52cc922a8ac9f48625d53c34655fd8',
+            '58b9f63171b221e52104981a0bb839db1f784260',
+        ):
             with self.subTest(sha=sha):
                 self.assertTrue(reviewed(sha))
                 self.assertFalse(reviewed(sha[:-1]))

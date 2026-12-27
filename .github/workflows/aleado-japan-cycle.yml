@@ -122,9 +122,10 @@ jobs:
             'ece80d7832ce36461d229fd60c7016eb18a77031',
             'e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3',
             '491eebd917b45a9beb5cde6694d7b4f870fc30ea',
-            # Published Releases 52066712770 and 52072695392 verified Aleado readers.
+            # Releases 52066712770, 52072695392 and 52075296734 verified Aleado readers.
             '58b9f63171b221e52104981a0bb839db1f784260',
             'cc34bda98c52cc922a8ac9f48625d53c34655fd8',
+            '758a17a9032348772ae8b12b82efb301177f2769',
            )
           assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
