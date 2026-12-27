@@ -22,7 +22,7 @@ export type RussiaCustomsInput = {
 
 export type RussiaCustomsResult = {
   status: RussiaCustomsStatus;
-  ruleVersion: "rf_personal_m1_2026-01-01" | "rf_n1_8704_2026-09-09";
+  ruleVersion: "rf_personal_m1_util_2027" | "rf_personal_m1_2026-01-01" | "rf_n1_8704_2026-09-09";
   ageMonths?: number;
   ageBand?: RussiaCustomsAgeBand;
   ageEstimated?: boolean;
@@ -101,6 +101,96 @@ const ICE_OVER_3500_2026 = rows([
   [205.94, 176.52, 231.36], [228, 180, 236.64], [250.07, 186.36, 249.6],
   [272.13, 192.88, 263.4], [294.2, 199.68, 277.92], [316.26, 206.64, 293.16],
   [338.33, 213.84, 309.36], [367.75, 221.28, 326.4], [Infinity, 229.08, 344.28],
+]);
+
+// Постановление №1291, раздел I, годовая пара 2027. Включено в прогноз
+// с 27 декабря по Красноярску. Дату выпуска и возраст автомобиля не сдвигаем.
+function forecast2027(date: Date) {
+  return date.getTime() >= Date.parse("2026-12-26T17:00:00Z");
+}
+
+const EV_2027 = rows([
+  [58.84, 44.05, 77.48],
+  [73.55, 54.52, 90.29],
+  [95.61, 72.47, 105.2],
+  [117.68, 85.8, 122.5],
+  [139.75, 101.64, 142.69],
+  [161.81, 120.65, 166.32],
+  [183.88, 142.96, 193.78],
+  [205.94, 169.36, 225.72],
+  [Infinity, 200.64, 262.94],
+]);
+
+const ICE_UP_TO_1000_2027 = rows([
+  [117.68, 16.37, 30.36],
+  [139.75, 16.9, 31.27],
+  [161.81, 17.42, 32.21],
+  [183.88, 17.82, 33.13],
+  [Infinity, 19.01, 33.13],
+]);
+
+const ICE_1000_TO_2000_2027 = rows([
+  [117.68, 44.04, 77.48],
+  [139.75, 49.5, 82.1],
+  [161.81, 52.4, 87.12],
+  [183.88, 55.57, 92.27],
+  [205.94, 62.83, 101.11],
+  [228, 71.02, 110.62],
+  [250.07, 80.26, 121.18],
+  [272.13, 91.48, 132.66],
+  [294.2, 104.28, 145.2],
+  [316.26, 118.8, 159.06],
+  [338.33, 135.56, 174.24],
+  [367.75, 154.44, 190.74],
+  [Infinity, 176.09, 208.82],
+]);
+
+const ICE_2000_TO_3000_2027 = rows([
+  [117.68, 123.78, 187.4],
+  [139.75, 126.87, 190.08],
+  [161.81, 130.02, 192.59],
+  [183.88, 132.13, 195.36],
+  [205.94, 138.6, 201.3],
+  [228, 144.14, 207.37],
+  [250.07, 149.95, 213.05],
+  [272.13, 155.89, 218.99],
+  [294.2, 162.23, 225.19],
+  [316.26, 168.7, 231.53],
+  [338.33, 175.43, 238],
+  [367.75, 182.42, 244.6],
+  [Infinity, 189.68, 251.46],
+]);
+
+const ICE_3000_TO_3500_2027 = rows([
+  [117.68, 142.12, 217.59],
+  [139.75, 144.94, 220.04],
+  [161.81, 147.84, 222.42],
+  [183.88, 150.88, 224.8],
+  [205.94, 154.57, 227.96],
+  [228, 158.4, 233.64],
+  [250.07, 167.11, 239.58],
+  [272.13, 176.35, 246.71],
+  [294.2, 186.12, 254.1],
+  [316.26, 196.28, 261.76],
+  [338.33, 207.11, 269.54],
+  [367.75, 218.46, 277.73],
+  [Infinity, 230.47, 286.04],
+]);
+
+const ICE_OVER_3500_2027 = rows([
+  [117.68, 180.99, 237.92],
+  [139.75, 184.01, 241.43],
+  [161.81, 187.18, 245.12],
+  [183.88, 190.34, 248.82],
+  [205.94, 194.17, 254.5],
+  [228, 198, 260.3],
+  [250.07, 205, 274.56],
+  [272.13, 212.16, 289.74],
+  [294.2, 219.65, 305.71],
+  [316.26, 227.3, 322.48],
+  [338.33, 235.22, 340.3],
+  [367.75, 243.41, 359.04],
+  [Infinity, 251.99, 378.71],
 ]);
 
 function positive(value: unknown) {
@@ -252,6 +342,43 @@ export function utilizationCoefficient2026(params: {
   return undefined;
 }
 
+function combustionRows2027(engineCc: number) {
+  if (engineCc <= 1_000) return ICE_UP_TO_1000_2027;
+  if (engineCc <= 2_000) return ICE_1000_TO_2000_2027;
+  if (engineCc <= 3_000) return ICE_2000_TO_3000_2027;
+  if (engineCc <= 3_500) return ICE_3000_TO_3500_2027;
+  return ICE_OVER_3500_2027;
+}
+
+export function utilizationCoefficient2027(params: {
+  powertrainKind: RussiaPowertrainKind;
+  utilizationPowerKw: number;
+  engineCc?: number;
+  ageBand: RussiaCustomsAgeBand;
+  personalUseEligible?: boolean;
+}) {
+  const personalUse = params.personalUseEligible !== false;
+  if (params.powertrainKind === "electric" || params.powertrainKind === "series_hybrid") {
+    if (personalUse && params.utilizationPowerKw <= PERSONAL_ELECTRIC_LIMIT_KW) {
+      return params.ageBand === "up_to_3_years" ? 0.17 : 0.26;
+    }
+    return coefficientFrom(EV_2027, params.utilizationPowerKw, params.ageBand);
+  }
+  if (params.powertrainKind === "combustion" || params.powertrainKind === "other_hybrid") {
+    const engineCc = positive(params.engineCc);
+    if (!engineCc) return undefined;
+    if (personalUse && engineCc <= PERSONAL_COMBUSTION_LIMIT_CC
+      && params.utilizationPowerKw <= PERSONAL_COMBUSTION_LIMIT_KW) {
+      return params.ageBand === "up_to_3_years" ? 0.17 : 0.26;
+    }
+    // Пункт 4 для личного ввоза отличается от полной ставки пункта 2.
+    if (personalUse && engineCc <= 1000 && params.ageBand !== "up_to_3_years"
+        && params.utilizationPowerKw > 117.68 && params.utilizationPowerKw <= 139.75) return 31.28;
+    return coefficientFrom(combustionRows2027(engineCc), params.utilizationPowerKw, params.ageBand);
+  }
+  return undefined;
+}
+
 function exciseRateRubPerHp2026(powerKw: number) {
   if (powerKw <= 67.5) return 0;
   if (powerKw <= 112.5) return 64;
@@ -260,6 +387,12 @@ function exciseRateRubPerHp2026(powerKw: number) {
   if (powerKw <= 300) return 1_711;
   if (powerKw <= 375) return 1_771;
   return 1_829;
+}
+
+// НК РФ, статья 193, п. 1, подпункты 27–33. Только с даты ввоза в 2027.
+function exciseRateRubPerHp2027(kw: number) {
+  return kw <= 67.5 ? 0 : kw <= 112.5 ? 67 : kw <= 150 ? 638 : kw <= 225 ? 1044
+    : kw <= 300 ? 1779 : kw <= 375 ? 1842 : 1902;
 }
 
 function pureElectricKnownCustomsPayment(input: RussiaCustomsInput, customsValueRub: number) {
@@ -274,7 +407,7 @@ function pureElectricKnownCustomsPayment(input: RussiaCustomsInput, customsValue
     return { importDutyRub, exciseRub: 0, vatRub, excisePowerKnown: false };
   }
   const excisePowerHp = positive(input.powerHp) || excisePowerKw / 0.75;
-  const exciseRub = Math.round(excisePowerHp * exciseRateRubPerHp2026(excisePowerKw));
+  const exciseRub = Math.round(excisePowerHp * ((input.importedAt || new Date()).getUTCFullYear() === 2027 ? exciseRateRubPerHp2027 : exciseRateRubPerHp2026)(excisePowerKw));
   const vatRub = Math.round((customsValueRub + importDutyRub + exciseRub) * VAT_RATE_2026);
   return { importDutyRub, exciseRub, vatRub, excisePowerKnown: true };
 }
@@ -317,7 +450,7 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsInput): 
   const customsClearance = customsValueRub ? customsClearanceFeeRub(customsValueRub) : 0;
 
   const calculations = possibleAgeBands.map((band) => {
-    const coefficient = utilizationPowerKw ? utilizationCoefficient2026({
+    const coefficient = utilizationPowerKw ? (forecast2027(importedAt) ? utilizationCoefficient2027 : utilizationCoefficient2026)({
       powertrainKind,
       utilizationPowerKw,
       engineCc,
@@ -376,7 +509,7 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsInput): 
 
   return {
     status: complete ? "ready" : "needs_data",
-    ruleVersion: "rf_personal_m1_2026-01-01",
+    ruleVersion: forecast2027(importedAt) ? "rf_personal_m1_util_2027" : "rf_personal_m1_2026-01-01",
     ageMonths: exactAgeMonths,
     ageBand: band,
     ageEstimated,
@@ -403,14 +536,14 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsInput): 
         note: ageEstimated ? `${band}; месяц оценён консервативно` : band,
       },
       ...(pureElectric ? [
-        { id: "excise", title: "Акциз", amountRub: exciseRub, note: "Ставка 2026 года по мощности электродвигателя" },
+        { id: "excise", title: "Акциз", amountRub: exciseRub, note: `Ставка ${importedAt.getUTCFullYear()} года по мощности электродвигателя` },
         { id: "vat", title: "НДС 22%", amountRub: vatRub, note: "Таможенная стоимость + пошлина + акциз" },
       ] : []),
       {
         id: "utilization-fee",
         title: "Утилизационный сбор",
         amountRub: utilizationFeeRub,
-        note: utilizationCoefficient === undefined ? "Требуются точные данные" : `20 000 ₽ × ${utilizationCoefficient}`,
+        note: utilizationCoefficient === undefined ? "Требуются точные данные" : `${forecast2027(importedAt) ? "Ставки 2027 · " : ""}20 000 ₽ × ${utilizationCoefficient}`,
       },
     ],
   };

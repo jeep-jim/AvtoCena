@@ -335,6 +335,17 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
         <div className="min-w-0 space-y-2.5">
           <DualRange title="Объём двигателя" fromName="engineFrom" toName="engineTo" fromValue={draft.engineFrom} toValue={draft.engineTo} min={0} max={8_000} step={100} unit=" см³" onChange={(from, to) => { setField("engineFrom", from); setField("engineTo", to); }} />
           <PowerLimitCheckbox sourcePower={draft.stock === "green"} checked={draft.powerTo === "160"} onChange={(checked) => setField("powerTo", checked ? "160" : "")} />
+          <label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 text-sm font-black">
+            <input type="checkbox" className="ac-unified-checkbox ac-quick-checkbox"
+              checked={draft.yearFrom === "2022" && draft.yearTo === "2024"}
+              onChange={({target: {checked}}) => {
+                setField("yearFrom", checked ? "2022" : "");
+                setField("yearTo", checked ? "2024" : "");
+              }} />
+            <span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>3–5 лет</span><span className="text-[10px] font-black text-red-500">2022–2024 г.</span>
+            </span>
+          </label>
           {draft.market === "japan" && draft.stock !== "green" ? <JapanSanctionsCheckbox checked={draft.hideSanctioned === "1"} onChange={checked => setField("hideSanctioned", checked ? "1" : "")} /> : null}
         </div>
       </div>

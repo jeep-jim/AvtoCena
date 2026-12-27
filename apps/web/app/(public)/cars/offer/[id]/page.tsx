@@ -169,7 +169,11 @@ function priceBreakdown(offer: any): BreakdownLine[] {
         );
       }
     }
-    return customerPriceBreakdown(expandCustomsBreakdown(actual,customs), offer.calculationSnapshot?.marketConfig?.securityDepositRub);
+    const breakdown = customerPriceBreakdown(expandCustomsBreakdown(actual,customs), offer.calculationSnapshot?.marketConfig?.securityDepositRub);
+    if (customs.ruleVersion === "rf_personal_m1_util_2027") {
+      for (const row of breakdown) if (row.id === "utilization-fee") row.title = "Утилизационный сбор · 2027";
+    }
+    return breakdown;
   }
   const total = Number(offer?.totalRub || 0);
   return total ? [{ id: "total", title: "Стоимость автомобиля", amountRub: total }] : [];
