@@ -7,7 +7,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
-import {europeObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
+import {europeObservationSwitches,aleadoObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
 import {assessNativeFreshness,assessAleadoFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
 import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
   HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
@@ -550,4 +550,18 @@ test('Aleado sold section uses Krasnoyarsk month rollover and its own duration',
   assert.equal(stale.sections.trades.status,'accepted');
   assert.equal(stale.sections.sold.status,'overdue');
   assert.equal(stale.failure,true);
+});
+
+
+test('Aleado observation projects only the installed source switch and never falls back to the controller schema',()=>{
+  const saved={version:1,markets:{japan:{enabled:true}},sources:{
+    aleado_japan_feed:{enabled:true},ajes_japan_feed:{enabled:'invalid'},
+  }};
+  assert.deepEqual(aleadoObservationSwitches(saved),{
+    markets:{japan:{enabled:true}},sources:{aleado_japan_feed:{enabled:true}},
+  });
+  saved.sources.aleado_japan_feed.enabled=false;
+  assert.equal(aleadoObservationSwitches(saved).sources.aleado_japan_feed.enabled,false);
+  delete saved.sources.aleado_japan_feed;
+  assert.throws(()=>aleadoObservationSwitches(saved),/controls_unknown/);
 });
