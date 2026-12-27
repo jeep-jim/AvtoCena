@@ -36,7 +36,7 @@ export function verifyUaeInvocation({root = ROOT,environment = process.env,final
   if (['push','workflow_dispatch'].includes(environment.GITHUB_EVENT_NAME)) {
     need(!finalize,'finalize_event');
     let repair=false;
-    if (environment.GITHUB_EVENT_NAME === 'push') {
+    if (environment.GITHUB_EVENT_NAME === 'push' && environment.GITHUB_EVENT_PATH) {
       const parent=JSON.parse(execFileSync('cat',[environment.GITHUB_EVENT_PATH],{encoding:'utf8'})).before;
       need(/^[a-f0-9]{40}$/.test(parent??''),'marker_parent');
       repair=execFileSync('git',['--no-optional-locks','--no-replace-objects','diff','--name-only','--no-renames',parent,'HEAD','--'],
