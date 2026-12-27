@@ -2,7 +2,9 @@ name: Refresh independent UAE catalog
 on:
   push:
     branches: [main]
-    paths: [.github/market-runs/catalog-next-uae-cycle.json]
+    paths:
+      - .github/market-runs/catalog-next-uae-cycle.json
+      - .github/market-runs/uae-management-pricing-52146659834.json
   schedule:
     # Check elapsed 48 hours. An hourly clock avoids day-of-month resets and
     # a delayed prior run accidentally turning the cadence into three days.

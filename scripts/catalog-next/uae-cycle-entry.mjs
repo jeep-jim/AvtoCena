@@ -1,10 +1,12 @@
 import {selectManagementPreparationPlan,isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
-import {uaeFreightPlan,uaeRepriceNeeded,UAE_FREIGHT_PRICING} from './uae-logistics-reprice.mjs';
+import {uaeFreightPlan,uaeRepriceNeeded,UAE_FREIGHT_PRICING,UAE_MANAGEMENT_REPAIR_MARKER,UAE_MANAGEMENT_REPAIR_OPERATION,
+  verifyUaeManagementRepair,verifyUaeManagementRepairPrices} from './uae-logistics-reprice.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createUaeRegStorage} from './uae-reg-storage.mjs';
 import {safeUaeStorageDiagnostic,safeUaeImmutableDiagnostic} from './uae-immutable-write.mjs';
@@ -33,8 +35,17 @@ export function verifyUaeInvocation({root = ROOT,environment = process.env,final
     && environment.GITHUB_JOB === 'cycle','workflow');
   if (['push','workflow_dispatch'].includes(environment.GITHUB_EVENT_NAME)) {
     need(!finalize,'finalize_event');
-    return verifyReadonlyInvocation({root,env:environment,markerPath:'.github/market-runs/catalog-next-uae-cycle.json',
-      operation:'refresh-uae-local-catalog'});
+    let repair=false;
+    if (environment.GITHUB_EVENT_NAME === 'push') {
+      const parent=JSON.parse(execFileSync('cat',[environment.GITHUB_EVENT_PATH],{encoding:'utf8'})).before;
+      need(/^[a-f0-9]{40}$/.test(parent??''),'marker_parent');
+      repair=execFileSync('git',['--no-optional-locks','--no-replace-objects','diff','--name-only','--no-renames',parent,'HEAD','--'],
+        {cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()===UAE_MANAGEMENT_REPAIR_MARKER;
+    }
+    const invocation = verifyReadonlyInvocation({root,env:environment,
+      markerPath:repair ? UAE_MANAGEMENT_REPAIR_MARKER : '.github/market-runs/catalog-next-uae-cycle.json',
+      operation:repair ? UAE_MANAGEMENT_REPAIR_OPERATION : 'refresh-uae-local-catalog'});
+    return repair ? {...invocation,managementRepair:true} : invocation;
   }
   need(environment.GITHUB_REPOSITORY === 'jeep-jim/AvtoCena' && environment.GITHUB_REPOSITORY_ID === '1289722938'
     && environment.GITHUB_REF === 'refs/heads/main' && environment.GITHUB_RUN_ATTEMPT === '1'
@@ -151,6 +162,7 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       report.servingRuntimeSha = servingRuntimeSha;
     }
     if (intent.value?.status === 'prepared') {
+      need(!invocation.managementRepair,'management_repair_pending');
       const bootstrap = !intent.value.previous.found;
       if (!finalize && invocation.event !== 'workflow_run' && bootstrap) {
         report.status = 'prepared_for_code_release';
@@ -198,7 +210,9 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = uaeRefreshDecision({accepted:accepted.value,intent:intent.value});
-      const reprice = uaeRepriceNeeded(pricingPlan,accepted.value?.current,decision);
+      const reprice = invocation.managementRepair
+        ? verifyUaeManagementRepair({plan:pricingPlan,accepted:accepted.value,decision})
+        : uaeRepriceNeeded(pricingPlan,accepted.value?.current,decision);
       if (!decision.due && !reprice) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
@@ -219,6 +233,26 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       if (prepared.logistics) report.logistics = {...prepared.logistics,sourceReused:reprice,
         previousGenerationId:accepted.value?.current.generationId};
+      if (invocation.managementRepair) {
+        await assertAuthority();
+        const reference=accepted.value.current;
+        const restored=await restorePrivateUaeGeneration({
+          storage:createPrivateUaeGenerationStorage({owner:reference.owner,storage}),owner:reference.owner,
+          expectedReceiptSha256:reference.receiptSha256,outputDirectory:path.join(temporary,'uae-management-price-baseline'),
+          names:['details.sqlite']
+        });
+        need(restored.receipt.binding.generationManifestSha256===reference.manifestSha256,'management_repair_baseline');
+        await assertAuthority();
+        const baseline=new DatabaseSync(restored.paths['details.sqlite'],{readOnly:true});
+        try {
+          const candidate=new DatabaseSync(prepared.paths['details.sqlite'],{readOnly:true});
+          try {
+            report.managementPriceCoverage=verifyUaeManagementRepairPrices({
+              before:baseline,after:candidate,manifest:prepared.manifest
+            });
+          } finally { candidate.close(); }
+        } finally { baseline.close(); }
+      }
       if (reprice) need(!uaeRefreshDecision({accepted:accepted.value,intent:intent.value}).due,'reprice_expired');
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
       const nonce = randomBytes(16).toString('hex');
