@@ -6,7 +6,7 @@ import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {setImmediate as turn} from 'node:timers/promises';
-import {verifyChinaRetentionInvocation, readChinaRetentionDeadline, runChinaRetentionEntry,
+import {verifyChinaRetentionInvocation, readChinaRetentionDeadline, runChinaRetentionEntry, readChinaRetentionProducerPublication,
   chinaRetentionLeaseOnlyStorage, chinaRetentionSafeError, summarizeChinaRetention,
   CHINA_RETENTION_WORKFLOW, CHINA_RETENTION_PRODUCER} from '../scripts/catalog-next/china-retention-entry.mjs';
 import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
@@ -96,6 +96,7 @@ async function fixture(t, {publicationOwner} = {}) {
   values.delete('lease'); reads.length = 0; writes.length = 0; setup = false;
   const servingPlan = {runtimeSha: servingSha, pricingRuntimeSha: pricingSha};
   f.capabilities = {verifyInvocation: async () => invocation(), readDeadline: async () => deadline(),
+    readProducerPublication: async () => 'published',
     readPlans: async () => ({pricingPlan: {runtimeSha: pricingSha}, servingPlan, servingPlans: [servingPlan]}),
     createStorage: async () => storage,
     createRetireHost: input => {
@@ -174,6 +175,77 @@ test('failed, foreign, replayed and mismatched producer events stop before state
   await assert.rejects(verifyChinaRetentionInvocation({environment: environment(), event: event(), git: () => sourceSha,
     fetcher: () => assert.fail()}), /trusted_checkout/);
   await assert.rejects(verifyChinaRetentionInvocation({environment: {...environment(), GITHUB_RUN_ATTEMPT: '2'}, event: event(), git}), /workflow/);
+});
+
+const producerJobs = ({windowOnly = false, published = true} = {}) => {
+  const step = (name, conclusion) => ({name, conclusion, status: 'completed'});
+  const job = (name, conclusion = 'success', steps = []) => ({name, conclusion, steps,
+    run_id: 1003, run_attempt: 1, head_sha: sourceSha, status: 'completed'});
+  return {total_count: 4, jobs: [job('live'), job('contracts'),
+    windowOnly ? job('prepare', 'skipped') : job('prepare'),
+    windowOnly ? job('refresh', 'skipped') : job('refresh', 'success', [
+      step('Replace China data on the current application', published ? 'success' : 'skipped'),
+      step('Report current window', published ? 'skipped' : 'success'),
+    ])]};
+};
+
+test('authenticates exact producer jobs and distinguishes both no-publication paths from publication', async () => {
+  for (const [value, expected] of [
+    [producerJobs({windowOnly: true}), 'not_due'], [producerJobs({published: false}), 'not_due'], [producerJobs(), 'published'],
+  ]) {
+    const visited = [];
+    const outcome = await readChinaRetentionProducerPublication(invocation().producer, {
+      environment: environment(), fetcher: async url => { visited.push(url); return response(value); },
+    });
+    assert.equal(outcome, expected);
+    assert.deepEqual(visited, ['https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/1003/jobs?filter=latest&per_page=100']);
+  }
+});
+
+test('missing, replayed, foreign, incomplete or contradictory jobs cannot attest publication', async () => {
+  for (const change of [
+    value => value.jobs.pop(),
+    value => value.jobs[3].run_id++,
+    value => value.jobs[3].run_attempt++,
+    value => { value.jobs[3].head_sha = trustedSha; },
+    value => { value.jobs[3].status = 'in_progress'; },
+    value => { value.jobs[3].name = 'prepare'; },
+    value => value.jobs[3].steps.pop(),
+    value => { value.jobs[3].steps[1].conclusion = 'success'; },
+    value => { value.jobs[1].conclusion = 'failure'; },
+    value => { value.jobs[3].steps[0].conclusion = 'failure'; },
+  ]) {
+    const value = producerJobs(); change(value);
+    await assert.rejects(readChinaRetentionProducerPublication(invocation().producer, {
+      environment: environment(), fetcher: async () => response(value),
+    }), /china_retention_producer_jobs/);
+  }
+});
+
+test('a successful due check without publication records a no-op before any storage or host access', async () => {
+  const reports = [];
+  const result = await runChinaRetentionEntry({
+    root: ROOT, environment: environment(), now: () => clock,
+    capabilities: {
+      verifyInvocation: async () => invocation(), readDeadline: async () => deadline(),
+      readProducerPublication: async () => 'not_due',
+      readPlans: () => assert.fail('no-op must not read storage plans'),
+      createStorage: () => assert.fail('no-op must not access storage or a lease'),
+      createRetireHost: () => assert.fail('no-op must not access the serving host'),
+      collectQueue: () => assert.fail('no-op must not drain the retirement queue'),
+      writeReport: async report => reports.push(copy(report)),
+    },
+    scheduleHeartbeat: () => assert.fail('no-op must not start a lease heartbeat'),
+    fetcher: () => assert.fail('no additional network requests'),
+  });
+  assert.equal(result.completed, true);
+  assert.equal(result.status, 'no_publication');
+  assert.equal(result.producerPublication, 'not_due');
+  assert.equal(result.leaseAcquired, false);
+  assert.equal(result.leaseReleased, false);
+  assert.equal(result.acceptedStateWrites, 0);
+  assert.equal(result.intentStateWrites, 0);
+  assert.deepEqual(reports, [result]);
 });
 
 test('cleanup deadline is the actual own job start plus 28 minutes and is never reset at script admission', async () => {

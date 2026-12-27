@@ -30,7 +30,7 @@ const own = (value, key) => {
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
   return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
 };
-const LOCAL_CODES = new Set(['arguments', 'workflow', 'event', 'producer', 'producer_metadata', 'trusted_checkout',
+const LOCAL_CODES = new Set(['arguments', 'workflow', 'event', 'producer', 'producer_metadata', 'producer_jobs', 'trusted_checkout',
   'github_auth', 'github_http', 'github_size', 'github_document', 'deadline', 'deadline_job', 'state', 'state_changed',
   'deadline_job_total', 'deadline_job_list', 'deadline_job_count', 'deadline_job_record', 'deadline_job_name',
   'deadline_job_run', 'deadline_job_source', 'deadline_job_status', 'deadline_job_conclusion',
@@ -106,6 +106,34 @@ export async function verifyChinaRetentionInvocation({root = ROOT, environment =
   return Object.freeze({version: 1, event: 'workflow_run', sourceSha, producer});
 }
 
+export async function readChinaRetentionProducerPublication(producer, {environment = process.env, fetcher = globalThis.fetch} = {}) {
+  need(ID.test(producer?.runId ?? '') && producer.attempt === '1' && SHA.test(producer.headSha ?? ''), 'producer_jobs');
+  const result = await githubJson('actions/runs/' + producer.runId + '/jobs?filter=latest&per_page=100', {environment, fetcher});
+  need(result?.total_count === 4 && Array.isArray(result.jobs) && result.jobs.length === 4, 'producer_jobs');
+  const jobs = new Map();
+  for (const job of result.jobs) {
+    need(job && ['contracts', 'live', 'prepare', 'refresh'].includes(job.name) && !jobs.has(job.name)
+      && String(job.run_id) === producer.runId && job.run_attempt === 1
+      && job.head_sha === producer.headSha && job.status === 'completed' && Array.isArray(job.steps), 'producer_jobs');
+    jobs.set(job.name, job);
+  }
+  const prepare = jobs.get('prepare'), refresh = jobs.get('refresh');
+  need(jobs.get('contracts').conclusion === 'success' && jobs.get('live').conclusion === 'success', 'producer_jobs');
+  if (prepare.conclusion === 'skipped' && refresh.conclusion === 'skipped'
+    && prepare.steps.length === 0 && refresh.steps.length === 0) return 'not_due';
+  need(prepare.conclusion === 'success' && refresh.conclusion === 'success', 'producer_jobs');
+  const stepConclusion = name => {
+    const matches = refresh.steps.filter(step => step?.name === name);
+    need(matches.length === 1 && matches[0].status === 'completed', 'producer_jobs');
+    return matches[0].conclusion;
+  };
+  const publication = stepConclusion('Replace China data on the current application');
+  const noPublication = stepConclusion('Report current window');
+  if (publication === 'skipped' && noPublication === 'success') return 'not_due';
+  need(publication === 'success' && noPublication === 'skipped', 'producer_jobs');
+  return 'published';
+}
+
 export async function readChinaRetentionDeadline({environment = process.env, fetcher = globalThis.fetch, now = Date.now} = {}) {
   need(ID.test(environment.GITHUB_RUN_ID ?? '') && SHA.test(environment.GITHUB_SHA ?? ''), 'arguments');
   const value = await githubJson('actions/runs/' + environment.GITHUB_RUN_ID + '/jobs?filter=latest&per_page=100', {environment, fetcher});
@@ -176,6 +204,7 @@ const heartbeat = (fn, interval) => { const timer = setInterval(fn, interval); t
 export async function runChinaRetentionEntry({root = ROOT, environment = process.env, capabilities = {},
   now = () => new Date().toISOString(), scheduleHeartbeat = heartbeat, fetcher = globalThis.fetch} = {}) {
   const defaults = {verifyInvocation: verifyChinaRetentionInvocation, readDeadline: readChinaRetentionDeadline,
+    readProducerPublication: readChinaRetentionProducerPublication,
     readPlans: readChinaDailyPlans,
     createStorage: args => createChinaStateStorage({...args, retryTransientReads: true}),
     collectQueue: maintainChinaGenerationGcQueue,
@@ -234,6 +263,12 @@ export async function runChinaRetentionEntry({root = ROOT, environment = process
     need(iso(deadlineAt) && Date.parse(deadlineAt) > Date.parse(at())
       && Date.parse(deadlineAt) - Date.parse(at()) <= CHINA_RETENTION_JOB_MINUTES * 60000 - FINALIZE_RESERVE_MS, 'deadline');
     report.deadlineAt = deadlineAt;
+    const publication = await use.readProducerPublication(invocation.producer, {environment, fetcher});
+    need(publication === 'published' || publication === 'not_due', 'producer_jobs');
+    report.producerPublication = publication;
+    if (publication === 'not_due') {
+      report.completed = true; report.status = 'no_publication'; return report;
+    }
     plans = await use.readPlans(root);
     const storage = chinaRetentionLeaseOnlyStorage(await use.createStorage({environment, fetcher}));
     need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
