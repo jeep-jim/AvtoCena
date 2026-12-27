@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: c026f7418d9fea44ebcf7615671dad8f7d92b9f9
+          ref: f66437fe86507e03ec17b99c11fc4c1655a67235
           fetch-depth: 10
       - run: |
-          test "$(git rev-parse HEAD)" = c026f7418d9fea44ebcf7615671dad8f7d92b9f9
+          test "$(git rev-parse HEAD)" = f66437fe86507e03ec17b99c11fc4c1655a67235
           git rev-parse HEAD^{tree}
           node --test tests/china-vtb-refresh.test.mjs
           git diff --name-only cb531d3d44efe37cde14054f04f0c4f216cad4aa HEAD
@@ -35,7 +35,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: china-vtb-web-c026f741
+          name: china-vtb-web-f66437fe
           retention-days: 3
           if-no-files-found: error
           path: |
