@@ -1,0 +1,41 @@
+name: Retry Aleado after the confirmed REG SSH timeout
+on:
+  pull_request:
+    paths:
+      - .github/workflows/aleado-trades-transport-retry-20261227.yml
+      - scripts/operations/aleado-trades-transport-retry-20261227.mjs
+      - tests/aleado-trades-transport-retry-20261227.test.mjs
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/aleado-trades-transport-retry-20261227.yml
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tests/aleado-trades-transport-retry-20261227.test.mjs
+  retry:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.run_attempt == '1'
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    concurrency:
+      group: aleado-trades-transport-retry-20261227
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Dispatch the normal trades import once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/operations/aleado-trades-transport-retry-20261227.mjs
