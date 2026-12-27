@@ -1,4 +1,4 @@
-name: Check public preview transfer headers and response times
+name: Temporary anonymous preview control for two public examples
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Check public preview transfer headers and response times
+      - name: Temporary anonymous preview control for two public examples
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,13 +32,77 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import subprocess as sp,re
           from pathlib import Path
-          raw=sp.check_output(['nginx','-T'],stderr=sp.DEVNULL,text=True)
-          for l in raw.splitlines():
-           if re.search(r'listen .*443|access_log |proxy_cache_path|ssl_protocols|ssl_certificate |ssl_ciphers|ssl_stapling|gzip |^ *deny |^ *allow |^ *real_ip_header|^ *return 403|^ *include .*conf.d',l) and not l.strip().startswith('#') and not re.search(r'\d+\.\d+\.\d+\.\d+',l): print('RESULT',l[:120])
-          for ua in ['TelegramBot (like TwitterBot)','Mozilla/5.0 (compatible; TelegramBot/1.0 like Linux)','WhatsApp/2.2236.3 N']:
-           for path in ['/s/p5bF_LAV-wh1thfd?v=6','/share-card/p5bF_LAV-wh1thfd.jpg?v=6']:
-            out=sp.run(['curl','--resolve','avtocena.com:443:127.0.0.1','--http1.1','-sS','--max-time','4','-A',ua,'-H','Range: bytes=0-307199','-D','-','-o','/dev/null','-w','%{http_code} %{time_total} %{size_download}','https://avtocena.com'+path],capture_output=True,text=True).stdout
-            print('RESULT',ua[:12],path[:5],out.splitlines()[-1], [l for l in out.splitlines() if re.match('content-|transfer-|cache-',l,re.I)])
+          import subprocess as sp,fcntl,os,shutil,tempfile,time,concurrent.futures as cf,re
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          src=p.read_text()
+          assert not p.is_symlink() and 'ac_check_kind' not in src
+          key='  location / {\n'
+          assert src.count(key)==1
+          rules=r'''# ac-preview-observe-start
+          map $http_user_agent $ac_check_family {
+           default other;
+           ~*Telegram telegram;
+           ~*(WhatsApp|facebookexternalhit) meta;
+          }
+          map $uri $ac_check_kind {
+           default 0;
+           /s/p5bF_LAV-wh1thfd car;
+           /s/9ajMCVgB3zVP2bTs selection;
+           /share-card/p5bF_LAV-wh1thfd.jpg photo;
+           /share-card/9ajMCVgB3zVP2bTs.jpg banner;
+           /preview-check-7c26.html control;
+          }
+          map "$ac_check_kind:$msec" $ac_check_enabled {
+           default 0;
+           ~^[a-z]+:__HOUR__ 1;
+          }
+          log_format ac_check_fmt '$ac_check_family $ac_check_kind $status $request_time $body_bytes_sent';
+          # ac-preview-observe-end
+          '''
+          # Restrict capture to the current and next 10000-second intervals.
+          rules=rules.replace('__HOUR__','('+str(int(time.time())//10000)+'|'+str(int(time.time())//10000+1)+')')
+          loc='''  # ac-preview-control-start
+            access_log /var/log/nginx/ac-check-7c26.log ac_check_fmt if=$ac_check_enabled;
+            location = /preview-check-7c26.html {
+              default_type text/html;
+              charset utf-8;
+              gzip off;
+              add_header X-Robots-Tag noindex;
+              return 200 '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>АвтоЦена · Mazda CX-50</title><meta property="og:title" content="Mazda CX-50 Xingye"><meta property="og:description" content="2024 год · 2,0 л · АвтоЦена"><meta property="og:type" content="website"><meta property="og:url" content="https://avtocena.com/preview-check-7c26.html"><meta property="og:image" content="https://avtocena.com/share-card/p5bF_LAV-wh1thfd.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="768"></head><body><a href="/s/p5bF_LAV-wh1thfd">Mazda CX-50 Xingye</a></body></html>';
+            }
+            # ac-preview-control-end
+          '''
+          i=src.index(key)
+          j=src.rfind('\n  access_log off;',0,i)
+          assert j>0 and src.rfind('listen 443 ssl;',0,i)<j and src.rfind('server {',0,i)<j
+          new=rules+src[:j+1]+loc+src[j+len('\n  access_log off;\n'):]
+          backup=Path('/var/backups/avtocena-preview-'+str(time.time_ns()))
+          shutil.copy2(p,backup)
+          def install(data):
+           with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,mode='w') as f:
+            f.write(data)
+           shutil.copystat(p,f.name)
+           os.replace(f.name,p)
+           sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
+           sp.run(['systemctl','reload','nginx'],check=True)
+           time.sleep(2)
+          def get(pair):
+           ua,path=pair
+           return sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-fsS','--max-time','15','-A',ua,'https://avtocena.com'+path])
+          assert p.read_text()==src
+          try:
+           install(new)
+           for path in ['/preview-check-7c26.html','/s/p5bF_LAV-wh1thfd?v=6','/share-card/p5bF_LAV-wh1thfd.jpg']:
+            b=get(('AvtoCenaCheck',path))
+            assert b'og:title' in b or b.startswith(b'\xff\xd8')
+            print('RESULT',path,len(b))
+           counts=Path('/var/log/nginx/ac-check-7c26.log').read_text().splitlines()[-5:]
+           print('RESULT',counts)
+           assert any(l.startswith('other control 200') for l in counts)
+          except BaseException:
+           if p.read_text()==new:install(src)
+           raise
           PY
