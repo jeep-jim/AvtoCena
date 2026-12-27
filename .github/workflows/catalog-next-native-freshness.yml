@@ -65,7 +65,8 @@ jobs:
           unset SSH_PRIVATE_KEY
           out="$RUNNER_TEMP/china-active.json"
           rm -f "$out"
-          if timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'timeout 75 python3 -I - observe' < scripts/catalog-next/china-live.py > "$out.tmp"; then
+          # Retry the connection before SSH starts the remote read. Bound the entire observation.
+          if timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'timeout 75 python3 -I - observe' < scripts/catalog-next/china-live.py > "$out.tmp"; then
             tail -1 "$out.tmp" > "$out"
           else
             echo "::warning::China active generation unavailable"

@@ -490,3 +490,13 @@ test('Europe observation reads actual paid feed controls and never infers a miss
   delete v.sources.mobilede_feed;
   assert.throws(()=>europeObservationSwitches(v),/controls_unknown/);
 });
+
+test('China mount observation bounds connection retry and preserves host authentication', async () => {
+  const workflow = await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml', import.meta.url), 'utf8');
+  const commands = workflow.split('\n').filter(line => line.includes('timeout 90 ssh') && line.includes('china-live.py'));
+  assert.equal(commands.length, 1);
+  const command = commands[0];
+  assert.match(command, /-o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes/);
+  assert.match(command, /UserKnownHostsFile=\$GITHUB_WORKSPACE\/docs\/operations\/regcloud-staging-known-hosts/);
+  assert.match(command, /'timeout 75 python3 -I - observe' < scripts\/catalog-next\/china-live\.py/);
+});
