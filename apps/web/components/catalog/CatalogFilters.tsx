@@ -234,11 +234,21 @@ function FuelCheckboxes({ value, options, onChange }: { value: string; options: 
  </div>;
 }
 
-function PowerLimitCheckbox({ checked, onChange, sourcePower=false }: { sourcePower?:boolean; checked: boolean; onChange: (checked: boolean) => void }) {
+function QuickFilterHelp({ children, title, description, note }: {
+  children: import("react").ReactNode; title: string; description: string; note: string;
+}) {
   const [infoOpen, setInfoOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!infoOpen) return; const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setInfoOpen(false); }; document.addEventListener("pointerdown", outside); return () => document.removeEventListener("pointerdown", outside); }, [infoOpen]);
-  return <div ref={root} className={`relative ${infoOpen ? "z-[250]" : "z-0"}`}><label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 pr-12 text-sm font-black"><input type="checkbox" name="powerTo" value="160" checked={checked} onChange={(event) => onChange(event.target.checked)} className="ac-unified-checkbox ac-quick-checkbox" /><span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><span>До 160 л.с.</span><span className="text-[10px] font-black text-red-500">{sourcePower ? "по данным продавца" : "свыше — полный утильсбор"}</span></span></label><button type="button" onClick={() => setInfoOpen((current) => !current)} className="ac-power-help absolute top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-sm font-semibold" aria-label="Почему есть фильтр до 160 лошадиных сил" aria-expanded={infoOpen}>?</button>{infoOpen ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+8px)] rounded-2xl p-4 text-sm font-bold leading-6"><div className="font-black">Почему до 160 л.с.?</div><p className="mt-2 text-[var(--ac-muted)]">Мощность влияет на коэффициент утилизационного сбора. Для электромобилей и гибридов применяется расчётная мощность по документам.</p><p className="mt-2 font-black text-red-500">Свыше 160 л.с. итоговые платежи могут быть значительно выше.</p></div> : null}</div>;
+  return <div ref={root} onKeyDown={event => { if (event.key === "Escape") setInfoOpen(false); }} className={`relative ${infoOpen ? "z-[250]" : "z-0"}`}>{children}<button type="button" onClick={() => setInfoOpen((current) => !current)} className="ac-power-help absolute top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-sm font-semibold" aria-label={title} aria-expanded={infoOpen}>?</button>{infoOpen ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+8px)] rounded-2xl p-4 text-sm font-bold leading-6"><div className="font-black">{title}</div><p className="mt-2 text-[var(--ac-muted)]">{description}</p><p className="mt-2 font-black text-red-500">{note}</p></div> : null}</div>;
+}
+
+function PowerLimitCheckbox({ checked, onChange, sourcePower=false }: { sourcePower?:boolean; checked: boolean; onChange: (checked: boolean) => void }) {
+  return <QuickFilterHelp title="Почему до 160 л.с.?"
+    description="Мощность влияет на коэффициент утилизационного сбора. Для электромобилей и гибридов применяется расчётная мощность по документам."
+    note="Свыше 160 л.с. итоговые платежи могут быть значительно выше.">
+    <label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 pr-12 text-sm font-black"><input type="checkbox" name="powerTo" value="160" checked={checked} onChange={(event) => onChange(event.target.checked)} className="ac-unified-checkbox ac-quick-checkbox" /><span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><span>До 160 л.с.</span><span className="text-[10px] font-black text-red-500">{sourcePower ? "по данным продавца" : "свыше — полный утильсбор"}</span></span></label>
+  </QuickFilterHelp>;
 }
 
 function SortControl({ sortKey, direction, onChange, hidePrice=false,showAuctionDate=false }: { showAuctionDate?:boolean;hidePrice?:boolean; sortKey: SortKey; direction: SortDir; onChange: (key: SortKey, direction: SortDir) => void }) {
@@ -335,17 +345,21 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
         <div className="min-w-0 space-y-2.5">
           <DualRange title="Объём двигателя" fromName="engineFrom" toName="engineTo" fromValue={draft.engineFrom} toValue={draft.engineTo} min={0} max={8_000} step={100} unit=" см³" onChange={(from, to) => { setField("engineFrom", from); setField("engineTo", to); }} />
           <PowerLimitCheckbox sourcePower={draft.stock === "green"} checked={draft.powerTo === "160"} onChange={(checked) => setField("powerTo", checked ? "160" : "")} />
-          <label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 text-sm font-black">
-            <input type="checkbox" className="ac-unified-checkbox ac-quick-checkbox"
-              checked={draft.yearFrom === "2022" && draft.yearTo === "2024"}
-              onChange={({target: {checked}}) => {
-                setField("yearFrom", checked ? "2022" : "");
-                setField("yearTo", checked ? "2024" : "");
-              }} />
-            <span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>3–5 лет</span><span className="text-[10px] font-black text-red-500">2022–2024 г.</span>
-            </span>
-          </label>
+          <QuickFilterHelp title="Чем выгодны авто 3–5 лет?"
+            description="Если ввозите авто с ДВС для себя, после трёх и до пяти лет включительно ставка пошлины за 1 см³ ниже, чем у машин старше пяти лет с таким же объёмом двигателя."
+            note="Фильтр учитывает год выпуска. Для расчёта важна точная дата выпуска.">
+            <label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 pr-12 text-sm font-black">
+              <input type="checkbox" className="ac-unified-checkbox ac-quick-checkbox"
+                checked={draft.yearFrom === "2022" && draft.yearTo === "2024"}
+                onChange={({target: {checked}}) => {
+                  setField("yearFrom", checked ? "2022" : "");
+                  setField("yearTo", checked ? "2024" : "");
+                }} />
+              <span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span>3–5 лет</span><span className="text-[10px] font-black text-red-500">2022–2024 г.</span>
+              </span>
+            </label>
+          </QuickFilterHelp>
           {draft.market === "japan" && draft.stock !== "green" ? <JapanSanctionsCheckbox checked={draft.hideSanctioned === "1"} onChange={checked => setField("hideSanctioned", checked ? "1" : "")} /> : null}
         </div>
       </div>
