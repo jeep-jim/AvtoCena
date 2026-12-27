@@ -47,13 +47,6 @@ def get(p,path,page=False):
   print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
   return html
  return json.loads(raw)
-serving=get(int(port),'/api/health')['calculationVersion']
-assert re.fullmatch('[a-f0-9]{64}',serving)
-def health(p):
- result=get(p,'/api/health')
- assert result['ok'] and result['releaseSha']==sha and result['calculationVersion']==serving
-health(int(port))
-print('ACTIVE',sha,prior['generationId'],prior['source']['sourceObservedAt'],prior['rows'],flush=True)
 def source_ref(folder,m):
  if m['generationId']=='gen_china_51889640742_1':
   ref=json.loads('{"owner":{"runId":"51889640742","attempt":"1","revision":"123a081c53744a4dcb08894949487ecb333ec77e"},"receiptSha256":"5c4f41935f3005dbf814dee9392bc557b9038a3cb596a447dcfb97e55ad8caf7","sourceDescriptorSha256":"30fc347087915cc15ead1ce157b42a9a01ec89c8552d1f7366e320a63ddebf72","generationManifestSha256":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","sourceCursor":14157102,"sourceObservedAt":"2026-12-26T05:11:21.420Z","generationId":"gen_china_51889640742_1","pricingRuntimeSha":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3","runtimeSha":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3"}')
@@ -69,10 +62,25 @@ if mode=='observe':
  source_ref(prev,prior)
  stamp=observed(prior)
  assert type(prior['rows']) is int and prior['rows']>0
- print(json.dumps(dict(generationId=prior['generationId'],sourceObservedAt=prior['source']['sourceObservedAt'],
+ # Keep the observation atomic, but never hold the publication lock during HTTP.
+ assert conf.read_text()==old and app['State']['Running']
+ change.close()
+ healthy=False
+ try:
+  result=json.loads(sp.check_output(['curl','--max-time','8','-fsS','-H','Host: avtocena.com','http://127.0.0.1:'+port+'/api/health']))
+  healthy=result.get('ok') is True and result.get('releaseSha')==sha
+ except (sp.CalledProcessError,ValueError,AttributeError):pass
+ print(json.dumps(dict(webHealthy=healthy,generationId=prior['generationId'],sourceObservedAt=prior['source']['sourceObservedAt'],
   runtimeSha=prior['runtimeSha'],manifestSha256=env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'],rows=prior['rows'],
   dueAtMs=((window(stamp)+1)*86400+14*3600)*1000)))
  sys.exit()
+serving=get(int(port),'/api/health')['calculationVersion']
+assert re.fullmatch('[a-f0-9]{64}',serving)
+def health(p):
+ result=get(p,'/api/health')
+ assert result['ok'] and result['releaseSha']==sha and result['calculationVersion']==serving
+health(int(port))
+print('ACTIVE',sha,prior['generationId'],prior['source']['sourceObservedAt'],prior['rows'],flush=True)
 if mode=='due':
  print('reference='+source_ref(prev,prior))
  print('due='+str(due(observed(prior),time.time())).lower())

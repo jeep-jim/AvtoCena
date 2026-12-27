@@ -73,12 +73,15 @@ test('the existing trigger interval permits a normal due cycle to start',()=>{
   assert.equal(result.status,'due');assert.equal(result.failure,false);
 });
 test('China follows the native 21:00 Krasnoyarsk window, not a replacement 24-hour age rule',()=>{
-  const source=NOW-DAY+5*60000,state={generationId:'gen_china_101_1',sourceObservedAt:iso(source),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW};
+  const source=NOW-DAY+5*60000,state={webHealthy:true,generationId:'gen_china_101_1',sourceObservedAt:iso(source),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW};
   assert.equal(assess('china',{snapshot:chinaSnapshot()}).status,'unknown');
   const result=assess('china',{snapshot:state});
   assert.equal(result.status,'due');assert.equal(result.source.dueAt,iso(NOW));
   assert.ok(result.source.ageMs<DAY);
   assert.equal(assess('china',{snapshot:state,now:NOW-30000}).status,'not_due');
+  const unavailable=assess('china',{snapshot:{...state,webHealthy:false}});
+  assert.equal(unavailable.reason,'web_health_unconfirmed');
+  assert.equal(unavailable.accepted.generationId,state.generationId);
   const late=assess('china',{snapshot:state,now:NOW-30000,workflow:workflow('china',{lastScheduledAt:iso(NOW-7*HOUR)})});
   assert.equal(late.status,'schedule_missing');
   assert.match(nativeFreshnessSummary(nativeFreshnessReport([late],{checkedAt:iso(NOW)})),/china .*within_interval .*schedule_missing/);
@@ -234,7 +237,7 @@ test('real private readers observe canonical native states with only exact GETs 
   const fake=transport(objectFixture()),before=[...fake.objects].map(([key,data])=>[key,hash(data)]);
   const reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,
-    readChina:async()=>({generationId:'gen_china_102_1',sourceObservedAt:iso(NOW),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW+DAY}),
+    readChina:async()=>({webHealthy:true,generationId:'gen_china_102_1',sourceObservedAt:iso(NOW),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW+DAY}),
     readWorkflow:async market=>workflow(market)});
   assert.equal(report.markets.find(row=>row.market==='korea').status,'not_due');
   assert.equal(report.markets.find(row=>row.market==='china').status,'not_due');

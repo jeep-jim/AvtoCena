@@ -81,7 +81,8 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
         &&Number.isSafeInteger(dueAtMs)&&dueAtMs>observed&&dueAtMs<=observed+day,'live_china');
       base.accepted={generationId,sourceObservedAt,runtimeSha,manifestSha256,rows,acceptedAt:null};
       base.source={due:now>=dueAtMs,dueAt:new Date(dueAtMs).toISOString(),ageMs:now-observed,overdueMs:Math.max(0,now-dueAtMs)};
-      base.publication={inspection:'active_mount'};
+      base.publication={inspection:'active_mount',webHealthy:snapshot.webHealthy===true};
+      if(!base.publication.webHealthy)return {...base,status:'blocked',reason:'web_health_unconfirmed',failure:true};
     }else{
       const {accepted,intent,lease}=snapshot,current=accepted.value?.current,holder=lease.value;
       held=holder?.status==='held'&&time(holder.expiresAt)>now;
