@@ -284,7 +284,7 @@ class EuropeDataHostTests(unittest.TestCase):
         self.assertEqual(pointer['rollback'],previous)
         self.assertTrue(all((session.destination/name).read_bytes()==raw for name,raw in payloads.items()))
 
-    def test_invoice_web_resumes_unchanged_europe_stage_after_serving_change(self):
+    def test_verified_web_resumes_unchanged_europe_stage_after_serving_change(self):
         history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
                  host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
                  host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
@@ -296,7 +296,9 @@ class EuropeDataHostTests(unittest.TestCase):
         plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
         initial=self.session();initial.init(plan)
         self.upload(initial,'GENERATION.json',payloads['GENERATION.json']);initial.close()
-        self.runtime['release']='ece80d7832ce36461d229fd60c7016eb18a77031'
+        self.runtime['release']='36a04a9611c4389a112ba30e25991dcf8e37acbf'
+        with self.assertRaisesRegex(RuntimeError,'runtime_changed'):
+            self.session().observe({'runtimeSha': history[0]})
         resume=self.session()
         next_plan=dict(plan,runtimeSha=self.runtime['release'])
         with self.assertRaisesRegex(RuntimeError,'observe_input'):
