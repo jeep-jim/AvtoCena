@@ -17,6 +17,7 @@ jobs:
       - run: |
           test "$(git rev-parse HEAD)" = 46ebecfc862647dd49f06b701e96aa199fefc0d7
           git rev-parse HEAD^{tree}
+          node --test tests/china-vtb-refresh.test.mjs
           git diff --name-only 491eebd917b45a9beb5cde6694d7b4f870fc30ea HEAD
           git grep -nE 'AVTOCENA_CALCULATION_VERSION|manifest.calculationVersion' -- apps/web/lib/catalog | cut -c1-150 | head -25
           git grep -n 'CATALOG_CHINA_LOCAL' -- apps/web/lib/catalog | cut -c1-140 | head -12
