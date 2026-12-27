@@ -13,7 +13,7 @@ import {checkoutManagementPreparation,verifyManagementPreparationCheckout,isMana
 import {isJapanDriveCompleteProfile,japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
-import {UAE_FREIGHT_PRICING,UAE_FREIGHT_SERVING,verifyUaeFreightCheckout,acceptedUaeArchive,verifyUaeFreightLedger} from './uae-logistics-reprice.mjs';
+import {UAE_FREIGHT_PRICING,UAE_FREIGHT_SERVING,verifyUaeFreightCheckout,acceptedUaeArchive,isUaeManagementRepairSource,verifyUaeFreightLedger} from './uae-logistics-reprice.mjs';
 import {isCatalogAwdProfile,catalogAwdBindingReady,CATALOG_AWD_EXACT_SOURCE_PROOF} from './catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogBrandModelProfile,catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRecoveryProfile,catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
@@ -356,7 +356,9 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
       readControls:() => storage.readControls(),policy,onFailure:detail => {controlFailure=detail;onProgress(detail);}});
     await assertEnabled(true);
     if (repriceCurrent !== undefined) {
-      need(plan.runtimeSha === UAE_FREIGHT_PRICING && sourceReference === undefined,'repricing_plan');
+      need((plan.runtimeSha === UAE_FREIGHT_PRICING
+        || isManagementPreparationPlan(plan) && isUaeManagementRepairSource(repriceCurrent))
+        && sourceReference === undefined,'repricing_plan');
       sourceReference = await acceptedUaeArchive({current:repriceCurrent,storage:storage.source,assertEnabled,deadlineAt});
     }
     let summary,local;

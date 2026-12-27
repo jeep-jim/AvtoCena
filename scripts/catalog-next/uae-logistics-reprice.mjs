@@ -1,5 +1,5 @@
 import {acceptsInvoiceWebReader} from './catalog-search-readers.mjs';
-import {isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
+import {isManagementPreparationPlan,isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
@@ -16,6 +16,34 @@ export const UAE_FREIGHT_PRICING = '782f8ad661f1f2ba383231acf6600a404f5340f8';
 export const UAE_FREIGHT_TREE = '70288738b33335f8b4bf94f39580b06f24aa116a';
 export const UAE_FREIGHT_SERVING = 'd6829545060101a69b6fa49aa456016ce28e9026';
 const previousServing = '54ae09a7a3a28375d9c8b2afee478f041974799b';
+export const UAE_MANAGEMENT_REPAIR_MARKER = '.github/market-runs/uae-management-pricing-52146659834.json';
+export const UAE_MANAGEMENT_REPAIR_OPERATION = 'reprice-uae-management-52146659834';
+const restoredManagementRuntime = '6721b3804bb3d0d5d5668678f90fc0f8b518bab3';
+const damaged = {generationId:'gen_uae_52146659834_1',
+  manifestSha256:'28819fca79f4fb3af59c7f9de1437054d32fe42fa77d2e930623ab59899e0cea',runtimeSha:UAE_FREIGHT_PRICING};
+const retained = {generationId:'gen_uae_51815805664_1',
+  manifestSha256:'83ee22a2a65431c58b45ced9886aaf026d7253196624cc2e3355b828eb03b6b4',runtimeSha:restoredManagementRuntime};
+const matchesReference = (value,expected) => Object.entries(expected).every(([key,expectedValue])=>value?.[key]===expectedValue);
+export const isUaeManagementRepairSource = current => matchesReference(current,damaged);
+
+export function verifyUaeManagementRepair({plan,accepted,decision}) {
+  need(isManagementPreparationPlan(plan) && plan.runtimeSha===restoredManagementRuntime,'management_runtime');
+  need(isUaeManagementRepairSource(accepted?.current) && matchesReference(accepted?.rollback,retained),'management_pair');
+  need(decision.due===false && decision.reason==='not_due','management_source_age');
+  return true;
+}
+
+export function verifyUaeManagementRepairPrices({before,after,manifest}) {
+  const price="CAST(json_extract(projection_json,'$.totalRub') AS REAL)>0";
+  const rows=db=>db.prepare('SELECT count(*) AS count FROM offers').get().count;
+  const previous=before.prepare(`SELECT id FROM offers WHERE ${price}`).all();
+  const priced=after.prepare(`SELECT count(*) AS count FROM offers WHERE ${price}`).get().count;
+  const stillPriced=after.prepare(`SELECT 1 FROM offers WHERE id=? AND ${price}`);
+  need(rows(before)===28169 && rows(after)===rows(before) && manifest.rows===rows(after),'management_rows');
+  need(previous.length===6 && manifest.reconciliation?.pricedRows===priced && priced>previous.length
+    && previous.every(({id})=>stillPriced.get(id)),'management_coverage');
+  return {rows:manifest.rows,before:previous.length,after:priced,retained:previous.length};
+}
 
 // A separate one-file child of the accepted UAE producer. The site has a
 // different revision, but its exact reviewed tariff must agree byte for byte.
@@ -54,7 +82,8 @@ export function uaeRepriceNeeded(plan,current,decision) {
 export async function acceptedUaeArchive({current,storage,assertEnabled,deadlineAt,clock=Date.now}) {
   const ref = validateUaeGenerationReference(current);
   const deadline = typeof deadlineAt === 'string' ? Date.parse(deadlineAt) : deadlineAt;
-  need(ref.runtimeSha === UAE_FREIGHT_BASE && ref.sourceRoot && ref.sourceReceiptSha256,'accepted');
+  need((ref.runtimeSha === UAE_FREIGHT_BASE || isUaeManagementRepairSource(ref))
+    && ref.sourceRoot && ref.sourceReceiptSha256,'accepted');
   const time = () => {
     const now = clock(), age = now - Date.parse(ref.sourceObservedAt);
     need(Number.isSafeInteger(deadline) && now < deadline && age >= 0 && age < 48*3600000,'age');
