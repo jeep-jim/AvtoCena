@@ -1,4 +1,4 @@
-name: Verify Encar image on one isolated Casper preview URL
+name: Count requests for Encar preview experiment
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify Encar image on one isolated Casper preview URL
+      - name: Count requests for Encar preview experiment
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,81 +32,8 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
+          from collections import Counter
           from pathlib import Path
-          import subprocess as sp,fcntl,os,shutil,tempfile,time,re,html
-          lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
-          src=p.read_text()
-          assert not p.is_symlink() and 'ac_casper_check' not in src
-          key='  location / {\n'
-          assert src.count(key)==1
-          base='https://avtocena.com'
-          old='/s/JSKeKQQTxjgMgV-4?v=6'
-          test='/s/JSKeKQQTxjgMgV-4/encar'
-          photo='/share-card/JSKeKQQTxjgMgV-4.jpg?v=6'
-          image='https://ci.encar.com/carpicture/carpicture10/pic4330/43309177_001.jpg?impolicy=heightRate&amp;rh=480&amp;cw=640&amp;ch=480&amp;cg=Center&amp;wtmk=https://ci.encar.com/wt_mark/w_mark_04.png&amp;t=20261209110022'
-          def read(path):
-           return sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-fsS','--max-time','9',base+path]).decode()
-          before=read(old)
-          assert 'Hyundai Casper' in before and photo in before
-          rules=r'''# ac_casper_check begin
-          map $http_user_agent $ac_casper_check {
-           default other;
-           ~*Telegram telegram;
-           ~*(WhatsApp|facebookexternalhit) meta;
-          }
-          log_format ac_casper_result '$ac_casper_check $status $body_bytes_sent $request_time';
-          # ac_casper_check end
-          '''
-          loc=r'''  # ac_casper_check route
-            location = /s/JSKeKQQTxjgMgV-4/encar {
-              limit_except GET { deny all; }
-              access_log /var/log/nginx/avtocena-casper-test.log ac_casper_result;
-              limit_req zone=avtocena_social_previews burst=12 nodelay;
-              limit_conn ac_link_parallel_v1 10;
-              limit_conn ac_other_parallel_v1 4;
-              proxy_pass https://127.0.0.1:443/s/JSKeKQQTxjgMgV-4?v=6;
-              proxy_ssl_server_name on;
-              proxy_ssl_name avtocena.com;
-              proxy_ssl_verify on;
-              proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-              proxy_ssl_verify_depth 4;
-              proxy_pass_request_headers off;
-              proxy_pass_request_body off;
-              proxy_set_header Content-Length "";
-              proxy_set_header Host avtocena.com;
-              proxy_set_header User-Agent AvtoCenaPreviewCheck;
-              proxy_read_timeout 10s;
-              sub_filter_once off;
-              sub_filter 'https://avtocena.com/share-card/JSKeKQQTxjgMgV-4.jpg?v=6' '__PHOTO__';
-              sub_filter 'https://avtocena.com/s/JSKeKQQTxjgMgV-4?v=6' 'https://avtocena.com/s/JSKeKQQTxjgMgV-4/encar';
-              sub_filter 'property="og:image:width" content="1024"' 'property="og:image:width" content="640"';
-              sub_filter 'property="og:image:height" content="768"' 'property="og:image:height" content="480"';
-            }
-            # ac_casper_check route end
-          '''.replace('__PHOTO__',image)
-          new=rules+src.replace(key,loc+key)
-          backup=Path('/var/backups/avtocena-before-casper-'+str(time.time_ns()))
-          shutil.copy2(p,backup)
-          def install(data):
-           with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,mode='w') as f:
-            f.write(data)
-           shutil.copystat(p,f.name)
-           os.replace(f.name,p)
-           sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
-           sp.run(['systemctl','reload','nginx'],check=True)
-           time.sleep(2)
-          assert p.read_text()==src
-          try:
-           install(new)
-           b=read(test)
-           assert image in b and base+test in b and 'content="640"' in b and 'content="480"' in b and photo not in b
-           assert re.search('<title>.*?</title>',before)[0] in b
-           assert re.search('<a id="target"[^>]+>',before)[0] in b
-           assert photo in read(old)
-           print('RESULT verified same title, target and independent image',len(b))
-          except BaseException:
-           if p.read_text()==new:install(src)
-           raise
+          lines=Path('/var/log/nginx/avtocena-casper-test.log').read_text().splitlines()
+          print('RESULT',Counter((a,b,c) for a,b,c,d in (l.split() for l in lines)))
           PY
