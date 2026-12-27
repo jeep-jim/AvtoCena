@@ -34,7 +34,7 @@ jobs:
            const price=await page.locator('.ac-offer-price-panel').first().innerText()
            console.log('DETAIL',price.replaceAll(/\s+/g,' '))
            assert.ok(!price.includes('Цена продавца'))
-           await block.locator('summary').click()
+           await block.locator(':scope > summary').click()
            const lines=await block.locator('[data-price-line]').evaluateAll(rows=>rows.map(r=>[r.dataset.priceLine,Number(r.dataset.priceAmountRub)]))
            console.log('BREAKDOWN',JSON.stringify(lines))
            assert.ok(lines.length>=5)
