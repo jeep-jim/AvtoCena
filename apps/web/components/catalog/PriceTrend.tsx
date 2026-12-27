@@ -390,12 +390,13 @@ function CurrencyRateDetails({ rate, impactRub, priceRub, sourcePrice, totalDelt
   const strong = light ? "text-[#141821]" : "text-white";
 
   return <div>
+    {rate.rateSource==='vtb_online'?<p className="mb-2 text-xs leading-5">ВТБ Онлайн · продажа юаня{!previousRate?' · предыдущая котировка пока недоступна':''}</p>:null}
     {rate.rateSource === "atb_akebono" ? <p className="text-xs leading-5">Курс АТБ для оплаты инвойса. Таможня рассчитывается отдельно по официальному курсу ЦБ. Дата ниже — время получения котировки.</p> : null}
     <RateSparkline rate={chartRate} light={light} priceRub={priceRub} sourcePrice={amount} selectedDate={selectedDate} onSelect={setSelectedDate} />
     <div className={`mt-4 flex items-center gap-2.5 ${strong}`}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><div className={`${compact ? "text-sm leading-5" : "text-base leading-6"} font-black`}>{statusLabel}</div></div>
     <div className={`${compact ? "mt-3 gap-2 text-xs" : "mt-4 gap-3 text-sm"} grid font-bold`}>
       <DetailRow label={`Курс ${currency}`} muted={muted} value={`${previousRate ? `${formatRate(previousRate, currency)} ₽ → ` : ""}${formatRate(currentRate, currency)} ₽`} valueClassName={strong} />
-      <DetailRow label="Изменение курса" muted={muted} value={`${rateDelta < 0 ? "−" : rateDelta > 0 ? "+" : ""}${formatRate(Math.abs(rateDelta), currency)} ₽ (${percent < 0 ? "−" : percent > 0 ? "+" : ""}${Math.abs(percent).toFixed(2)}%)`} valueClassName={deltaClass} />
+      {rate.rateSource!=="vtb_online" || previousRate>0 ? <DetailRow label="Изменение курса" muted={muted} value={`${rateDelta < 0 ? "−" : rateDelta > 0 ? "+" : ""}${formatRate(Math.abs(rateDelta), currency)} ₽ (${percent < 0 ? "−" : percent > 0 ? "+" : ""}${Math.abs(percent).toFixed(2)}%)`} valueClassName={deltaClass} /> : null}
       {currentDate ? <DetailRow label="Период" muted={muted} value={previousDate ? `${fullRateDate(previousDate)} → ${fullRateDate(currentDate)}` : fullRateDate(currentDate)} valueClassName={strong} /> : null}
     </div>
     {displayedImpact !== undefined && previousRate > 0 ? <div className={`mt-4 border-t pt-3 text-sm font-bold ${light ? "border-[#dde1e8]" : "border-white/10"}`}><DetailRow label="Из-за курса" muted={muted} value={`${displayedImpact < 0 ? "−" : displayedImpact > 0 ? "+" : ""}${money(Math.abs(displayedImpact))} ₽`} valueClassName={deltaClass} /></div> : null}
@@ -575,6 +576,8 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   // changed yet. Keeping this tied to `trend` made the offer price inert on
   // mobile until a second price snapshot existed.
   const canShowRate = Boolean(sheetRate);
+  const bankLabel=sheetRate?.rateSource==='vtb_online'&&currency==='CNY'&&sheetRate.effectiveRate>0
+    ? 'ВТБ '+formatRate(sheetRate.effectiveRate,currency)+' ₽/¥' : '';
   const openSheet = () => { if (canShowRate) { setPopoverOpen(false); setSheetOpen(true); } };
   const priceColor = !greenCorner && highlightElectrified ? (lightTheme ? "#c58a00" : "#ffd21f") : undefined;
 
@@ -588,7 +591,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
     onClick={panel ? (event) => { event.preventDefault(); event.stopPropagation(); openSheet(); } : undefined}
     onKeyDown={panel ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openSheet(); } } : undefined}
   >
-    <div className="flex min-w-0 items-center justify-between gap-2"><div className={`${dense ? "text-[8px] sm:text-[10px]" : panel ? "text-[10px] md:text-[11px]" : "text-[10px]"} ac-price-trend-label min-w-0 font-black normal-case tracking-normal text-[var(--ac-text)]`}>{label}</div>{trend ? <span className={`${dense ? "text-[9px] sm:text-xs" : "text-xs md:text-sm"} ac-price-trend-delta shrink-0 font-black leading-none`} title={trendTitle}>{trend.direction === "down" ? "−" : "+"}{trend.formattedDelta}</span> : statusLabel ? <span className={`${dense ? "text-[8px] sm:text-[10px]" : "text-[10px]"} shrink-0 font-bold text-[var(--ac-muted)]`}>{statusLabel}</span> : null}</div>
+    <div className="flex min-w-0 items-center justify-between gap-2"><div className={`${dense ? "text-[8px] sm:text-[10px]" : panel ? "text-[10px] md:text-[11px]" : "text-[10px]"} ac-price-trend-label min-w-0 font-black normal-case tracking-normal text-[var(--ac-text)]`}>{label}{bankLabel&&<span data-china-bank-rate className="inline-block whitespace-nowrap" style={{marginInlineStart:label?6:0}}>{bankLabel}</span>}</div>{trend ? <span className={`${dense ? "text-[9px] sm:text-xs" : "text-xs md:text-sm"} ac-price-trend-delta shrink-0 font-black leading-none`} title={trendTitle}>{trend.direction === "down" ? "−" : "+"}{trend.formattedDelta}</span> : statusLabel ? <span className={`${dense ? "text-[8px] sm:text-[10px]" : "text-[10px]"} shrink-0 font-bold text-[var(--ac-muted)]`}>{statusLabel}</span> : null}</div>
     <div className={`${dense ? "mt-1 gap-1 sm:mt-1.5 sm:gap-3" : "mt-1.5 gap-3"} flex min-w-0 items-end justify-between`}>
       <div role={canShowRate ? "button" : undefined} tabIndex={canShowRate ? 0 : undefined} aria-label={canShowRate ? `Показать курс ${currency}` : undefined} onClick={event=>{if(canShowRate){event.preventDefault();event.stopPropagation();openSheet();}}} onKeyDown={event=>{if(canShowRate && (event.key==="Enter" || event.key===" ")){event.preventDefault();event.stopPropagation();openSheet();}}} className={`ac-price ${priceStateClass} ${!greenCorner && highlightElectrified ? "ac-price--electrified" : ""} min-w-0 font-black leading-none tracking-[-0.05em] ${hasPrice ? "whitespace-nowrap" : "break-words"} ${priceClassName}`} style={priceColor ? { color: priceColor } : undefined}>{hasPrice ? <><span>{money(Number(pricedOffer.totalRub))}</span><span className="ml-[0.18em] inline-block translate-y-[-0.03em] text-[0.58em] tracking-[-0.02em]">₽</span></> : "Цена по запросу"}</div>
       {offer.market === "japan" ? <JapanAuctionBadges offer={hideAuctionGrade ? {...offer, auctionGrade: undefined} : offer} dense={dense} interactive={panel} /> : null}
