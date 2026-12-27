@@ -1,4 +1,4 @@
-import {acceptsWebReader} from './catalog-search-readers.mjs';
+import {acceptsInvoiceWebReader} from './catalog-search-readers.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -116,7 +116,7 @@ export async function runGeorgiaNativeRetention({root=ROOT,environment=process.e
   const observed=await host.call('observe',servingRuntimeShas.length===1
    ?{runtimeSha:servingRuntimeShas[0]}:{runtimeShas:servingRuntimeShas});
   need(observed?.version===1&&observed.kind==='georgia-host-observation-v1'
-   &&acceptsWebReader(servingRuntimeShas,observed.runtimeSha),'serving_runtime_observation');
+   &&acceptsInvoiceWebReader(servingRuntimeShas,observed.runtimeSha),'serving_runtime_observation');
   host.runtimeSha=observed.runtimeSha;
   if(servingRuntimeShas.length>1)report.servingRuntimeSha=host.runtimeSha;
   need(samePair(observed.pointer?.current,accepted.value.current)&&samePair(observed.pointer?.rollback,accepted.value.rollback),'host_accepted');
