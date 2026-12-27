@@ -3,17 +3,37 @@ import {createHash} from 'node:crypto';
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
-const activeId = 'gen_china_51984003330_1';
-const previousId = 'gen_china_51953799444_1';
-const previousManifest = '4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f';
-const previousReceipt = '78916e881eeeb6008e0497bbdb47389e658ddbef359f6b13ec302b526ba5c5ff';
+const historical = Object.freeze({
+  activeId: 'gen_china_51984003330_1',
+  previousId: 'gen_china_51953799444_1',
+  previousManifest: '4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f',
+  previousReceipt: '78916e881eeeb6008e0497bbdb47389e658ddbef359f6b13ec302b526ba5c5ff',
+  previousRows: 226773,
+});
+
+export const CHINA_CUTOVER_52121925920 = Object.freeze({
+  activeId: 'gen_china_52121925920_1',
+  activeManifest: '0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514',
+  activeRelease: '61c95691298392332cf16987bd7a3d09f3595689',
+  previousId: 'gen_china_51984003330_1',
+  previousManifest: '0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df',
+  previousReceipt: '004d117a828fc1378f8993cc86087085d8b5957ed4d7c02101cf132c28c63d43',
+  previousDescriptor: 'd03d54d2bbff5899c7e70092637e3381d802678b82af5e1dddd7fb2809ac11e3',
+  previousOwner: Object.freeze({runId: '51984003330', attempt: '1', revision: 'f0c7478bd723e8113d0e62d88548ae1ea7e26862'}),
+  previousRuntime: 'c867fbba0115baa8b4013ad40999cc782713e62e',
+  previousObservedAt: '2026-12-26T18:05:42.531Z',
+  previousRows: 218986,
+});
 const nativeId = 'gen_china_51359439114_1';
 const idOk = x => /^gen_china_[0-9]+_[0-9]+$/.test(x);
 const hashOk = x => /^[0-9a-f]{64}$/.test(x);
 const imageOk = x => /^sha256:[0-9a-f]{64}$/.test(x);
 const releaseOk = x => /^[0-9a-f]{40}$/.test(x);
 
-export function bindChinaCutoverEvidence({before, after, host, archive}) {
+export function bindChinaCutoverEvidence({before, after, host, archive}, run = 'historical') {
+  assert.ok(run === 'historical' || run === '52121925920');
+  const {activeId, activeManifest, activeRelease, previousId, previousManifest,
+    previousReceipt, previousRows, previousObservedAt} = run === 'historical' ? historical : CHINA_CUTOVER_52121925920;
   assert.deepEqual(after, before, 'native state changed during host observation');
   assert.ok(before.inspection === 'resolved' && before.intentStatus === 'aborted'
     && before.leaseStatus === 'released' && before.pending === false
@@ -24,7 +44,8 @@ export function bindChinaCutoverEvidence({before, after, host, archive}) {
     'incomplete native snapshot binding');
   assert.ok(archive.kind === 'china-rollback-storage-verification-v1' && archive.completed === true
     && archive.generationId === previousId && archive.filesVerified === 8 && archive.sqliteVerified === 2
-    && archive.rows === 226773 && archive.storageWrites === 0
+    && archive.rows === previousRows && archive.storageWrites === 0
+    && (!previousObservedAt || archive.sourceObservedAt === previousObservedAt)
     && archive.manifestSha256 === previousManifest && archive.receiptSha256 === previousReceipt,
   'archive proof does not bind the actual predecessor');
   assert.ok(host.kind === 'china-host-cutover-bindings-v1' && Array.isArray(host.references)
@@ -37,10 +58,13 @@ export function bindChinaCutoverEvidence({before, after, host, archive}) {
   }
   const active = host.references.filter(ref => ref.active);
   assert.ok(active.length === 1 && active[0].generationId === activeId
-    && active[0].running && active[0].imagePresent, 'expected active China mount changed');
+    && active[0].running && active[0].imagePresent
+    && (!activeManifest || active[0].manifestSha256 === activeManifest)
+    && (!activeRelease || active[0].webReleaseSha === activeRelease), 'expected active China mount changed');
   const previous = host.references.filter(ref => !ref.active && ref.generationId === previousId);
   assert.ok(previous.length > 0 && previous.every(ref => ref.manifestSha256 === previousManifest)
-    && previous.some(ref => ref.imagePresent), 'actual predecessor lacks a retained, verified image');
+    && previous.some(ref => ref.imagePresent && (!activeManifest || ref.storageLayout === 'verified')),
+    'actual predecessor lacks a retained, verified image');
   return {
     kind: 'china-cutover-evidence-v1',
     observedAt: new Date().toISOString(),
@@ -86,9 +110,10 @@ async function run(args) {
     await writeFile(args[1], JSON.stringify(await captureNative()), {mode: 0o600, flag: 'wx'});
     return;
   }
-  assert.ok(args.length === 6 && args[0] === 'bind');
+  assert.ok(args.length === 6 && ['bind', 'bind-52121925920'].includes(args[0]));
   const [before, after, host, archive] = await Promise.all(args.slice(1, 5).map(async filename => JSON.parse(await readFile(filename, 'utf8'))));
-  const result = bindChinaCutoverEvidence({before, after, host, archive});
+  const result = bindChinaCutoverEvidence({before, after, host, archive},
+    args[0] === 'bind' ? 'historical' : '52121925920');
   await writeFile(args[5], JSON.stringify(result) + '\n', {mode: 0o600, flag: 'wx'});
   console.log(JSON.stringify(result));
 }
