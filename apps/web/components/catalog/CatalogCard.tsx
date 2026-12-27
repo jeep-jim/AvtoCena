@@ -124,6 +124,8 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const target=useRef({id:offer.id,index:0});
   const [only,setOnly]=useState("");
   const previews=useRef(new Map<string,HTMLImageElement>());
+  const cardRoot=useRef<HTMLElement>(null);
+  const [readyFor,setReadyFor]=useState("");
   const preload=(urls:string[])=>{
     const cache=previews.current;
     for(const url of urls){
@@ -133,11 +135,16 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       const img=new Image();
       cache.set(src,img);
       img.src=src;
-      void img.decode().catch(()=>cache.delete(src));
+      void img.decode().then(()=>{
+        if(cache.get(src)===img && img.naturalWidth>0)setReadyFor(offer.id);
+      }).catch(()=>{if(cache.get(src)===img)cache.delete(src)});
+
     }
   };
   const ahead=(i:number)=>preload([1,-1,2,3,4].map(offset=>rankedImages[(i+offset+rankedImages.length)%rankedImages.length]).filter(url=>url!==rankedImages[i]));
-  const warm=()=> {
+  const intent=useRef(false);
+  const warm=(background=false)=> {
+    if(!background)intent.current=true;
     if(rankedImages.length===1 && extra?.id!==offer.id && pending.current!==offer.id){
       const id=offer.id;
       pending.current=id;
@@ -146,7 +153,10 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
         .then((urls:string[])=>{
           if(pending.current!==id)return;
           setExtra({id,urls});
-          if(offer.market!=="japan")preload(urls.filter(url=>url!==rankedImages[0]).slice(0,5));
+          if(offer.market!=="japan"){
+            preload(urls.filter(url=>url!==rankedImages[0]).slice(0,intent.current?6:2));
+            return;
+          }
           const next=urls.find(url=>url!==rankedImages[0]);
           if(next){const img=new Image();img.src=catalogCoverThumbnail(next)}
         }).catch(()=>{if(pending.current===id)pending.current=""});
@@ -159,19 +169,47 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       })).then(flags=>{if(flags.every(Boolean))setOnly(offer.id)});
       return;
     }
-    if(offer.market!=="japan"){ahead(index);return;}
+    if(offer.market!=="japan"){
+      if(background)preload(rankedImages.slice(1,3));else ahead(index);
+      return;
+    }
     for(const url of new Set([rankedImages[(index+1)%rankedImages.length],rankedImages[(index+rankedImages.length-1)%rankedImages.length]])){
       const img=new Image();img.fetchPriority="low";img.src=catalogCoverThumbnail(url);
     }
   };
+  const warmLatest=useRef(warm);
+  warmLatest.current=warm;
+  useEffect(()=>{
+    const el=cardRoot.current;
+    if(!el||offer.market==="japan"||typeof IntersectionObserver==="undefined"||
+        !window.matchMedia("(hover:hover) and (pointer:fine)").matches||
+        (navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){
+        observer.disconnect();
+        warmLatest.current(true);
+      }
+    },{rootMargin:"120px"});
+    observer.observe(el);
+    return ()=>{observer.disconnect();pending.current="";intent.current=false;previews.current.clear()};
+  },[offer.id,offer.market,view]);
   const movePhoto=async(step:number)=>{
     const token=++request.current;
     const start=target.current.id===offer.id?target.current.index:index;
     if(offer.market!=="japan"){
-      const i=(start+step+rankedImages.length)%rankedImages.length;
-      target.current={id:offer.id,index:i};
-      setSlide(target.current);
-      ahead(i);
+      // Never block a click on a remote fetch. Keep relative order among
+      // ready thumbnails and include slower images as soon as they arrive.
+      for(let offset=1;offset<rankedImages.length;offset++){
+        const i=(start+step*offset+rankedImages.length)%rankedImages.length;
+        const img=previews.current.get(catalogCoverThumbnail(rankedImages[i]));
+        if(i!==0 && !img?.naturalWidth)continue;
+        target.current={id:offer.id,index:i};
+        setSlide(target.current);
+        ahead(i);
+        if(step<0)preload([rankedImages[(i-2+rankedImages.length)%rankedImages.length]]);
+        return;
+      }
+      ahead(start);
       return;
     }
     for(let j=1;j<rankedImages.length;j++){
@@ -186,7 +224,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     }
     target.current={id:offer.id,index};
   };
-  const arrows=only!==offer.id && rankedImages.length>1 && <PhotoArrows small previous={()=>void movePhoto(-1)} next={()=>void movePhoto(1)}/>;
+  const arrows=(offer.market==="japan"||readyFor===offer.id)&&only!==offer.id && rankedImages.length>1 && <PhotoArrows small previous={()=>void movePhoto(-1)} next={()=>void movePhoto(1)}/>;
   const presented = presentCatalogOffer(normalizedOffer);
   const o = { ...presented, marketLabel: catalogMarketLabel(normalizedOffer.market), images: rankedImages };
   const powerDisplay = catalogPowerDisplay(normalizedOffer);
@@ -271,9 +309,9 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
 
   if(publicationWithdrawn(offer))return null;
   if(hidden===offer.id && expires<=Date.now())return null;
-  if(view==="list") return <article className="ac-catalog-list-row" data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer)?"true":undefined}>
+  if(view==="list") return <article ref={cardRoot} className="ac-catalog-list-row" data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer)?"true":undefined}>
     <div className="ac-catalog-list-link">
-      <div onPointerEnter={warm} onFocus={warm} className="ac-list-photo relative group"><IntentPrefetchLink href={href} eager={eagerPrefetch} className="block h-full w-full">{imageUrl?<CatalogCover key={offer.id} src={rankedImages[index]} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>{arrows}</div>
+      <div onPointerEnter={()=>warm()} onFocus={()=>warm()} className="ac-list-photo relative group"><IntentPrefetchLink href={href} eager={eagerPrefetch} className="block h-full w-full">{imageUrl?<CatalogCover key={offer.id} src={rankedImages[index]} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>{arrows}</div>
       <div className="ac-list-identity"><IntentPrefetchLink href={href} eager={eagerPrefetch}><strong>{o.title}</strong></IntentPrefetchLink><span>{retro?"Ретро · ":""}{priceLabel} · {o.marketLabel}</span>{normalizedOffer.auctionName&&<small title={String(normalizedOffer.auctionName)}>Аукцион · {String(normalizedOffer.auctionName)}</small>}</div>
       <div className="ac-list-body"><span>{normalizedOffer.market==="japan"&&!isGreenCornerOffer(offer)?`Лот ${o.lotNumber||"уточняется"}`:o.transmissionLabel==="уточняется"?"КПП уточняется":o.transmissionLabel}</span>{(o.operational?.chassisCode||o.chassisCode)?<ChassisCopy code={String(o.operational?.chassisCode||o.chassisCode)}/>:<small>{o.bodyLabel&&o.bodyLabel!=="уточняется"?o.bodyLabel:"Кузов уточняется"}</small>}</div>
       <div className="ac-list-engine"><span>{engineLabel}</span><small data-japan-supplier-power={supplierPowerLabel?"true":undefined} data-japan-power-unknown={unknownJapanPower||undefined}>{japanDiscoveryPowerLabel||(powerScenario?`${Math.round(powerScenario.horsepower)} л.с. · уточнить`:o.powerHp?`${Number(o.powerHp).toLocaleString("ru-RU")} л.с.`:japanPowerLabel||powerDisplay?.thirtyMinuteLabel||"Мощность уточняется")}</small>{japanDriveLabel?<small data-japan-drive={o.drive} aria-label={`Привод: ${japanDriveLabel}`}><span className="inline-flex items-center gap-1.5"><SpecIcon name="drive" className="h-3.5 w-3.5 shrink-0"/><span>{japanDriveLabel}</span></span></small>:<small>{o.driveLabel==="уточняется"?"Привод уточняется":o.driveLabel}</small>}</div>
@@ -282,7 +320,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     </div><FavoriteToggle offerId={o.id} compact snapshot={snapshot} className="ac-list-favorite"/>
   </article>;
   return (
-    <article onPointerEnter={warm} onFocus={warm} data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer) ? "true" : undefined} className="ac-catalog-card group relative min-w-0 overflow-visible rounded-[1.35rem] bg-white/[0.045]">
+    <article ref={cardRoot} onPointerEnter={()=>warm()} onFocus={()=>warm()} data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer) ? "true" : undefined} className="ac-catalog-card group relative min-w-0 overflow-visible rounded-[1.35rem] bg-white/[0.045]">
       <IntentPrefetchLink href={href} eager={eagerPrefetch} className="block overflow-hidden rounded-[1.35rem]">
         <div data-auction-media={upcoming||undefined} className={`relative overflow-hidden bg-white/[0.04] ${mediaHeight}`}>
 
