@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path('/var/lib/avtocena-china-verified')
+NATIVE_ROOT = Path('/opt/avtocena/releases')
 MOUNT = '/run/avtocena-china-generation'
 PROXY = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-runtime-change.lock')
@@ -54,6 +55,20 @@ def overlaps_root(source, root):
                for path in (source, resolved))
 
 
+def mount_layout(source, env, labels, active):
+    if source.parent == ROOT:
+        require(source.resolve(strict=True) == source, 'verified_source_alias')
+        return 'verified'
+    require(not active, 'active_source_path')
+    release = env.get('AVTOCENA_RELEASE_SHA', '')
+    nonce = labels.get('avtocena.china.nonce', '')
+    require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'[0-9a-f]{32}', nonce)
+            and env.get('CATALOG_CHINA_LOCAL_GENERATION_DIR') == MOUNT, 'native_release_binding')
+    expected = NATIVE_ROOT / release / 'china-next' / nonce / 'generation'
+    require(source == expected and source.resolve(strict=True) == source, 'native_source_path')
+    return 'native'
+
+
 def observe():
     fd = os.open(LOCK, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as lock:
@@ -74,15 +89,23 @@ def observe():
         for c in containers:
             for m in c['Mounts']:
                 source = Path(m['Source'])
-                if not overlaps_root(source, ROOT) and m.get('Destination') != MOUNT:
+                if (m.get('Destination') != MOUNT and not overlaps_root(source, ROOT)
+                        and not overlaps_root(source, NATIVE_ROOT)):
                     continue
                 require(m['Destination'] == MOUNT and m['Type'] == 'bind' and not m['RW'], 'mount_contract')
-                require(source.parent == ROOT and source.resolve(strict=True) == source, 'source_path')
-                require(re.fullmatch(r'gen_china_[0-9]+_[0-9]+', source.name), 'generation_name')
-                digest, manifest = sha256_file(source / 'GENERATION.json')
-                require(manifest['generationId'] == source.name and manifest['market'] == 'china'
-                        and manifest['prepared'] is True, 'manifest_contract')
                 env = dict(item.split('=', 1) for item in c['Config']['Env'] if '=' in item)
+                layout = mount_layout(source, env, c['Config'].get('Labels') or {}, c['Id'] == active)
+                digest, manifest = sha256_file(source / 'GENERATION.json')
+                generation_id = manifest['generationId']
+                require(re.fullmatch(r'gen_china_[0-9]+_[0-9]+', generation_id)
+                        and manifest['market'] == 'china'
+                        and manifest['prepared'] is True, 'manifest_contract')
+                if layout == 'verified':
+                    require(generation_id == source.name, 'verified_generation_name')
+                else:
+                    pricing = env.get('CATALOG_CHINA_LOCAL_RUNTIME_SHA', '')
+                    require(re.fullmatch(r'[0-9a-f]{40}', pricing) and manifest['runtimeSha'] == pricing,
+                            'native_pricing_binding')
                 require(env.get('CATALOG_CHINA_LOCAL_MANIFEST_SHA256') == digest, 'manifest_digest')
                 release, image = env.get('AVTOCENA_RELEASE_SHA', ''), c['Image']
                 require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'sha256:[0-9a-f]{64}', image),
@@ -91,7 +114,8 @@ def observe():
                                          capture_output=True, text=True, timeout=15, check=False)
                 require(present.returncode in (0, 1), 'image_inspect')
                 image_present = present.returncode == 0 and present.stdout.strip() == image
-                references.append(dict(generationId=source.name, manifestSha256=digest, imageId=image,
+                references.append(dict(generationId=generation_id, manifestSha256=digest, imageId=image,
+                                       storageLayout=layout,
                                        webReleaseSha=release, imagePresent=image_present, readOnly=True,
                                        active=c['Id'] == active, running=c['State']['Running']))
         require(PROXY.read_bytes() == conf and docker('ps', '-aq').decode().split() == ids, 'host_changed')
