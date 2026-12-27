@@ -116,7 +116,10 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
     if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
     if(market==='georgia'&&!coverage)return {...base,status:'unknown',reason:'source_coverage_unavailable',observationComplete:false};
     return {...base,status:base.source.due?'due':'not_due',reason:base.source.due?'awaiting_normal_cycle':'accepted_source_within_interval'};
-  }catch{return unknown(market,'invalid_or_unavailable_observation');}
+   }catch(error){
+    const reason=error?.message;
+    return unknown(market,['native_freshness_controls_unknown','native_freshness_controls_unavailable','native_freshness_future_state','native_freshness_clock','europe_cadence_input','europe_cadence_observation'].includes(reason)?reason:'invalid_or_unavailable_observation');
+  }
 }
 
 export function assessJapanDetailFreshness({checkpoint,controls,policy={},workflow=null,now=Date.now()}){

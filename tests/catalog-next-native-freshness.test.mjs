@@ -7,7 +7,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
-import {createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
+import {europeObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
 import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
 import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
   HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
@@ -468,4 +468,13 @@ test('missing triggers stay visible independently of source age and unknown work
   assert.equal(late.scheduleMissing,true);
   assert.equal(late.source.due,true);
   assert.equal(assess('korea',{workflow:null}).scheduleMissing,null);
+});
+
+test('Europe observation reads actual paid feed controls and never infers a missing flag',()=>{
+  const v={version:1,markets:{europe:{enabled:true}},sources:{mobilede_feed:{enabled:false}}};
+  assert.equal(europeObservationSwitches(v).sources.mobilede_feed.enabled,false);
+  v.sources.mobilede_feed.enabled=true;
+  assert.equal(europeObservationSwitches(v).sources.mobilede_feed.enabled,true);
+  delete v.sources.mobilede_feed;
+  assert.throws(()=>europeObservationSwitches(v),/controls_unknown/);
 });
