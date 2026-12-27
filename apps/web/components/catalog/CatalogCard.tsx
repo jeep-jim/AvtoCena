@@ -126,25 +126,45 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const previews=useRef(new Map<string,HTMLImageElement>());
   const cardRoot=useRef<HTMLElement>(null);
   const [readyFor,setReadyFor]=useState("");
+  const decoded=useRef(new WeakSet<HTMLImageElement>());
+  const initialFrames=useRef<string[]>([]);
+  const checkFrames=()=>{
+    const frames=initialFrames.current;
+    const loaded=frames.filter(key=>{
+      const img=previews.current.get(key);
+      return img&&decoded.current.has(img);
+    });
+    if(loaded.length>=2 && (loaded.length>=Math.min(5,frames.length)||
+      frames.every(key=>!previews.current.has(key)||loaded.includes(key))))setReadyFor(offer.id);
+  };
   const preload=(urls:string[])=>{
     const cache=previews.current;
     for(const url of urls){
       const src=catalogCoverThumbnail(url);
-      if(cache.has(src))continue;
+      const existing=cache.get(src);
+      if(existing){cache.delete(src);cache.set(src,existing);continue;}
       if(cache.size>=8)cache.delete(cache.keys().next().value!);
       const img=new Image();
       cache.set(src,img);
       img.src=src;
       void img.decode().then(()=>{
-        if(cache.get(src)===img && img.naturalWidth>0)setReadyFor(offer.id);
-      }).catch(()=>{if(cache.get(src)===img)cache.delete(src)});
+        if(cache.get(src)===img && img.naturalWidth>0){
+          decoded.current.add(img);
+          checkFrames();
+        }
+      }).catch(()=>{if(cache.get(src)===img){cache.delete(src);checkFrames()}});
 
     }
   };
-  const ahead=(i:number)=>preload([1,-1,2,3,4].map(offset=>rankedImages[(i+offset+rankedImages.length)%rankedImages.length]).filter(url=>url!==rankedImages[i]));
-  const intent=useRef(false);
+  const ahead=(i:number)=>preload([0,1,-1,2,3,4].map(offset=>rankedImages[(i+offset+rankedImages.length)%rankedImages.length]) );
+  const prepare=(urls:string[])=>{
+    const first=Array.from(new Set(urls.filter(Boolean))).slice(0,5);
+    initialFrames.current=first.map(catalogCoverThumbnail);
+    preload(first);
+    checkFrames();
+  };
   const warm=(background=false)=> {
-    if(!background)intent.current=true;
+
     if(rankedImages.length===1 && extra?.id!==offer.id && pending.current!==offer.id){
       const id=offer.id;
       pending.current=id;
@@ -154,7 +174,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
           if(pending.current!==id)return;
           setExtra({id,urls});
           if(offer.market!=="japan"){
-            preload(urls.filter(url=>url!==rankedImages[0]).slice(0,intent.current?6:2));
+            prepare([rankedImages[0],...urls]);
             return;
           }
           const next=urls.find(url=>url!==rankedImages[0]);
@@ -170,7 +190,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       return;
     }
     if(offer.market!=="japan"){
-      if(background)preload(rankedImages.slice(1,3));else ahead(index);
+      if(readyFor!==offer.id)prepare(rankedImages);else if(!background)ahead(index);
       return;
     }
     for(const url of new Set([rankedImages[(index+1)%rankedImages.length],rankedImages[(index+rankedImages.length-1)%rankedImages.length]])){
@@ -191,7 +211,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       }
     },{rootMargin:"120px"});
     observer.observe(el);
-    return ()=>{observer.disconnect();pending.current="";intent.current=false;previews.current.clear()};
+    return ()=>{observer.disconnect();pending.current="";initialFrames.current=[];previews.current.clear()};
   },[offer.id,offer.market,view]);
   const movePhoto=async(step:number)=>{
     const token=++request.current;
@@ -202,7 +222,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       for(let offset=1;offset<rankedImages.length;offset++){
         const i=(start+step*offset+rankedImages.length)%rankedImages.length;
         const img=previews.current.get(catalogCoverThumbnail(rankedImages[i]));
-        if(i!==0 && !img?.naturalWidth)continue;
+        if(!img||!decoded.current.has(img))continue;
         target.current={id:offer.id,index:i};
         setSlide(target.current);
         ahead(i);
