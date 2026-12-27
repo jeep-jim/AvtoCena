@@ -1,4 +1,4 @@
-name: Read China UI rollout status
+name: Inspect disk allocation and China quote history
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 8
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -22,6 +22,11 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
+      - name: Check VTB quote schema
+        continue-on-error: true
+        run: |
+          curl --max-time 20 -fsS https://pervyschet.ru/kurs/banki.json | jq '{keys:keys,bank:(.banks[]|select(.id=="vtb")|{keys:keys,quote:.kinds.online.rates.CNY,online:(.kinds.online|keys)})}'
+          curl --max-time 15 -fsSL https://pervyschet.ru/kurs/ | grep -Eo '[a-zA-Z0-9_./-]+\.(js|json)' | sort -u | head -35
       - name: Check whether this revision is already live
         id: current
         env:
@@ -56,6 +61,14 @@ jobs:
             print('WEBSTATE',c['Name'][:46],c['State']['Status'],c['State']['StartedAt'],c['RestartCount'],flush=True)
           print('FREE',shutil.disk_usage('/').free,flush=True)
           print('TRANSFER',[x.stat().st_size for x in Path('/var/lib/avtocena-aleado').glob('*/verified.zip')],flush=True)
+          sp.run(['df','-B1','/'])
+          for path in ['/var/lib','/var/lib/avtocena-aleado','/opt','/var/log','/srv','/root','/tmp','/var/lib/docker','/var/lib/containerd']:
+           if not Path(path).is_dir():continue
+           rows=sp.run(['ionice','-c3','nice','-n','15','du','-x','-B1','--max-depth=1',path],capture_output=True,text=True).stdout.splitlines()
+           for row in sorted(rows,key=lambda x:int(x.split()[0]),reverse=True)[:14]:
+            if int(row.split()[0])>250000000:print('SIZE',row,flush=True)
+          print('IMAGE_COUNT',len(set(docker('image','ls','-aq').split())),flush=True)
+          print('STOPPED',len(docker('ps','-aq','--filter','status=exited').split()),flush=True)
           live=health()
           print('LIVE',port,live,flush=True)
           print('already_live='+str(live==sha).lower())
