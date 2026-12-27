@@ -1,0 +1,33 @@
+name: Sample Linux build load
+description: Best effort numeric runner accounting without application credentials
+inputs:
+  slot:
+    description: Numeric matrix index
+    default: "0"
+  phase:
+    description: start or finish
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Start sampler
+      if: inputs.phase == 'start'
+      continue-on-error: true
+      shell: bash
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../build-load.py" start
+    - name: Finalize numeric samples
+      if: always() && inputs.phase == 'finish'
+      continue-on-error: true
+      shell: bash
+      env:
+        BUILD_STATUS: ${{ job.status }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../build-load.py" finish
+    - name: Archive numeric samples
+      if: always() && inputs.phase == 'finish'
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: build-load-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ inputs.slot }}
+        path: ${{ runner.temp }}/build-load.json
+        retention-days: 90
+        if-no-files-found: warn

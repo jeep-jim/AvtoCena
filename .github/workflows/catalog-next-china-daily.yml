@@ -32,6 +32,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -44,6 +47,10 @@ jobs:
           # Retained application. Historical UI fixtures stay in release CI.
           set -euo pipefail
           bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   live:
     needs: contracts
     runs-on: ubuntu-24.04
@@ -58,8 +65,12 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/catalog-next
+            scripts/operations
             docs/operations
             .github/market-runs
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - id: window
         name: Check China source time on the serving instance
         env:
@@ -70,6 +81,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '.operation=="refresh-china-generation"' .github/market-runs/catalog-next-china-daily.json >/dev/null; then
             echo 'force=true' >> "$GITHUB_OUTPUT"
           fi
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   prepare:
     needs: live
     outputs:
@@ -86,6 +101,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -117,6 +135,10 @@ jobs:
           path: catalog-next-china-daily-generation-report.json
           if-no-files-found: ignore
           retention-days: 14
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   refresh:
     needs: prepare
     concurrency:
@@ -134,6 +156,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -179,3 +204,7 @@ jobs:
             catalog-next-china-daily-generation-report.json
           if-no-files-found: ignore
           retention-days: 14
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

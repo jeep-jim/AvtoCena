@@ -38,6 +38,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -74,3 +77,7 @@ jobs:
             catalog-next-green-cycle-report.json.sha256
           if-no-files-found: ignore
           retention-days: 14
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

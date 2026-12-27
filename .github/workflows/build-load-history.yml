@@ -19,9 +19,9 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts/operations
-      - name: Start runner sampling
-        continue-on-error: true
-        run: python3 -I -B scripts/operations/build-load.py start
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - name: Collect run windows and job durations
         env:
           INITIAL: ${{ github.event_name == 'push' }}
@@ -33,18 +33,17 @@ jobs:
           path: ${{ runner.temp }}/build-history.json
           if-no-files-found: error
           retention-days: 90
-      - name: Record runner usage
+      - uses: ./scripts/operations/load-action
         if: always()
-        continue-on-error: true
-        env:
-          BUILD_STATUS: ${{ job.status }}
-        run: python3 -I -B scripts/operations/build-load.py finish
-      - name: Archive numeric runner measurements
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: build-load-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-          path: ${{ runner.temp }}/build-load.json
-          retention-days: 90
-          if-no-files-found: warn
+          phase: finish
+      - name: Verify the sampler on this runner
+        if: always()
+        run: |
+          python3 -I - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          r=json.loads(Path(os.environ['RUNNER_TEMP'],'build-load.json').read_text())
+          assert r['complete'] and r['samples']>=2 and r['ramPeak']>0 and r['seconds']>0
+          assert r['run']==int(os.environ['GITHUB_RUN_ID'])
+          PYTHON

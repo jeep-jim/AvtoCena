@@ -37,7 +37,7 @@ def collect(start,end):
             collect(mid+1,end)
             return
         for item in result['workflow_runs']:
-            if item.get('head_repository',{}).get('id')!=1289722938:
+            if (item.get('head_repository') or {}).get('id')!=1289722938:
                 continue
             rows[item['id']]={k:item.get(k) for k in ('id','run_attempt','path','event','created_at','run_started_at','updated_at','status','conclusion')}
         if len(result['workflow_runs'])<100:
@@ -51,7 +51,7 @@ jobs=[]
 ids=[51984003330] if os.getenv('INITIAL')=='true' else []
 families={'catalog-next-'+m+'-cycle.yml' for m in ['green','europe','georgia','korea','uae']}
 families.update(['catalog-next-china-daily.yml','aleado-japan-cycle.yml','verify-china-photo-code.yml',
-                 'web-accounts-image.yml','web-domain-image.yml','home-ui-image-build.yml','ci.yml','aleado-web-candidate.yml'])
+                 'web-accounts-image.yml','web-domain-image.yml','home-ui-image-build.yml','ci.yml','aleado-web-candidate.yml','catalog-next-china-photo-release.yml','web-domain-contracts.yml'])
 selected=[r['id'] for r in rows.values() if r['status']=='completed' and r['path'].split('/')[-1] in families]
 for rid in dict.fromkeys(ids+sorted(selected,reverse=True)[:240]):
     for page in range(1,11):
