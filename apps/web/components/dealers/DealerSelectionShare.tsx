@@ -1,4 +1,5 @@
 'use client';
+import {copyShareField,shareMessage} from '../sharing/share-message';
 import {SharePhoto} from '../sharing/SharePhoto';
 import {useEffect,useLayoutEffect,useRef,useState,useId} from 'react';
 import {Type,ChevronDown,Share2,X} from 'lucide-react';
@@ -51,7 +52,7 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
  async function copyReadySelection(text:string,current:string,synchronousFirst:boolean){
   const copied=await copySelectionText(text,{synchronousFirst,isCurrent:()=>latest.current===current});
   if(latest.current!==current)return;
-  if(copied){setStatus('Ссылка скопирована');}
+  if(copied){setStatus('Ссылка и подпись скопированы');}
   else{
    setStatus('Не удалось скопировать автоматически. Скопируйте ссылку из поля вручную.');
    linkField.current?.focus();linkField.current?.select();
@@ -64,7 +65,7 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
    const readyAtClick=Boolean(url);
    if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path+"?v=6",location.origin).toString();prepared.current={key:current,url};}
    if(latest.current!==current){setStatus('Параметры изменились — поделитесь новой подборкой');return;}
-   const text=`${caption}\n${url}`;
+   const text=shareMessage(caption,url);
    setReadyLink({key:current,url});
    if(!copyOnly&&!window.matchMedia('(hover: hover) and (pointer: fine)').matches&&navigator.share){try{await navigator.share({title:caption,text});if(latest.current===current)setStatus('');return;}catch(e){if((e as Error).name==='AbortError'){if(latest.current===current)setStatus('');return;}}}
    if(latest.current!==current)return;
@@ -77,11 +78,11 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   <button type="button" className="dealer-selection-close" aria-label="Скрыть панель подборки" onClick={()=>updateDraft({dismissed:key,opened:false})}><X size={23}/></button>
   <button type="button" className="dealer-selection-text" aria-label="Текст подборки" aria-expanded={draft.textOpen} aria-controls={fieldId} onClick={()=>updateDraft({textOpen:!draft.textOpen})}><Type size={23}/><ChevronDown size={12} style={{transform:draft.textOpen?'rotate(180deg)':undefined}}/></button>
   <button type="button" className="dealer-selection-send" onClick={()=>void share()} disabled={busy}><Share2 size={19}/><span>{busy?'Готовим ссылку…':'Поделиться подборкой'}</span></button>
-  {readyUrl&&<div className="dealer-selection-ready"><input ref={linkField} aria-label="Ссылка на подборку" readOnly value={readyUrl} onFocus={event=>event.currentTarget.select()} onClick={event=>{
+  {readyUrl&&<div className="dealer-selection-ready"><input ref={linkField} aria-label="Ссылка на подборку" readOnly title="Копировать с подписью" onCopy={event=>copyShareField(event,title)} value={readyUrl} onFocus={event=>event.currentTarget.select()} onClick={event=>{
    const field=event.currentTarget;
    requestAnimationFrame(()=>{if(field.isConnected&&field.ownerDocument.activeElement===field)field.select();});
   }}/><button type="button" onClick={()=>void share(true)} disabled={busy}>Копировать</button></div>}
-  {readyUrl&&<SharePhoto key={readyUrl} url={readyUrl} title={title}/>}
+  {readyUrl&&<SharePhoto key={shareKey} url={readyUrl} title={title}/>}
   {status&&<p role="status">{status}</p>}
  </nav><style>{`
  .dealer-profile:has([data-selection-dock])>.dealer-dock{display:none!important}

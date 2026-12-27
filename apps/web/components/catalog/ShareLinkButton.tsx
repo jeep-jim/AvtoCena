@@ -1,4 +1,5 @@
 "use client";
+import {copyShareField,shareMessage} from '../sharing/share-message';
 import {SharePhoto} from '../sharing/SharePhoto';
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {copySelectionText} from "../../lib/dealers/selection-clipboard";
@@ -86,11 +87,11 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
         prepared.current={key:snapshot.key,url};
       }catch{setStatus('Не удалось сократить ссылку. Нажмите ещё раз');return;}
       if(!isCurrent()){setReady(null);setStatus('Параметры изменились. Поделитесь ещё раз');return;}
-      const message=`${snapshot.title}\n${url}`;
+      const message=shareMessage(snapshot.title,url);
       setReady({context:snapshot.context,url,title:snapshot.title});
       const copy=async()=>{
         const copied=await copySelectionText(message,{synchronousFirst:cached,isCurrent});
-        if(isCurrent())setStatus(copied?'Ссылка скопирована':'Ссылка готова. Скопируйте её из поля или нажмите «Копировать» ещё раз');
+        if(isCurrent())setStatus(copied?'Ссылка и подпись скопированы':'Ссылка готова. Скопируйте её из поля или нажмите «Копировать» ещё раз');
         return copied;
       };
       const desktop=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -112,8 +113,8 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
   const readyContent=ready&&
     <div className="space-y-4 p-5">
       <p className="text-sm font-semibold">{ready.title}</p>
-      <input aria-label="Ссылка на автомобиль" readOnly value={ready.url} onFocus={e=>e.currentTarget.select()} onClick={e=>e.currentTarget.select()} className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-3 text-base"/>
-      <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>void share(true)} className="min-h-11 rounded-xl bg-[#00A2E8] px-5 font-bold text-white disabled:opacity-50">Копировать</button>{typeof navigator.share==='function'&&<button type="button" disabled={busy} onClick={()=>void share(false,true)} className="min-h-11 rounded-xl bg-[var(--ac-surface-2)] px-5 font-bold disabled:opacity-50">Отправить</button>}<SharePhoto key={ready.url} url={ready.url} title={ready.title}/></div>
+      <input aria-label="Ссылка на автомобиль" readOnly title="Копировать с подписью" onCopy={event=>copyShareField(event,ready.title)} value={ready.url} onFocus={e=>e.currentTarget.select()} onClick={e=>e.currentTarget.select()} className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-3 text-base"/>
+      <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>void share(true)} className="min-h-11 rounded-xl bg-[#00A2E8] px-5 font-bold text-white disabled:opacity-50">Копировать</button>{typeof navigator.share==='function'&&<button type="button" disabled={busy} onClick={()=>void share(false,true)} className="min-h-11 rounded-xl bg-[var(--ac-surface-2)] px-5 font-bold disabled:opacity-50">Отправить</button>}<SharePhoto key={ready.context} url={ready.url} title={ready.title}/></div>
       {status&&<p role="status" className="text-sm">{status}</p>}
     </div>;
   // The photo viewer owns its native dialog and its scroll lock. Keep this
