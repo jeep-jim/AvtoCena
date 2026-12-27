@@ -7,7 +7,7 @@ const overview = fs.readFileSync(new URL("../apps/web/lib/catalog/overview.ts", 
 const carsPage = fs.readFileSync(new URL("../apps/web/components/catalog/CatalogContent.tsx", import.meta.url), "utf8");
 const builder = fs.readFileSync(new URL("../scripts/catalog-build-overview-read-model.mjs", import.meta.url), "utf8");
 const publisher = fs.readFileSync(new URL("../scripts/catalog-publish-current-read-models.mjs", import.meta.url), "utf8");
-const workflow = fs.readFileSync(new URL("../.github/workflows/catalog-overview-read-model.yml", import.meta.url), "utf8");
+const workflow = fs.readFileSync(new URL("../.github/workflows/regcloud-overview.yml", import.meta.url), "utf8");
 
 test("overview alias is accepted only for the active manifest generation", () => {
   assert.match(overview, /publicPolicyVersion === 2/);
@@ -39,14 +39,12 @@ test("every successful current read-model refresh rebuilds the compact overview"
   assert.match(publisher, /catalog_overview_refreshed_with_current_read_models/);
 });
 
-test("overview workflow remains a guarded backstop and refreshes after publisher changes", () => {
-  assert.match(workflow, /Catalog quality · enforce global model cap/);
-  assert.match(workflow, /github\.event\.workflow_run\.conclusion == 'success'/);
-  assert.match(workflow, /branches:\s*\n\s*- main/);
-  assert.doesNotMatch(workflow, /"\.github\/workflows\/catalog-overview-read-model\.yml"/);
-  assert.match(workflow, /cron: '5 17 \* \* \*'/);
-  assert.doesNotMatch(workflow, /cron: '23 \* \* \* \*'/);
-  assert.match(workflow, /"scripts\/catalog-build-overview-read-model\.mjs"/);
-  assert.match(workflow, /"scripts\/catalog-publish-current-read-models\.mjs"/);
-  assert.match(workflow, /github\.event_name == 'push'/);
+test("REG overview follows market refreshes and keeps the midnight schedule", () => {
+  assert.match(workflow,/Catalog refresh china/);
+  assert.match(workflow,/branches: \[main\]/);
+  assert.match(workflow,/github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow,/cron: '5 17 \* \* \*'/);
+  assert.match(workflow,/catalog-refresh-generation-pages\.mjs/);
+  assert.match(workflow,/catalog-editorial-runtime\.mjs --resolve/);
+  assert.doesNotMatch(workflow,/secrets\.YC_/);
 });
