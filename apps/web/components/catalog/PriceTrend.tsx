@@ -576,7 +576,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   // changed yet. Keeping this tied to `trend` made the offer price inert on
   // mobile until a second price snapshot existed.
   const canShowRate = Boolean(sheetRate);
-  const bankLabel=sheetRate?.rateSource==='vtb_online'&&currency==='CNY'&&sheetRate.effectiveRate>0
+  const bankLabel=panel&&sheetRate?.rateSource==='vtb_online'&&currency==='CNY'&&sheetRate.effectiveRate>0
     ? 'ВТБ '+formatRate(sheetRate.effectiveRate,currency)+' ₽/¥' : '';
   const openSheet = () => { if (canShowRate) { setPopoverOpen(false); setSheetOpen(true); } };
   const priceColor = !greenCorner && highlightElectrified ? (lightTheme ? "#c58a00" : "#ffd21f") : undefined;

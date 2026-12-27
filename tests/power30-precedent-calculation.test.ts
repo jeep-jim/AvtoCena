@@ -68,3 +68,15 @@ test('model precedent reaches real price engine, visible preview and saved scena
   assert.deepEqual(offer,original);assert.equal(offer.power30MinKw,undefined);
  }finally{storage.mock.restore();resetCatalogRateCache();}
 });
+
+test('seller rows use the displayed power estimate without saving it',async()=>{
+ const {automaticSellerInput}=await import('../apps/web/lib/catalog/prepared-management-calculation');
+ const row={...offer,market:'europe',make:'Geely',model:'E5',sourcePrice:32988,sourceCurrency:'EUR',year:2026,powerHp:218,drive:'fwd'};
+ const input=automaticSellerInput(row,'Новокузнецк');
+ assert.equal(input?.parameters.power30MinKw,70);
+ assert.equal(input?.parameters.deliveryCity,'Новокузнецк');
+ assert.equal(row.power30MinKw,undefined);
+ assert.equal(automaticSellerInput({...row,sourcePrice:0}),null);
+ assert.equal(automaticSellerInput({...row,year:undefined}),null);
+ assert.equal(automaticSellerInput({...row,totalRub:123456}),null);
+});

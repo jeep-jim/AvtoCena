@@ -74,6 +74,7 @@ async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnTyp
  const view=await readPreparedEditorialDetail(source,snapshot);
  if(!view||view.hidden||view.sourceResetPending)return null;
  if(!record){
+  if(view.quoteInvalidated)return null;
   const learned=await getPreparedManagementCalculation(source,view.offer,'',knowledge);
   local?.assertCurrent();
   return learned?{market,sourceGroup,preparedCut,preview:publicPreview(learned.preview)}:null;
@@ -92,12 +93,8 @@ async function readBatch(scopes:Scope[]){
  const result=new Map<string,Entry|null>();
  if(!scopes.length)return result;
  const [index,knowledge]=await Promise.all([readIndex(),readPreparedManagementKnowledge()]);
- const hasKnowledge=Object.keys(knowledge.models).length>0;
- const pending=scopes.filter(scope=>{
-  const hint=index.entries[scope.id];
-  if((hint?hint.market===scope.market:Object.hasOwn(index.editRevisions||{},scope.id))||hasKnowledge)return true;
-  result.set(key(scope),null);return false;
- });
+ // Complete seller rows can produce a preview even with no staff edits.
+ const pending=scopes;
  if(!pending.length)return result;
  const snapshot=await readPreparedEditorialIndex();
  let cursor=0;

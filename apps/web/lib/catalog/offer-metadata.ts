@@ -49,7 +49,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  const saved=aleadoIdentity(stored)&&upcomingAleado(stored)?null:detail.prepared?await getPreparedSavedCalculation(display.offer,q.city??stored.deliveryCity??'',!display.preparedEditorial?.sourceResetPending):await withCatalogEditorialSnapshot(editorialIndex,()=>getSavedOfferEditForEditor(stored!));
  const explicit=q.estimate?await withCatalogEditorialSnapshot(editorialIndex,()=>sharedOfferScenario(stored!,q.estimate!)):null;
  const learned=detail.prepared&&!client&&!saved&&!display.preparedEditorial?.quoteInvalidated&&!q.estimate
-  ?await withCatalogEditorialSnapshot(editorialIndex,()=>getPreparedManagementCalculation(stored!,display.offer,q.city??stored!.deliveryCity??'')).catch(()=>null):null;
+  ?await withCatalogEditorialSnapshot(editorialIndex,()=>getPreparedManagementCalculation(stored!,display.offer,q.city??stored!.deliveryCity??'',undefined,display.raw)).catch(()=>null):null;
  const automatic=!detail.prepared&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await withCatalogEditorialSnapshot(editorialIndex,()=>sharedOfferScenario(stored!,encodeShareDraft(offerParameterDraft(display.offer,display.raw)))) : null;
  const scenario=explicit||client||saved||learned||automatic;
  const {offer,raw,pricedOffer,visibleRub,sellerPricing,selectionRequired}=display;
