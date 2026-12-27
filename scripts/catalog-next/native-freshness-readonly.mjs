@@ -74,7 +74,9 @@ export function createNativeFreshnessReadGuard({fetcher=fetch,clock=Date.now}={}
 export function europeObservationSwitches(saved){
   const market=saved?.markets?.europe,source=saved?.sources?.mobilede_feed;
   need(saved?.version===1&&typeof market?.enabled==='boolean'&&typeof source?.enabled==='boolean','controls_unknown');
-  return {markets:{europe:{enabled:market.enabled}},sources:{mobilede_feed:{enabled:source.enabled}}};
+  for(const row of [market,source])for(const field of ['enabledAt','disabledAt'])
+    need(row[field]==null||Number.isFinite(Date.parse(row[field])),'controls_unknown');
+  return {markets:{europe:{...market}},sources:{mobilede_feed:{...source}}};
 }
 
 export function createNativeFreshnessReader({environment=process.env,fetcher=fetch,clock=Date.now}={}){
