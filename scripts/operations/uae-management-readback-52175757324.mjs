@@ -28,6 +28,7 @@ export function compareRepairPrices({before,after}) {
   const coverage=db=>db.prepare('SELECT count(*) AS rows, coalesce(sum('+total+'>0),0) AS priced FROM offers').get();
   const previous=coverage(before),candidate=coverage(after);
   const transitions={priced:0,sellerOnly:0,unpriced:0,absent:0},lostFields={},changedFields={},missing={};
+  const oldEvidence=[];
   const target=after.prepare('SELECT '+total+' AS total,'+seller+' AS seller,full_json FROM offers WHERE id=?');
   for(const old of before.prepare('SELECT id,full_json FROM offers WHERE '+total+'>0').iterate()){
     const row=target.get(old.id);
@@ -39,12 +40,25 @@ export function compareRepairPrices({before,after}) {
       if(beforeRow[key]!==afterRow[key])add(changedFields,key);
       if(present(beforeRow[key])&&!present(afterRow[key]))add(lostFields,key);
     }
+    const inference=beforeRow.operational?.encyclopediaCalculation;
+    const kinds=new Set(['manufacturer','official_registry','manual','owner_reference']);
+    const evidenceFor=field=>{
+      const sources=inference?.provenance?.[field];
+      if(!Array.isArray(sources))return {facts:0,distinctModifications:0,kinds:[]};
+      const identities=new Set(sources.filter(s=>s?.modelId&&s?.variantId)
+        .map(s=>JSON.stringify([s.modelId,s.variantId])));
+      return {facts:sources.length,distinctModifications:identities.size,
+        kinds:[...new Set(sources.map(s=>kinds.has(s?.kind)?s.kind:'other'))].sort()};
+    };
+    oldEvidence.push({matchMethod:['specification_consensus','technical_identity','exact_trim'].includes(inference?.matchMethod)
+      ?inference.matchMethod:'unrecorded',engine:evidenceFor('engineCc'),power:evidenceFor('powerHp'),
+      candidateEvidencePresent:Boolean(afterRow.operational?.encyclopediaCalculation)});
     const codes=afterRow.calculationSnapshot?.missing;
     const safe=Array.isArray(codes)?new Set(codes.filter(x=>typeof x==='string')):new Set();
     if(!safe.size)add(missing,'no_recorded_code');
     for(const x of safe)add(missing,missingCodes.has(x)?x:'other');
   }
-  return {previous:{...previous},candidate:{...candidate},transitions,lostFields,changedFields,missing};
+  return {previous:{...previous},candidate:{...candidate},transitions,lostFields,changedFields,missing,oldEvidence};
 }
 
 async function observe() {
