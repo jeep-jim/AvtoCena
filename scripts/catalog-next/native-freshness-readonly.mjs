@@ -69,6 +69,14 @@ export function createNativeFreshnessReadGuard({fetcher=fetch,clock=Date.now}={}
   });
 }
 
+// The Europe collector consumes the paid feed flag directly. Legacy open
+// parsers do not authorize or block this read-only observation.
+export function europeObservationSwitches(saved){
+  const market=saved?.markets?.europe,source=saved?.sources?.mobilede_feed;
+  need(saved?.version===1&&typeof market?.enabled==='boolean'&&typeof source?.enabled==='boolean','controls_unknown');
+  return {markets:{europe:{enabled:market.enabled}},sources:{mobilede_feed:{enabled:source.enabled}}};
+}
+
 export function createNativeFreshnessReader({environment=process.env,fetcher=fetch,clock=Date.now}={}){
   const guard=createNativeFreshnessReadGuard({fetcher,clock});
   const config={environment,fetcher:guard.fetch,clock},stores=new Map(),readers=new Map();
@@ -100,7 +108,7 @@ export function createNativeFreshnessReader({environment=process.env,fetcher=fet
       const controls={version:1,markets:{},sources:{}};
       for(const market of [...NATIVE_MARKETS,'japan']){
         try{
-          const checked=marketSwitches(saved,market);
+          const checked=market==='europe'?europeObservationSwitches(saved):marketSwitches(saved,market);
           Object.assign(controls.markets,checked.markets);
           Object.assign(controls.sources,checked.sources);
         }catch{
