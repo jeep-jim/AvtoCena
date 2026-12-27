@@ -73,6 +73,12 @@ jobs:
           for c in json.loads(docker('inspect',*docker('ps','-aq').split())):
            print('MOUNT',c['Name'][:44],c['Image'][7:19],*[m['Source'] for m in c['Mounts'] if '/releases/' in m['Source']])
           print('CACHE',docker('system','df'))
+          for uid in set(docker('image','ls','-aq','--filter','dangling=true','--no-trunc').split()):
+           i,=json.loads(docker('inspect',uid));cfg=i['Config'];print('BUILD',uid[7:19],i['Created'][:16],i['Size'],(cfg.get('Labels') or {}).get('org.opencontainers.image.revision'),cfg.get('WorkingDir')=='/app',cfg.get('Cmd')==['node','apps/web/server.js'],bool(i.get('RepoDigests')))
+          for sha1 in ['d473c3d1037ed4607bff533a5102596ba202f5ab','6721b3804bb3d0d5d5668678f90fc0f8b518bab3']:
+           base=Path('/opt/avtocena/releases')/sha1
+           for row in sp.check_output(['du','-x','-B1','--max-depth=4',str(base)],text=True).splitlines():
+            if int(row.split()[0])>200000000:print('TREE',row.replace(str(base),sha1[:6]))
           print('IMAGE_COUNT',len(set(docker('image','ls','-aq').split())),flush=True)
           print('STOPPED',len(docker('ps','-aq','--filter','status=exited').split()),flush=True)
           for row in docker('ps','-a','--format','{{.Names}} {{.Status}}').splitlines():
