@@ -43,6 +43,20 @@ jobs:
            assert.ok(price.replaceAll(/\s/g,'').includes(String(sum)))
            await page.locator('[data-related-section="market-model"] article').first().waitFor()
            console.log('SIMILAR',(await page.locator('[data-related-section="market-model"] article').first().innerText()).replaceAll(/\s+/g,' ').slice(0,200))
+           await page.waitForTimeout(2500)
+           const related=page.locator('[data-related-section="market-model"] article')
+           for(const node of await related.all()){
+             const title=(await node.innerText()).replaceAll(/\s+/g,' ')
+             console.log('NEIGHBOR',title.slice(0,205))
+             if(title.includes('Цена продавца')){
+               const link=await node.locator('a').first().getAttribute('href')
+               const check=await browser.newPage()
+               await check.goto(new URL(link,host).href,{waitUntil:'domcontentloaded',timeout:90000})
+               await check.waitForTimeout(2500)
+               console.log('PARAMS',((await check.locator('main').innerText()).split('Доставка до вашего города').pop()||'').slice(0,410).replaceAll(/\s+/g,' '),await check.locator('.ac-offer-breakdown').count())
+               await check.close()
+             }
+           }
            await open('/cars/europe?make=Geely&model=E5&city='+city)
            const ev=page.locator('article').filter({has:page.locator('a[href*="'+id+'"]')}).first()
            await ev.waitFor()
