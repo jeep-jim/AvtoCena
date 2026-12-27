@@ -57,11 +57,9 @@ def generation(reference):
     path = folder / "details.sqlite"
     require(manifest["files"]["details"]["name"] == path.name and
             digest(path, 1024 ** 3) == manifest["files"]["details"]["sha256"], "details_binding")
-    context = folder / "RUNTIME_CONTEXT.json"
-    require(digest(context, 1024 ** 2) == manifest["files"]["context"]["sha256"], "context_binding")
-    receipt = json.loads(context.read_bytes())["receipt"]
-    inputs = {row["file"]: row["sha256"] for row in receipt["files"]}
-    return manifest, path, inputs
+    # The serving archive carries the context checksum in the sealed manifest.
+    # The private RUNTIME_CONTEXT file stays in REG and is not a host input.
+    return manifest, path
 
 
 def coverage(db):
@@ -117,8 +115,8 @@ def observe():
         pointer = json.loads(initial)
         require(pointer["kind"] == "uae-local-accepted-v1" and pointer["market"] == "uae"
                 and pointer["current"] == CURRENT and pointer["rollback"] == ROLLBACK, "accepted_pair_changed")
-        old_manifest, old_path, old_inputs = generation(ROLLBACK)
-        new_manifest, new_path, new_inputs = generation(CURRENT)
+        old_manifest, old_path = generation(ROLLBACK)
+        new_manifest, new_path = generation(CURRENT)
         with (closing(sqlite3.connect(old_path.as_uri() + "?mode=ro&immutable=1", uri=True)) as old,
               closing(sqlite3.connect(new_path.as_uri() + "?mode=ro&immutable=1", uri=True)) as new):
             old.execute("PRAGMA query_only=ON")
@@ -130,16 +128,10 @@ def observe():
             transitions = transition_report(old, new)
         require(sum(transitions["previouslyPricedTransitions"].values()) == old_coverage["priced"], "transition_binding")
         require(pointer_path.read_bytes() == initial, "accepted_pair_changed")
-        changed_inputs = {name for name in old_inputs.keys() | new_inputs.keys()
-                          if old_inputs.get(name) != new_inputs.get(name)}
-        known_inputs = {"data/catalog-editorial/current.json": "editorial",
-                        "data/markets/markets.json": "market_settings"}
         return {"status": "observed", "oldGeneration": ROLLBACK["generationId"],
                 "currentGeneration": CURRENT["generationId"], "oldCoverage": old_coverage,
                 "currentCoverage": new_coverage,
                 "pricingRuntimeChanged": old_manifest["pricingRuntimeSha"] != new_manifest["pricingRuntimeSha"],
-                "changedFrozenInputCount": len(changed_inputs),
-                "changedKnownInputs": [label for name, label in known_inputs.items() if name in changed_inputs],
                 **transitions}
     finally:
         os.close(lock)
@@ -150,7 +142,7 @@ if __name__ == "__main__":
         print(json.dumps({"kind": "uae-price-coverage-v1", **observe()}, separators=(",", ":")))
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as error:
         bounded = {"unsafe_lock", "unsafe_file", "file_changed", "manifest_binding", "generation_identity",
-                   "details_binding", "context_binding", "accepted_pair_changed", "coverage_binding", "transition_binding"}
+                   "details_binding", "accepted_pair_changed", "coverage_binding", "transition_binding"}
         reason = "lock_busy" if isinstance(error, BlockingIOError) else str(error) if str(error) in bounded else "observation_unavailable"
         print(json.dumps({"kind": "uae-price-coverage-v1", "status": "failed", "reason": reason}))
         raise SystemExit(1) from None

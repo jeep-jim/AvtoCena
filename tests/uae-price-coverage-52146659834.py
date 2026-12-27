@@ -1,8 +1,11 @@
+import hashlib
 import json
 import runpy
 from pathlib import Path
 import sqlite3
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/operations/uae-price-coverage-52146659834.py"
 PROBE = runpy.run_path(str(SCRIPT))
@@ -17,6 +20,32 @@ def database(db, rows):
 
 
 class UaePriceCoverage(unittest.TestCase):
+    def test_accepts_the_serving_layout_without_the_private_context_file(self):
+        generation = PROBE["generation"]
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            identity = "gen_uae_1234_1"
+            folder = root / "generations" / identity
+            folder.mkdir(parents=True)
+            details = folder / "details.sqlite"
+            details.write_bytes(b"local saved detail fixture")
+            manifest = folder / "GENERATION.json"
+            sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps({
+                "kind": "uae-local-generation-v1", "market": "uae", "generationId": identity,
+                "prepared": True, "files": {"details": {"name": details.name, "sha256": sha(details)}},
+                "contextReceiptSha256": "a" * 64,
+            }))
+            ref = {"generationId": identity, "manifestSha256": sha(manifest)}
+            with patch.dict(generation.__globals__, {"ROOT": root, "digest": lambda path, limit: sha(path)}):
+                actual, result = generation(ref)
+                self.assertEqual(result, details)
+                self.assertEqual(actual["generationId"], identity)
+                details.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "details_binding"):
+                    generation(ref)
+
+
     def test_tracks_same_ids_and_keeps_absence_separate_from_unpriced(self):
         old, new = sqlite3.connect(":memory:"), sqlite3.connect(":memory:")
         try:
