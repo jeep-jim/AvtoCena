@@ -1,0 +1,65 @@
+name: China Mazda public UI regression
+on:
+  push:
+    branches: [review/mazda-cards-1227]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: |
+          for i in {1..50}; do
+            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="46ebecfc862647dd49f06b701e96aa199fefc0d7"';then break;fi
+            sleep 10
+          done
+          curl --max-time 15 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="46ebecfc862647dd49f06b701e96aa199fefc0d7"'
+      - run: |
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const browser=await chromium.launch({channel:'chrome'})
+          try{
+            const page=await browser.newPage({viewport:{width:1536,height:960}})
+            page.on('response',async r=>{
+              if(r.url().includes('/api/catalog/china-rate')) console.log('BANK',r.status(),(await r.json().catch(()=>null))?.effectiveRate)
+              if(r.url().includes('/api/catalog/recommendations?')){
+                const d=await r.json().catch(()=>null)
+                console.log('RESULT',r.status(),d?.sameModel?.length,d?.crossMarketScope,d?.crossMarketGroups?.map(g=>[g.market,g.items.length]),d?.partial)
+              }
+            })
+            await page.goto('https://avtocena.com/cars/offer/60360d88aa0d3c797ee78a52/mazda-cx-50-xingye-2024?market=china&city='+encodeURIComponent('Новокузнецк'),{waitUntil:'domcontentloaded',timeout:90000})
+            console.log('TITLE',await page.title())
+            const panel=page.locator('.ac-offer-price-panel').first()
+            await panel.waitFor({timeout:45000})
+            await page.evaluate(()=>window.scrollBy(0,720))
+            const card=page.locator('[data-related-section="market-model"] article').first()
+            await card.waitFor({timeout:85000})
+            await card.hover()
+            const next=card.locator('[data-photo-arrow="next"]')
+            await next.waitFor()
+            await page.waitForTimeout(1800)
+            const timings=await card.evaluate(async el=>{
+              const get=()=>[...el.querySelectorAll('img[data-photo-primary]')].find(i=>i.complete&&i.naturalWidth&&i.src.includes('view=card')&&i.checkVisibility({checkOpacity:true}))?.src
+              const ms=[]
+              for(let k=0;k<4;k++){
+                const before=get(),start=performance.now()
+                el.querySelector('[data-photo-arrow="next"]').click()
+                do{await new Promise(requestAnimationFrame)}while((!get()||get()===before)&&performance.now()-start<4500)
+                ms.push(Math.round(performance.now()-start))
+              }
+              return ms
+            })
+            console.log('CLICK_TO_VISIBLE_MS',timings)
+            for(const theme of ['light','dark']){
+              await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;window.dispatchEvent(new CustomEvent('avtocena:theme-changed',{detail:{theme}}))},theme)
+              await page.waitForTimeout(450)
+              console.log('PRICE',theme,await panel.evaluate(e=>[e.className,getComputedStyle(e).backgroundColor,e.innerText.slice(0,75)]),await card.locator('.ac-price-trend-arrow').count())
+            }
+            console.log('OTHER',await page.locator('[data-related-market]').evaluateAll(els=>els.map(e=>[e.dataset.relatedMarket,e.querySelectorAll('article').length])))
+            assert.ok(await page.locator('[data-related-market] article').count())
+            assert.ok(timings.every(t=>t<4500))
+          }finally{await browser.close()}
+          NODE
