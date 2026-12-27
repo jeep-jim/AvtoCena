@@ -12,13 +12,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: cb531d3d44efe37cde14054f04f0c4f216cad4aa
+          ref: c026f7418d9fea44ebcf7615671dad8f7d92b9f9
           fetch-depth: 10
       - run: |
-          test "$(git rev-parse HEAD)" = cb531d3d44efe37cde14054f04f0c4f216cad4aa
+          test "$(git rev-parse HEAD)" = c026f7418d9fea44ebcf7615671dad8f7d92b9f9
           git rev-parse HEAD^{tree}
           node --test tests/china-vtb-refresh.test.mjs
-          git diff --name-only 46ebecfc862647dd49f06b701e96aa199fefc0d7 HEAD
+          git diff --name-only cb531d3d44efe37cde14054f04f0c4f216cad4aa HEAD
           git grep -nE 'AVTOCENA_CALCULATION_VERSION|manifest.calculationVersion' -- apps/web/lib/catalog | cut -c1-150 | head -25
           git grep -n 'CATALOG_CHINA_LOCAL' -- apps/web/lib/catalog | cut -c1-140 | head -12
           node scripts/catalog-calculation-version.mjs
@@ -35,7 +35,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: china-vtb-web-cb531d3d
+          name: china-vtb-web-c026f741
           retention-days: 3
           if-no-files-found: error
           path: |
