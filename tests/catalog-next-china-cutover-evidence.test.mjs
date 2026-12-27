@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bindChinaCutoverEvidence} from '../scripts/catalog-next/china-cutover-evidence.mjs';
+import {readFile} from 'node:fs/promises';
+import {bindChinaCutoverEvidence, CHINA_CUTOVER_52121925920} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 
 function fixture() {
   const current = 'gen_china_51359439114_1';
@@ -63,4 +64,56 @@ test('fails closed if serving moved or a mount is writable', () => {
   const writeable = fixture();
   writeable.host.references[0].readOnly = false;
   assert.throws(() => bindChinaCutoverEvidence(writeable), /invalid host mount binding/);
+});
+
+
+function acceptedFixture() {
+  const value = fixture();
+  const p = CHINA_CUTOVER_52121925920;
+  Object.assign(value.host.references[0], {
+    generationId: p.activeId, manifestSha256: p.activeManifest, webReleaseSha: p.activeRelease,
+  });
+  Object.assign(value.host.references[1], {
+    generationId: p.previousId, manifestSha256: p.previousManifest, storageLayout: 'verified',
+  });
+  Object.assign(value.archive, {
+    generationId: p.previousId, manifestSha256: p.previousManifest, receiptSha256: p.previousReceipt,
+    sourceObservedAt: p.previousObservedAt, rows: p.previousRows,
+  });
+  return value;
+}
+
+test('post-publication witness binds exact 52121925920 bytes and independently restored predecessor', () => {
+  const result = bindChinaCutoverEvidence(acceptedFixture(), '52121925920');
+  assert.equal(result.active.generationId, 'gen_china_52121925920_1');
+  assert.equal(result.predecessor.generationId, 'gen_china_51984003330_1');
+  assert.equal(result.cutoverAuthorized, false);
+  assert.equal(result.deletionPermitted, false);
+  assert.equal(result.stateWrites, 0);
+});
+
+test('post-publication witness rejects different active bytes, stale rows and native alias for the prior live mount', () => {
+  const changed = acceptedFixture();
+  changed.host.references[0].manifestSha256 = 'a'.repeat(64);
+  assert.throws(() => bindChinaCutoverEvidence(changed, '52121925920'), /active China mount changed/);
+  const stale = acceptedFixture();
+  stale.archive.sourceObservedAt = '2026-12-27T16:00:00.000Z';
+  assert.throws(() => bindChinaCutoverEvidence(stale, '52121925920'), /archive proof/);
+  const alias = acceptedFixture();
+  alias.host.references[1].storageLayout = 'native-receipt';
+  assert.throws(() => bindChinaCutoverEvidence(alias, '52121925920'), /retained, verified image/);
+});
+
+
+test('the follow-up uses the immutable accepted report and only observes after restoring the actual predecessor', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/china-cutover-evidence-52121925920.yml',
+    import.meta.url), 'utf8');
+  assert.match(workflow, /runs\/52121925920/);
+  assert.match(workflow, /artifacts\/17986622111/);
+  assert.match(workflow, /github\.run_attempt == '1'/);
+  assert.doesNotMatch(workflow, /actions: write|contents: write|workflow_dispatch|lease.*acquire/);
+  const restore = workflow.indexOf('node --import tsx scripts/catalog-next/china-rollback-storage-52121925920.mjs');
+  const host = workflow.indexOf('< scripts/operations/china-cutover-host.py');
+  const bind = workflow.indexOf('china-cutover-evidence.mjs bind-52121925920');
+  assert.ok(restore >= 0 && restore < host && host < bind);
 });
