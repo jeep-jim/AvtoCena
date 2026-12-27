@@ -70,3 +70,18 @@ test('VTB uses only same-bank CNY changes including intraday moves',async()=>{
  assert.equal(compare(12),null);
  assert.equal(compare(11,'cbr'),null);
 });
+
+test('China reference uses two official rates and retains invoice amount',async()=>{
+ const {chinaDisplayTrend}=await import('../apps/web/components/catalog/PriceTrend');
+ const bank={currency:'CNY',rateSource:'vtb_online',effectiveRate:12.497,sourcePrice:100000};
+ const offer={market:'china',totalRub:3806894,sourceCurrency:'CNY',calculationSnapshot:{currencyRate:bank}};
+ const official={currency:'CNY',rateSource:'cbr_live',rateDate:'2026-12-26',previousRateDate:'2026-12-25',effectiveRate:12.2364,previousEffectiveRate:12.2587};
+ const down=chinaDisplayTrend(offer,official);
+ assert.equal(resolvePriceTrend(down)?.deltaRub,-2230);
+ assert.equal(down.totalRub,3806894);
+ assert.equal(down.calculationSnapshot?.currencyRate?.invoiceCnyRate,12.497);
+ assert.equal(resolvePriceTrend(chinaDisplayTrend(offer,{...official,effectiveRate:12.27}))?.deltaRub,1130);
+ assert.equal(chinaDisplayTrend(offer,null),offer);
+ assert.equal(chinaDisplayTrend(offer,{...official,currency:'USD'}),offer);
+ assert.equal(bank.effectiveRate,12.497);
+});
