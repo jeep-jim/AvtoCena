@@ -1,4 +1,4 @@
-name: Verify active preview limits read only
+name: Measure preview latency and anonymized test counts
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify active preview limits read only
+      - name: Measure preview latency and anonymized test counts
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -33,10 +33,14 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           from pathlib import Path
-          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
-          src=p.read_text()
-          lines=src.splitlines()
-          import subprocess as sp
-          sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
-          print('RESULT preview concurrency',src.count('limit_conn ac_link_parallel_v1 10;'),'rate guard',src.count('limit_req zone=avtocena_social_previews burst=12 nodelay;'))
+          import subprocess as sp,collections,re
+          src=Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text()
+          print('RESULT limit',src.count('limit_conn ac_link_parallel_v1 10;'))
+          for path in ['/api/health','/s/p5bF_LAV-wh1thfd?v=6','/s/9ajMCVgB3zVP2bTs?v=6']:
+           print('RESULT',path,sp.run(['curl','--resolve','avtocena.com:443:127.0.0.1','-sS','--max-time','8','-o','/dev/null','-w','%{http_code} %{time_total}','https://avtocena.com'+path],capture_output=True,text=True).stdout)
+          port=re.search(r'proxy_pass http://127.0.0.1:(\d+);',src)[1]
+          ids=sp.check_output(['docker','ps','--filter','publish='+port,'-q'],text=True).split()
+          for cid in ids:
+           lines=sp.check_output(['docker','logs','--since','30m','--tail','20000',cid],stderr=sp.STDOUT)
+           print('RESULT',collections.Counter(re.findall(rb'^share-preview-check (telegram|meta|max|other) (selection|car)\r?$',lines,re.M)))
           PY
