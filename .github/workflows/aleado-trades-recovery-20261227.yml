@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Dispatch normal trades workflow only for the missing local slot
+      - name: Dispatch normal trades workflow once after the verified reader repair
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -21,7 +21,12 @@ jobs:
           api=repos/jeep-jim/AvtoCena/actions/workflows/aleado-japan-cycle.yml
           gh api "$api/runs?branch=main&per_page=50" >runs.json
           jq -e '.workflow_runs | type=="array"' runs.json >/dev/null
-          if jq -e 'any(.workflow_runs[]; .created_at >= "2026-12-26T22:00:00Z" and .event!="push" and (.status!="completed" or .conclusion=="success"))' runs.json >/dev/null; then
+          jq -e 'any(.workflow_runs[]; .id==52087517863 and .head_sha=="091bb7a0ed24c66988563faa39c1a46ffe19ec75" and .event=="push" and .status=="completed" and .conclusion=="success")' runs.json >/dev/null
+          if jq -e 'any(.workflow_runs[]; .created_at >= "2026-12-27T09:22:37Z" and .event!="push" and .event!="pull_request")' runs.json >/dev/null; then
+            echo 'The repaired reader already has an import attempt'
+            exit 0
+          fi
+          if jq -e 'any(.workflow_runs[]; .created_at >= "2026-12-26T22:00:00Z" and .event!="push" and .event!="pull_request" and (.status!="completed" or .conclusion=="success"))' runs.json >/dev/null; then
             echo 'A scheduled or manual import already exists'
             exit 0
           fi
