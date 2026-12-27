@@ -1,4 +1,4 @@
-name: Check preview versus catalog limits in test interval
+name: Verify preview ingress policy in aggregate read only
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Check preview versus catalog limits in test interval
+      - name: Verify preview ingress policy in aggregate read only
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,11 +32,16 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import collections,re
-          from pathlib import Path
-          with Path('/var/log/nginx/error.log').open('rb') as f:
-           f.seek(max(0,f.seek(0,2)-8000000))
-           lines=[l for l in f if re.match(rb'2026/12/27 09:2[56]:',l) and b'limiting' in l]
-           print('RESULT zones',collections.Counter(re.findall(rb'zone "([a-zA-Z0-9_-]+)"',b'\n'.join(lines))))
-           print('RESULT paths',[(k.decode(),sum(k in l for l in lines)) for k in [b'/preview-check-',b'/share-card/',b' /s/',b'/cars',b'robots.txt']])
+          import subprocess as sp,shutil,re
+          from collections import Counter
+          for cmd in [['nft','list','ruleset'],['iptables-save']]:
+           if not shutil.which(cmd[0]):continue
+           r=sp.run(cmd,capture_output=True,text=True,timeout=8)
+           lines=r.stdout.splitlines()
+           print('RESULT',cmd[0],r.returncode,Counter(k for l in lines for k,s in [('input-default-drop',r'hook input.*policy drop|:INPUT DROP'),('drop-https',r'(dport|dports).*443.*(drop|reject)'),('drop-source',r'(ip saddr| -s ).*(drop|reject)'),('geo',r'geoip|geoblock'),('telegram',r'telegram|149\.154\.|91\.108\.'),('ban',r'f2b|fail2ban')] if re.search(s,l,re.I)))
+           if cmd[0]=='iptables-save':print('RESULT input',Counter(l.split('-j ')[-1].split()[0] if '-j ' in l else 'other' for l in lines if l.startswith('-A INPUT ')).most_common(8))
+          raw=sp.check_output(['nginx','-T'],stderr=sp.DEVNULL,text=True)
+          print('RESULT nginx',[(key,len(re.findall(key,raw,re.I))) for key in ['geoip','ssl_reject_handshake','telegrambot','deny all']])
+          for l in raw.splitlines():
+           if 'ssl_reject_handshake' in l or 'default_server' in l:print('RESULT',l.strip()[:65])
           PY
