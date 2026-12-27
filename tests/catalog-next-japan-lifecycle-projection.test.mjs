@@ -81,6 +81,19 @@ test('lifecycle admission requires its own producer and retains private warm, pr
  assert.ok(daily.indexOf("session.call('switch',warmSwitch)")<daily.indexOf("'japan_successor_live_binding'"));
 });
 
+test('site queue measurement preserves the frozen workflow and rejects changed steps', () => {
+  assert.equal(sha(projectJapanLifecycleWorkflow(workflow)), JAPAN_LIFECYCLE_WORKFLOW_RETAINED_SHA256);
+
+  const badStart = workflow.replace('phase: start', 'phase: finish');
+  assert.throws(() => projectJapanLifecycleWorkflow(badStart), /load measurement header/);
+
+  const brokenDependency = workflow.replace('    needs: contracts', '    needs: unreviewed');
+  assert.throws(() => projectJapanLifecycleWorkflow(brokenDependency), /load measurement header/);
+
+  const badFinish = workflow.replace(/if: always\(\)(?=\n        with:\n          phase: finish\n$)/, 'if: success()');
+  assert.throws(() => projectJapanLifecycleWorkflow(badFinish), /load measurement footer/);
+});
+
 test('a changed lifecycle source, producer or live admission byte cannot be hidden by the exact inverse projection',()=>{
  for(const part of ["import {japanLifecycleFor} from './japan-first-results-select.mjs';",
   'const lifecycle = codeUpdate && servingPlan.runtimeSha === japanLifecycleFor(servingPlan?.runtimeSha).JAPAN_NATIONAL_RUNTIME;',
