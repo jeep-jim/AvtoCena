@@ -49,6 +49,7 @@ class AleadoReaderAdmission(unittest.TestCase):
     def test_verified_live_reader_and_its_rollback_are_admitted(self):
         reviewed = scope['reviewed_web_reader']
         for sha in (
+            '61c95691298392332cf16987bd7a3d09f3595689',
             'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
             '36a04a9611c4389a112ba30e25991dcf8e37acbf',
             '758a17a9032348772ae8b12b82efb301177f2769',

@@ -128,6 +128,7 @@ jobs:
             '758a17a9032348772ae8b12b82efb301177f2769',
             '36a04a9611c4389a112ba30e25991dcf8e37acbf',
             'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
+            '61c95691298392332cf16987bd7a3d09f3595689',
            )
           assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
