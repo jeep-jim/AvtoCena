@@ -1,0 +1,32 @@
+name: REG and China regression checks
+on:
+  push:
+    branches: [review/price-reg-tests-1227]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: cb75ec7a0cb0e49baae66e3d63a20ff88054e922
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: node --import tsx --test tests/{catalog-single-active-pipeline,catalog-production-hardening,catalog-production-pause,catalog-overview-read-model}.test.ts tests/reg-daily-retention.test.mjs
+      - if: always()
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 46ebecfc862647dd49f06b701e96aa199fefc0d7
+          path: candidate
+      - if: always()
+        working-directory: candidate
+        run: |
+          node --import tsx --test tests/{price-trend-direction,catalog-price-trend,related-offer-selection}.test.ts tests/{china-online-invoice,china-vtb-refresh}.test.mjs
+      - if: always()
+        working-directory: candidate
+        run: ../node_modules/.bin/tsc --noEmit -p apps/web/tsconfig.json --pretty false
