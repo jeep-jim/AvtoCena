@@ -1,0 +1,65 @@
+name: Read China UI rollout status
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/china-web-status.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: china-read-status
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Check whether this revision is already live
+        id: current
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import fcntl,socket,tempfile
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          sha='46ebecfc862647dd49f06b701e96aa199fefc0d7'
+          def health():
+           raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
+           data=json.loads(raw)
+           assert data['ok'] and 'AVTOCENA_RELEASE_SHA='+data['releaseSha'] in app['Config']['Env']
+           assert conf.read_text()==old
+           return data['releaseSha']
+          for c in apps:
+           if 'avtocena' in c['Name']:
+            print('WEBSTATE',c['Name'][:46],c['State']['Status'],c['State']['StartedAt'],c['RestartCount'],flush=True)
+          print('FREE',shutil.disk_usage('/').free,flush=True)
+          print('TRANSFER',[x.stat().st_size for x in Path('/var/lib/avtocena-aleado').glob('*/verified.zip')],flush=True)
+          live=health()
+          print('LIVE',port,live,flush=True)
+          print('already_live='+str(live==sha).lower())
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null | tee "$RUNNER_TEMP/live.txt"
+          grep -Ex 'already_live=(true|false)' "$RUNNER_TEMP/live.txt" >> "$GITHUB_OUTPUT"
