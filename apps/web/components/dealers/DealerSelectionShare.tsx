@@ -1,4 +1,5 @@
 'use client';
+import {SharePhoto} from '../sharing/SharePhoto';
 import {useEffect,useLayoutEffect,useRef,useState,useId} from 'react';
 import {Type,ChevronDown,Share2,X} from 'lucide-react';
 import {SELECTION_EVENT,OPEN_SELECTION_PANEL,SELECTION_TITLE,selectionTitle,selectionQuery,selectionTarget} from '@/lib/dealers/selection-share';
@@ -61,7 +62,7 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   try{
    let url=prepared.current?.key===current?prepared.current.url:'';
    const readyAtClick=Boolean(url);
-   if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path+"?v=5",location.origin).toString();prepared.current={key:current,url};}
+   if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path+"?v=6",location.origin).toString();prepared.current={key:current,url};}
    if(latest.current!==current){setStatus('Параметры изменились — поделитесь новой подборкой');return;}
    const text=`${caption}\n${url}`;
    setReadyLink({key:current,url});
@@ -80,6 +81,7 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
    const field=event.currentTarget;
    requestAnimationFrame(()=>{if(field.isConnected&&field.ownerDocument.activeElement===field)field.select();});
   }}/><button type="button" onClick={()=>void share(true)} disabled={busy}>Копировать</button></div>}
+  {readyUrl&&<SharePhoto key={readyUrl} url={readyUrl} title={title}/>}
   {status&&<p role="status">{status}</p>}
  </nav><style>{`
  .dealer-profile:has([data-selection-dock])>.dealer-dock{display:none!important}
