@@ -89,12 +89,16 @@ async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnTyp
  return entry?{market,sourceGroup,preparedCut,preview:publicPreview(entry.preview)}:null;
 }
 
-async function readBatch(scopes:Scope[]){
+async function readBatch(scopes:Scope[],sellerKeys?:Set<string>){
  const result=new Map<string,Entry|null>();
  if(!scopes.length)return result;
  const [index,knowledge]=await Promise.all([readIndex(),readPreparedManagementKnowledge()]);
- // Complete seller rows can produce a preview even with no staff edits.
- const pending=scopes;
+ const hasKnowledge=Object.keys(knowledge.models).length>0;
+ const pending=scopes.filter(scope=>{
+  const hint=index.entries[scope.id];
+  if((hint?hint.market===scope.market:Object.hasOwn(index.editRevisions||{},scope.id))||hasKnowledge||!sellerKeys||sellerKeys.has(key(scope)))return true;
+  result.set(key(scope),null);return false;
+ });
  if(!pending.length)return result;
  const snapshot=await readPreparedEditorialIndex();
  let cursor=0;
@@ -120,7 +124,12 @@ export async function attachCatalogSavedPreviews<T extends Card>(items:T[]):Prom
  for(const scope of selections)if(scope&&unique.size<96)unique.set(key(scope),scope);
  if(!unique.size)return items;
  try{
-  const rows=await readBatch([...unique.values()]);
+  const sellerKeys=new Set<string>();
+  selections.forEach((scope,i)=>{
+   const card=items[i] as Partial<VehicleOffer>;
+   if(scope&&!(Number(card.totalRub)>0)&&(card.catalogPricingMode==='seller'||card.calculationStatus==='needs_data'))sellerKeys.add(key(scope));
+  });
+  const rows=await readBatch([...unique.values()],sellerKeys);
   return items.map((item,i)=>{
    const scope=selections[i],entry=scope&&rows.get(key(scope));
    if(!scope)return item;

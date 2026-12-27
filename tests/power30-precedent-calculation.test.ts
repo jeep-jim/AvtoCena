@@ -71,12 +71,19 @@ test('model precedent reaches real price engine, visible preview and saved scena
 
 test('seller rows use the displayed power estimate without saving it',async()=>{
  const {automaticSellerInput}=await import('../apps/web/lib/catalog/prepared-management-calculation');
- const row={...offer,market:'europe',make:'Geely',model:'E5',sourcePrice:32988,sourceCurrency:'EUR',year:2026,powerHp:218,drive:'fwd'};
+ const row={...offer};
  const input=automaticSellerInput(row,'Новокузнецк');
- assert.equal(input?.parameters.power30MinKw,70);
+ assert.equal(input?.parameters.power30MinKw,80);
  assert.equal(input?.parameters.deliveryCity,'Новокузнецк');
  assert.equal(row.power30MinKw,undefined);
  assert.equal(automaticSellerInput({...row,sourcePrice:0}),null);
  assert.equal(automaticSellerInput({...row,year:undefined}),null);
  assert.equal(automaticSellerInput({...row,totalRub:123456}),null);
+});
+
+test('a complete hybrid draft is eligible and missing engine data is not guessed',async()=>{
+ const {automaticSellerInput}=await import('../apps/web/lib/catalog/prepared-management-calculation');
+ const hybrid={...offer,market:'europe',make:'Toyota',model:'Test',fuel:'hybrid',powertrainKind:'other_hybrid',engineCc:1998,icePowerKw:100,power30MinKw:40,sourceCurrency:'EUR'};
+ assert.equal(automaticSellerInput(hybrid)?.parameters.power30MinKw,40);
+ assert.equal(automaticSellerInput({...hybrid,engineCc:null}),null);
 });
