@@ -14,6 +14,7 @@ import type { JapanExportRestriction } from "../../lib/catalog/japan-export-rest
 
 export type RateHistoryPoint = { date: string; effectiveRate: number };
 export type PublicCurrencyRate = {
+  invoiceCnyRate?: number;
   currency: string;
   rateSource?: string;
   effectiveRate: number;
@@ -165,6 +166,20 @@ export function withLiveRate(offer: PriceLike, liveRate: LiveRate | null): Price
   if (!currency) return offer;
   const rate = currentCurrencyRate({...stored, currency}, liveRate);
   return {...offer, calculationSnapshot: {...offer.calculationSnapshot, currencyRate: rate}};
+}
+
+// A bank invoice and a reference series have distinct bases. Never subtract
+// one from the other or overwrite the stored offer / payment calculation.
+export function chinaDisplayTrend(offer:PriceLike,official:PublicCurrencyRate|null):PriceLike {
+  const bank=offer.calculationSnapshot?.currencyRate;
+  if(bank?.rateSource!=='vtb_online'||bank.currency!=='CNY'||!bank.effectiveRate||
+     currencyDelta(offer)||official?.currency!=='CNY'||(official.rateSource&&!official.rateSource.startsWith('cbr')))return offer;
+  const reference=currentCurrencyRate({currency:'CNY',sourcePrice:bank.sourcePrice||offer.sourcePrice||undefined},official);
+  if(!reference.previousEffectiveRate||!reference.previousRateDate||!reference.rateDate||
+     reference.previousRateDate>=reference.rateDate)return offer;
+  return {...offer,calculationSnapshot:{...offer.calculationSnapshot,currencyRate:{
+    ...reference,invoiceCnyRate:bank.calculatedEffectiveRate||bank.effectiveRate
+  }}};
 }
 
 export function resolvePriceTrend(offer: PriceLike): PriceTrendValue | null {
@@ -390,15 +405,16 @@ function CurrencyRateDetails({ rate, impactRub, priceRub, sourcePrice, totalDelt
   const strong = light ? "text-[#141821]" : "text-white";
 
   return <div>
+    {rate.invoiceCnyRate ? <p className="mb-2 text-xs leading-5">В расчёте использован курс ВТБ Онлайн {formatRate(rate.invoiceCnyRate,'CNY')} ₽ за юань. Стрелка показывает, как изменилась бы стоимость автомобиля по курсу ЦБ. Сумма к оплате по ВТБ остаётся прежней.</p> : rate.rateSource==='vtb_online'?<p className="mb-2 text-xs">ВТБ Онлайн · продажа юаня</p>:null}
     {rate.rateSource === "atb_akebono" ? <p className="text-xs leading-5">Курс АТБ для оплаты инвойса. Таможня рассчитывается отдельно по официальному курсу ЦБ. Дата ниже — время получения котировки.</p> : null}
-    <RateSparkline rate={chartRate} light={light} priceRub={priceRub} sourcePrice={amount} selectedDate={selectedDate} onSelect={setSelectedDate} />
+    <RateSparkline rate={chartRate} light={light} priceRub={rate.invoiceCnyRate?undefined:priceRub} sourcePrice={amount} selectedDate={selectedDate} onSelect={setSelectedDate} />
     <div className={`mt-4 flex items-center gap-2.5 ${strong}`}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><div className={`${compact ? "text-sm leading-5" : "text-base leading-6"} font-black`}>{statusLabel}</div></div>
     <div className={`${compact ? "mt-3 gap-2 text-xs" : "mt-4 gap-3 text-sm"} grid font-bold`}>
       <DetailRow label={`Курс ${currency}`} muted={muted} value={`${previousRate ? `${formatRate(previousRate, currency)} ₽ → ` : ""}${formatRate(currentRate, currency)} ₽`} valueClassName={strong} />
       <DetailRow label="Изменение курса" muted={muted} value={`${rateDelta < 0 ? "−" : rateDelta > 0 ? "+" : ""}${formatRate(Math.abs(rateDelta), currency)} ₽ (${percent < 0 ? "−" : percent > 0 ? "+" : ""}${Math.abs(percent).toFixed(2)}%)`} valueClassName={deltaClass} />
       {currentDate ? <DetailRow label="Период" muted={muted} value={previousDate ? `${fullRateDate(previousDate)} → ${fullRateDate(currentDate)}` : fullRateDate(currentDate)} valueClassName={strong} /> : null}
     </div>
-    {displayedImpact !== undefined && previousRate > 0 ? <div className={`mt-4 border-t pt-3 text-sm font-bold ${light ? "border-[#dde1e8]" : "border-white/10"}`}><DetailRow label="Из-за курса" muted={muted} value={`${displayedImpact < 0 ? "−" : displayedImpact > 0 ? "+" : ""}${money(Math.abs(displayedImpact))} ₽`} valueClassName={deltaClass} /></div> : null}
+    {displayedImpact !== undefined && previousRate > 0 ? <div className={`mt-4 border-t pt-3 text-sm font-bold ${light ? "border-[#dde1e8]" : "border-white/10"}`}><DetailRow label={rate.invoiceCnyRate?"По курсу ЦБ":"Из-за курса"} muted={muted} value={`${displayedImpact < 0 ? "−" : displayedImpact > 0 ? "+" : ""}${money(Math.abs(displayedImpact))} ₽`} valueClassName={deltaClass} /></div> : null}
     {displayedImpact !== undefined && previousRate > 0 ? <p className={`mt-2 text-[11px] leading-4 ${muted}`}>Изменение стоимости автомобиля за указанный период: цена в валюте × изменение курса. Остальные расходы здесь не пересчитываются.</p> : null}
     {priceRub ? <p className={`mt-2 text-[11px] leading-4 ${muted}`}>На карточке показано влияние последнего изменения курса. Выберите дату на графике, чтобы сравнить её с предыдущей публикацией. Цена при выбранном курсе — оценка с неизменными остальными расходами.</p> : null}
     <div className={`mt-3 text-[11px] leading-4 ${light ? "text-[#7a8290]" : "text-white/42"}`}>* Итоговую цену подтверждает менеджер на момент оплаты.</div>
@@ -490,6 +506,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   const tapActivation = useTapActivation();
   const currency = String(offer.sourceCurrency || offer.calculationSnapshot?.currencyRate?.currency || "").toUpperCase();
   const [liveRate, setLiveRate] = useState<LiveRate | null>(null);
+  const [officialCny,setOfficialCny]=useState<PublicCurrencyRate|null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [desktopHover, setDesktopHover] = useState(false);
@@ -505,9 +522,12 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
     if(saved?.rateSource==='vtb_online' && currency==='CNY'){
       let active=true;
       const refresh=()=>{void chinaRate().then(rate=>{if(active)setLiveRate(rate)})};
+      const apply=(rates:PublicCurrencyRate[])=>{if(active)setOfficialCny(rates.find(r=>r.currency==='CNY')||null)};
+      const stop=subscribePublicRates(apply);
+      void loadPublicRates().then(apply).catch(()=>{});
       refresh();
       const timer=setInterval(refresh,1800000);
-      return ()=>{active=false;clearInterval(timer)};
+      return ()=>{active=false;stop();clearInterval(timer)};
     }
     if (saved?.rateSource && !saved.rateSource.startsWith("cbr")) return;
     let active = true;
@@ -539,7 +559,10 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
     return () => { document.removeEventListener("pointerdown", close); window.removeEventListener("keydown", escape); };
   }, [popoverOpen]);
 
-  const pricedOffer = useMemo(() => withLiveRate(offer, liveRate), [offer, liveRate]);
+  const pricedOffer = useMemo(() => chinaDisplayTrend(withLiveRate(offer,liveRate),officialCny),[offer,liveRate,officialCny]);
+  const referenceOnly=Boolean(pricedOffer.calculationSnapshot?.currencyRate?.invoiceCnyRate);
+  const invoice=offer.calculationSnapshot?.currencyRate;
+  const bankLabel=invoice?.rateSource==='vtb_online'&&invoice.effectiveRate?'ВТБ '+formatRate(invoice.effectiveRate,'CNY')+' ₽/¥':'';
   const greenCorner = isGreenCornerOffer(offer);
   const waitingForRate = !liveRate && normalizedHistory(offer.calculationSnapshot?.currencyRate).length < 2
     && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
@@ -588,7 +611,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
     onClick={panel ? (event) => { event.preventDefault(); event.stopPropagation(); openSheet(); } : undefined}
     onKeyDown={panel ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openSheet(); } } : undefined}
   >
-    <div className="flex min-w-0 items-center justify-between gap-2"><div className={`${dense ? "text-[8px] sm:text-[10px]" : panel ? "text-[10px] md:text-[11px]" : "text-[10px]"} ac-price-trend-label min-w-0 font-black normal-case tracking-normal text-[var(--ac-text)]`}>{label}</div>{trend ? <span className={`${dense ? "text-[9px] sm:text-xs" : "text-xs md:text-sm"} ac-price-trend-delta shrink-0 font-black leading-none`} title={trendTitle}>{trend.direction === "down" ? "−" : "+"}{trend.formattedDelta}</span> : statusLabel ? <span className={`${dense ? "text-[8px] sm:text-[10px]" : "text-[10px]"} shrink-0 font-bold text-[var(--ac-muted)]`}>{statusLabel}</span> : null}</div>
+    <div className="flex min-w-0 items-center justify-between gap-2"><div className={`${dense ? "text-[8px] sm:text-[10px]" : panel ? "text-[10px] md:text-[11px]" : "text-[10px]"} ac-price-trend-label min-w-0 font-black normal-case tracking-normal text-[var(--ac-text)]`}>{label}{bankLabel&&<span className="ml-1 inline-block font-bold">{bankLabel}</span>}</div>{trend ? <span className={`${dense ? "text-[9px] sm:text-xs" : "text-xs md:text-sm"} ac-price-trend-delta shrink-0 font-black leading-none`} title={trendTitle}>{referenceOnly?"ЦБ ":""}{trend.direction === "down" ? "−" : "+"}{trend.formattedDelta}</span> : statusLabel ? <span className={`${dense ? "text-[8px] sm:text-[10px]" : "text-[10px]"} shrink-0 font-bold text-[var(--ac-muted)]`}>{statusLabel}</span> : null}</div>
     <div className={`${dense ? "mt-1 gap-1 sm:mt-1.5 sm:gap-3" : "mt-1.5 gap-3"} flex min-w-0 items-end justify-between`}>
       <div role={canShowRate ? "button" : undefined} tabIndex={canShowRate ? 0 : undefined} aria-label={canShowRate ? `Показать курс ${currency}` : undefined} onClick={event=>{if(canShowRate){event.preventDefault();event.stopPropagation();openSheet();}}} onKeyDown={event=>{if(canShowRate && (event.key==="Enter" || event.key===" ")){event.preventDefault();event.stopPropagation();openSheet();}}} className={`ac-price ${priceStateClass} ${!greenCorner && highlightElectrified ? "ac-price--electrified" : ""} min-w-0 font-black leading-none tracking-[-0.05em] ${hasPrice ? "whitespace-nowrap" : "break-words"} ${priceClassName}`} style={priceColor ? { color: priceColor } : undefined}>{hasPrice ? <><span>{money(Number(pricedOffer.totalRub))}</span><span className="ml-[0.18em] inline-block translate-y-[-0.03em] text-[0.58em] tracking-[-0.02em]">₽</span></> : "Цена по запросу"}</div>
       {offer.market === "japan" ? <JapanAuctionBadges offer={hideAuctionGrade ? {...offer, auctionGrade: undefined} : offer} dense={dense} interactive={panel} /> : null}
@@ -596,7 +619,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
         ref={trendRoot}
         role={canShowRate ? "button" : undefined}
         tabIndex={canShowRate ? 0 : undefined}
-        aria-label={`${trend.direction === "down" ? "Цена снизилась" : "Цена выросла"} на ${trend.formattedDelta}. ${trendUsesCurrency ? "Показать влияние курса валюты" : "Показать курс валюты и полный расчёт"}`}
+        aria-label={referenceOnly?`Динамика по курсу ЦБ ${trend.formattedDelta}`:`${trend.direction === "down" ? "Цена снизилась" : "Цена выросла"} на ${trend.formattedDelta}. ${trendUsesCurrency ? "Показать влияние курса валюты" : "Показать курс валюты и полный расчёт"}`}
         aria-expanded={canShowRate ? popoverOpen || sheetOpen : undefined}
         className={`ac-price-trend-arrow relative flex shrink-0 items-center rounded-lg pb-0.5 outline-none transition ${canShowRate ? `lg:cursor-pointer lg:hover:scale-105 lg:focus-visible:ring-2 lg:focus-visible:ring-current/50 cursor-pointer` : "pointer-events-none"}`}
         onClick={(event) => {
