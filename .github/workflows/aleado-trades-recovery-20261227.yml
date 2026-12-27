@@ -1,0 +1,28 @@
+name: Recover missing Aleado trades slot on 2026-12-27
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-trades-recovery-20261227.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  recover:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Dispatch normal trades workflow only for the missing local slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $(TZ=Asia/Krasnoyarsk date +%F) == 2026-12-27 ]] || exit 0
+          api=repos/jeep-jim/AvtoCena/actions/workflows/aleado-japan-cycle.yml
+          gh api "$api/runs?branch=main&per_page=50" >runs.json
+          jq -e '.workflow_runs | type=="array"' runs.json >/dev/null
+          if jq -e 'any(.workflow_runs[]; .created_at >= "2026-12-26T22:00:00Z" and .event!="push" and (.status!="completed" or .conclusion=="success"))' runs.json >/dev/null; then
+            echo 'A scheduled or manual import already exists'
+            exit 0
+          fi
+          gh api --method POST "$api/dispatches" -f ref=main -f 'inputs[section]=trades'
