@@ -1,4 +1,4 @@
-name: Identify preview routing and budget keys
+name: Check preview proxy inheritance
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Identify preview routing and budget keys
+      - name: Check preview proxy inheritance
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -36,8 +36,7 @@ jobs:
           p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
           src=p.read_text()
           lines=src.splitlines()
+          for i in range(774,799):print('RESULT',i,lines[i][:115])
           for i,l in enumerate(lines):
-           if i<21 or 'location / {' in l or 'proxy_pass http://127' in l or 'sub_filter' in l or 'blocked_crawler' in l or 'whatsapp' in l.lower() or 'telegram' in l.lower():print('RESULT',i,l[:150])
-          for l in p.with_name('avtocena-owner-blocked-crawlers.conf').read_text().splitlines():
-           if any(s in l.lower() for s in ['telegram','whatsapp','facebookexternal','twitterbot','meta-external','maxbot']):print('RESULT',l[:180])
+           if 'location ' in l and ('/s' in l or 'share' in l):print('RESULT',i,l[:115])
           PY
