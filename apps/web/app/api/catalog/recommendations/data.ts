@@ -157,6 +157,31 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
     greenModels,greenRows:(green?.items||[]).map(publicGreenOffer),
     price:applyActiveBusinessPricingBatch,renderable:recommendationRenderable,
   });
+  let crossMarketScope:'make'|undefined;
+  const localGroups:RelatedRecommendations['crossMarketGroups']=[];
+  if(current.market==='china' && make && !groups.crossMarketGroups.length){
+    const brand=canonicalCatalogBrand(make);
+    const neighbors=otherMarkets.filter(m=>m!=='japan');
+    const alternatives=await bounded(neighbors.map(m=>async()=>{
+      const read=async(model?:string)=>{
+        const q=new URLSearchParams({market:m,make:brand,...(model?{model}:{}),...(city?{city}:{})});
+        const response=await localSearch(new Request('https://avtocena.com/api/catalog/search?'+q));
+        if(!response.ok)throw Error('neighbor_unavailable');
+        const rows=(await response.json()).items||[];
+        return rows.filter((x:any)=>x.market===m&&x.id!==id&&canonicalCatalogBrand(x.make||'').toLowerCase()===brand.toLowerCase()
+          &&(!model||matchesCatalogModel(x.model,model,brand))).slice(0,4);
+      };
+      try{
+        const exact=familyModel?await read(familyModel):[];
+        return {market:m,exact:!!exact.length,items:exact.length?exact:await read()};
+      }catch{partial=true;return {market:m,exact:false,items:[]};}
+    }));
+    const exact=alternatives.some(x=>x.exact);
+    if(!exact)crossMarketScope='make';
+    for(const {market,items,exact:match} of alternatives){
+      if(items.length&&match===exact)localGroups.push({market,items});
+    }
+  }
   const japanCount=current.market==='japan'?await readAjesCountSummary(JSON.stringify({market:'japan'})).catch(()=>{partial=true;return null;}):null;
   const japanTotal=exactAjesCount(japanCount)??null;
   // The stock=all link includes both inventories. Keep the source aggregate's
@@ -170,7 +195,8 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
     marketLabel:String(presented.marketLabel||current.market||'рынка'),marketTotal,
     ...(current.market==='japan'?{japanMarketCount:japanCount,greenMarketTotal}:{}),
     stockModels:groups.stockModels.map(publicRecommendationOffer),sameModel:groups.sameModel.map(publicRecommendationOffer),
-    crossMarketGroups:groups.crossMarketGroups.map(group=>({market:group.market,items:group.items.map(publicRecommendationOffer)})),
+    ...(crossMarketScope?{crossMarketScope}:{}),
+    crossMarketGroups:localGroups.length?localGroups:groups.crossMarketGroups.map(group=>({market:group.market,items:group.items.map(publicRecommendationOffer)})),
     marketRows:groups.marketRows.map(publicRecommendationOffer),partial};
 }
 

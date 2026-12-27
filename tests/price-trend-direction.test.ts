@@ -59,3 +59,14 @@ test("latest publication drives the indicator without repricing the saved quote"
   assert.equal(withLiveRate(updated,{...live,rateDate:'2026-09-28',history:[]}).calculationSnapshot?.currencyRate?.rateDate,'2026-10-02');
   assert.equal(resolvePriceTrend(withLiveRate({...offer,sourcePrice:undefined},live)),null,'no fabricated impact without source amount');
 });
+
+test('VTB uses only same-bank CNY changes including intraday moves',async()=>{
+ const {withLiveRate}=await import('../apps/web/components/catalog/PriceTrend');
+ const saved={currency:'CNY',rateSource:'vtb_online',rateDate:'2026-12-26T01:00:00Z',effectiveRate:12,sourcePrice:100000};
+ const offer={market:'china',totalRub:2000000,sourceCurrency:'CNY',calculationSnapshot:{currencyRate:saved}};
+ const compare=(effectiveRate:number,rateSource='vtb_online')=>resolvePriceTrend(withLiveRate(offer,{...saved,rateDate:'2026-12-26T02:00:00Z',effectiveRate,rateSource}));
+ assert.equal(compare(11.98)?.deltaRub,-2000);
+ assert.equal(compare(12.03)?.deltaRub,3000);
+ assert.equal(compare(12),null);
+ assert.equal(compare(11,'cbr'),null);
+});

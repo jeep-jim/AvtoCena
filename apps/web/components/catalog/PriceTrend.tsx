@@ -119,7 +119,27 @@ function formatDelta(value: number) {
 
 // Display the last two publications from one rate source. Keep the quote's
 // original rate separately: changing the indicator must not rewrite its total.
+let chinaRequest:Promise<PublicCurrencyRate|null>|undefined;
+let chinaExpiry=0;
+function chinaRate(){
+  if(!chinaRequest||Date.now()>=chinaExpiry){
+    chinaExpiry=Date.now()+60000;
+    chinaRequest=fetch('/api/catalog/china-rate').then(r=>r.ok?r.json():null).catch(()=>null);
+  }
+  return chinaRequest;
+}
+
 export function currentCurrencyRate(stored: CurrencyRateLike, live: PublicCurrencyRate | null): CurrencyRateLike {
+  if(stored.rateSource==='vtb_online'){
+    const fresh=live?.rateSource==='vtb_online' && live.currency==='CNY' &&
+      Date.parse(live.rateDate||'')>=Date.parse(stored.rateDate||'') ? live : null;
+    const changed=fresh && fresh.effectiveRate!==stored.effectiveRate;
+    const previousEffectiveRate=fresh?.previousEffectiveRate ?? (changed?stored.effectiveRate:stored.previousEffectiveRate);
+    const previousRateDate=fresh?.previousRateDate ?? (changed?stored.rateDate:stored.previousRateDate);
+    const effectiveRate=fresh?.effectiveRate??stored.effectiveRate;
+    return {...stored,...fresh,calculatedEffectiveRate:stored.effectiveRate,history:[],
+      previousEffectiveRate,previousRateDate,rateDelta:effectiveRate&&previousEffectiveRate?effectiveRate-previousEffectiveRate:0};
+  }
   const compatible = live && String(stored.currency || live.currency).toUpperCase() === live.currency.toUpperCase()
     && (!stored.rateSource || stored.rateSource.startsWith("cbr"))
     && (!live.rateSource || live.rateSource.startsWith("cbr"));
@@ -228,8 +248,9 @@ function normalizedHistory(rate: CurrencyRateLike | undefined): ChartPoint[] {
     const effectiveRate = Number(point?.effectiveRate || 0);
     if (date && effectiveRate > 0) unique.set(date, effectiveRate);
   }
-  const previousDate = validIsoDate(rate?.previousRateDate);
-  const currentDate = validIsoDate(rate?.rateDate);
+  const dateKey=(value?:string)=>rate?.rateSource==='vtb_online'&&value&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():validIsoDate(value);
+  const previousDate = dateKey(rate?.previousRateDate);
+  const currentDate = dateKey(rate?.rateDate);
   const previous = Number(rate?.previousEffectiveRate || 0);
   const current = Number(rate?.effectiveRate || 0);
   if (previousDate && previous > 0) unique.set(previousDate, previous);
@@ -369,7 +390,6 @@ function CurrencyRateDetails({ rate, impactRub, priceRub, sourcePrice, totalDelt
   const strong = light ? "text-[#141821]" : "text-white";
 
   return <div>
-    {rate.rateSource === "vtb_online" ? <p className="text-xs leading-5">ВТБ Онлайн · продажа юаня без подписок. Источник — «Первый счёт». Для таможни используется курс ЦБ.</p> : null}
     {rate.rateSource === "atb_akebono" ? <p className="text-xs leading-5">Курс АТБ для оплаты инвойса. Таможня рассчитывается отдельно по официальному курсу ЦБ. Дата ниже — время получения котировки.</p> : null}
     <RateSparkline rate={chartRate} light={light} priceRub={priceRub} sourcePrice={amount} selectedDate={selectedDate} onSelect={setSelectedDate} />
     <div className={`mt-4 flex items-center gap-2.5 ${strong}`}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><div className={`${compact ? "text-sm leading-5" : "text-base leading-6"} font-black`}>{statusLabel}</div></div>
@@ -482,6 +502,13 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   useEffect(() => {
     if (hasPreparedGreenPresentation(offer) || !currency || currency === "RUB") return;
     const saved = offer.calculationSnapshot?.currencyRate;
+    if(saved?.rateSource==='vtb_online' && currency==='CNY'){
+      let active=true;
+      const refresh=()=>{void chinaRate().then(rate=>{if(active)setLiveRate(rate)})};
+      refresh();
+      const timer=setInterval(refresh,1800000);
+      return ()=>{active=false;clearInterval(timer)};
+    }
     if (saved?.rateSource && !saved.rateSource.startsWith("cbr")) return;
     let active = true;
     const unsubscribe = subscribePublicRates(rates => { if (active) setLiveRate(rates.find(rate => rate.currency.toUpperCase() === currency) || null); });
@@ -537,10 +564,8 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
       node.style.removeProperty("background-color");
     };
   }, [panel, lightTheme, direction, highlightElectrified, greenCorner]);
-  // A priced China offer can have a single bank quote. Highlight without inventing a price decrease.
-  const quotedChina = offer.market === "china" && !direction && !highlightElectrified && Number(pricedOffer.totalRub) > 0;
-  const stateClass = quotedChina ? "is-quoted" : direction === "down" ? "is-down" : direction === "up" ? "is-up" : "is-flat";
-  const priceStateClass = quotedChina ? "ac-price--quoted" : direction === "down" ? "ac-price--down" : direction === "up" ? "ac-price--up" : "ac-price--flat";
+  const stateClass = direction === "down" ? "is-down" : direction === "up" ? "is-up" : "is-flat";
+  const priceStateClass = direction === "down" ? "ac-price--down" : direction === "up" ? "ac-price--up" : "ac-price--flat";
   const hasPrice = Boolean(pricedOffer.totalRub);
   const trendUsesCurrency = Boolean(trend) && Boolean(currencyDelta(pricedOffer));
   const currencyImpactRub = currencyDelta(pricedOffer) || undefined;

@@ -123,6 +123,20 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const request=useRef(0);
   const target=useRef({id:offer.id,index:0});
   const [only,setOnly]=useState("");
+  const previews=useRef(new Map<string,HTMLImageElement>());
+  const preload=(urls:string[])=>{
+    const cache=previews.current;
+    for(const url of urls){
+      const src=catalogCoverThumbnail(url);
+      if(cache.has(src))continue;
+      if(cache.size>=8)cache.delete(cache.keys().next().value!);
+      const img=new Image();
+      cache.set(src,img);
+      img.src=src;
+      void img.decode().catch(()=>cache.delete(src));
+    }
+  };
+  const ahead=(i:number)=>preload([1,-1,2,3,4].map(offset=>rankedImages[(i+offset+rankedImages.length)%rankedImages.length]).filter(url=>url!==rankedImages[i]));
   const warm=()=> {
     if(rankedImages.length===1 && extra?.id!==offer.id && pending.current!==offer.id){
       const id=offer.id;
@@ -132,6 +146,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
         .then((urls:string[])=>{
           if(pending.current!==id)return;
           setExtra({id,urls});
+          if(offer.market!=="japan")preload(urls.filter(url=>url!==rankedImages[0]).slice(0,5));
           const next=urls.find(url=>url!==rankedImages[0]);
           if(next){const img=new Image();img.src=catalogCoverThumbnail(next)}
         }).catch(()=>{if(pending.current===id)pending.current=""});
@@ -144,6 +159,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       })).then(flags=>{if(flags.every(Boolean))setOnly(offer.id)});
       return;
     }
+    if(offer.market!=="japan"){ahead(index);return;}
     for(const url of new Set([rankedImages[(index+1)%rankedImages.length],rankedImages[(index+rankedImages.length-1)%rankedImages.length]])){
       const img=new Image();img.fetchPriority="low";img.src=catalogCoverThumbnail(url);
     }
@@ -151,6 +167,13 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const movePhoto=async(step:number)=>{
     const token=++request.current;
     const start=target.current.id===offer.id?target.current.index:index;
+    if(offer.market!=="japan"){
+      const i=(start+step+rankedImages.length)%rankedImages.length;
+      target.current={id:offer.id,index:i};
+      setSlide(target.current);
+      ahead(i);
+      return;
+    }
     for(let j=1;j<rankedImages.length;j++){
       const i=(start+step*j+rankedImages.length)%rankedImages.length;
       target.current={id:offer.id,index:i};

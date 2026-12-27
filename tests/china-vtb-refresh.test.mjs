@@ -13,6 +13,8 @@ test('batch requests share one VTB sell quote, refresh at 30 min and reject stal
  const quotes=await Promise.all([vtbOnline(),vtbOnline()]);
  assert.equal(f.mock.callCount(),2);
  assert.equal(quotes[1].effectiveRate,12.3);
+ assert.equal(quotes[1].previousEffectiveRate,12.1);
+ assert.equal(quotes[1].previousRateDate,new Date(start).toISOString());
  now+=30*minute; at=start; sell=12;
  assert.equal((await vtbOnline()).effectiveRate,12.3);
  now+=5*minute; at=now; sell=12.4;

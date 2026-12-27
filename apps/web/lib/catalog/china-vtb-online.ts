@@ -1,6 +1,6 @@
 const endpoint = "https://pervyschet.ru/kurs/banki.json";
 const minute = 60000;
-export type Quote = {effectiveRate:number; rateDate:string; collected:string; rateSource:"vtb_online"; provider:string};
+export type Quote = {previousEffectiveRate?:number; previousRateDate?:string; effectiveRate:number; rateDate:string; collected:string; rateSource:"vtb_online"; provider:string};
 
 export function readVtbOnline(payload:any, now=Date.now()):Quote {
   const banks=payload?.banks?.filter((bank:any)=>bank?.id==="vtb");
@@ -28,7 +28,9 @@ export async function vtbOnline(){
       if(!r.ok) throw Error("china_vtb_response");
       const quote=readVtbOnline(await r.json());
       if(current && Date.parse(current.rateDate)>Date.parse(quote.rateDate)) throw Error("china_vtb_regression");
-      current=quote;
+      current=!current ? quote : current.effectiveRate===quote.effectiveRate
+        ? Object.freeze({...quote,previousEffectiveRate:current.previousEffectiveRate,previousRateDate:current.previousRateDate})
+        : Object.freeze({...quote,previousEffectiveRate:current.effectiveRate,previousRateDate:current.rateDate});
       next=Date.now()+30*minute;
     }catch{
       next=Date.now()+5*minute;

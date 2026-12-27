@@ -496,7 +496,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
       </div>
 
 
-      <DeferredOfferRecommendations city={aleadoIdentity(storedOffer)?query.city:detail.prepared === true && (["korea","uae","georgia","europe"].includes(offer.market)||isGreenCornerOffer(offer)) ? query.city : undefined} preparedCut={detail.prepared === true ? (offer.market==='georgia'?raw.preparedGeorgiaSelection?.generationId:isGreenCornerOffer(offer) ? raw.preparedGreenSelection?.generationId : offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : offer.market === "europe" ? raw.preparedEuropeSelection?.generationId : offer.market === "uae" ? raw.preparedUaeSelection?.generationId : undefined) : undefined} markets={dealer?.markets} offerId={offer.id} />
+      <DeferredOfferRecommendations city={aleadoIdentity(storedOffer)||offer.market==="china"?query.city:detail.prepared === true && (["korea","uae","georgia","europe"].includes(offer.market)||isGreenCornerOffer(offer)) ? query.city : undefined} preparedCut={detail.prepared === true ? (offer.market==='georgia'?raw.preparedGeorgiaSelection?.generationId:isGreenCornerOffer(offer) ? raw.preparedGreenSelection?.generationId : offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : offer.market === "europe" ? raw.preparedEuropeSelection?.generationId : offer.market === "uae" ? raw.preparedUaeSelection?.generationId : undefined) : undefined} markets={dealer?.markets} offerId={offer.id} />
       {!retro&&!trade&&<PageLeadBanner kind="offer" />}
     </section>
     <OfferContactActionsStyles />

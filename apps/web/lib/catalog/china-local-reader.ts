@@ -207,7 +207,12 @@ function cityPatch(state: State, id: string, base: any, cityKey?: string, reques
 function mark<T extends object>(state: State, row: T, city?: string, baseRub?: number | null,
   preparedPrices?: Record<string, number | null>, ledgerSource: object = row): T {
   const data = row as any;
-  const result = {...row, preparedChinaSelection: {version: 1, generationId: state.manifest.generationId, ...(city ? {city} : {})},
+  const bank=state.fx.receipt.chinaInvoice;
+  const snapshot=data.calculationSnapshot;
+  const result = {...row,...(bank?.rateSource==='vtb_online' && data.sourceCurrency==='CNY' && data.sourcePrice>0 ? {
+    calculationSnapshot:{...snapshot,currencyRate:{...snapshot?.currencyRate,...bank,currency:'CNY',sourcePrice:data.sourcePrice,
+      history:[],previousEffectiveRate:bank.previousEffectiveRate,previousRateDate:bank.previousRateDate,rateDelta:undefined}}
+  }:{}), preparedChinaSelection: {version: 1, generationId: state.manifest.generationId, ...(city ? {city} : {})},
     preparedChinaCityPrices: {version: 1, generationId: state.manifest.generationId, baseRub: baseRub === undefined ? data.totalRub ?? null : baseRub, values: preparedPrices ?? state.query.cityPrices(data.id)}};
   state.cityLedgers.carry(ledgerSource, result); guards.set(result, state.assertCurrent); registerPreparedPricingContext(result,state); return result;
 }

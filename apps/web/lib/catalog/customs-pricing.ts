@@ -288,7 +288,7 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
   const greenCorner = isGreenCornerOffer(offer);
   const paymentRate = greenCorner ? await greenCornerPaymentRate(offer) : invoice ? {
     ...rate,...invoice,sourcePriceRub:invoiceRub,fetchedAt:invoice.collected,
-    previousEffectiveRate:undefined,previousRateDate:undefined,rateDelta:undefined
+    previousEffectiveRate:invoice.previousEffectiveRate,previousRateDate:invoice.previousRateDate,rateDelta:invoice.previousEffectiveRate ? invoice.effectiveRate-invoice.previousEffectiveRate : undefined,history:[]
   } : rate;
   if (greenCorner && (offer.greenCornerInvoice?.basis !== 'CIF' || !paymentRate)) {
     return {...offer,totalRub:null,calculationStatus:'needs_data',calculationSnapshot:{...pendingSnapshot,
