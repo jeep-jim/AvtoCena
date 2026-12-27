@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {compareRepairPrices} from '../scripts/operations/uae-management-readback-52175757324.mjs';
+import {compareRepairPrices,exactDuplicateFacts} from '../scripts/operations/uae-management-readback-52175757324.mjs';
 
 test('compares exact published offer ids while exporting only aggregate pricing evidence',()=>{
   const before=new DatabaseSync(':memory:'),after=new DatabaseSync(':memory:');
@@ -30,4 +30,15 @@ test('compares exact published offer ids while exporting only aggregate pricing 
       ]});
     assert.doesNotMatch(JSON.stringify(result),/unknown_detail|replacement|kept|private-1|private-2/);
   }finally{before.close();after.close();}
+});
+
+test('only identical facts for the referenced modification are collapsed',()=>{
+  const a={modelId:'m',variantId:'v',revision:'r',constraints:{fuel:'petrol',year:2022},values:{engineCc:1998},sources:{engineCc:{kind:'manual'}}};
+  const copy={...a,constraints:{year:2022,fuel:'petrol'}};
+  const diffValue={...a,values:{engineCc:2298}};
+  const diffRevision={...a,revision:'later'};
+  const other={...a,variantId:'unreviewed'};
+  const result=exactDuplicateFacts({models:{one:[a,copy,diffValue,diffRevision,other,other]}},[a]);
+  assert.equal(result.matching,4);assert.equal(result.removed,1);
+  assert.deepEqual(result.index.models.one,[a,diffValue,diffRevision,other,other]);
 });

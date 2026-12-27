@@ -1,4 +1,4 @@
-name: Verify the specification evidence behind the remaining UAE price
+name: Reproduce the remaining UAE specification decision
 on:
   push:
     branches: [main]
@@ -24,6 +24,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6721b3804bb3d0d5d5668678f90fc0f8b518bab3
+          path: reviewed-uae-runtime
+          persist-credentials: false
+      - run: npm ci --no-audit --no-fund
       - name: Verify the aggregate price comparison before credentials
         run: node --test tests/uae-management-readback-52175757324.test.mjs
       - name: Read only the sealed UAE SQLite packages
@@ -35,7 +41,7 @@ jobs:
           YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-        run: node scripts/operations/uae-management-readback-52175757324.mjs
+        run: node --import tsx scripts/operations/uae-management-readback-52175757324.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
