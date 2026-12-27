@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='491eebd917b45a9beb5cde6694d7b4f870fc30ea'
+          sha='46ebecfc862647dd49f06b701e96aa199fefc0d7'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,18 +69,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51981650247
+          api=repos/jeep-jim/AvtoCena/actions/runs/52044087933
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="feaca04614350a78589bb5df419860979b731781" and .head_branch=="review/safari-web-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="c03ec3e4504d7650300101cc2ca312ef1f8255a1" and .head_branch=="review/bank-cards-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-491eebd9" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-46ebecfc" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 17924952583 && "$digest" == sha256:49bad1f425a1652dfb9bc45b7525ab0e176ee643d793ceeee21aeabb369b0146 ]]
+          [[ "$id" == 17949736733 && "$digest" == sha256:fd61275d9a3166eee6187fc81e26a2ba374843a5801d7a7b21bce08765033f9e ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='491eebd917b45a9beb5cde6694d7b4f870fc30ea'
+          sha='46ebecfc862647dd49f06b701e96aa199fefc0d7'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -156,6 +156,12 @@ jobs:
             assert re.fullmatch('[a-zA-Z0-9_-]+',item['id'])
             html=get(p,'/cars/offer/'+item['id'],True)
             assert item['id'] in html and 'больше недоступен' not in html
+           bank=get(p,'/api/catalog/china-rate')
+           assert bank['currency']=='CNY' and bank['rateSource']=='vtb_online' and bank['effectiveRate']>0
+           print('BANK_CNY',bank['effectiveRate'],bank['rateDate'],flush=True)
+           rel=get(p,'/api/catalog/recommendations?kind=related&id='+china['items'][0]['id'])
+           assert rel['current']['market']=='china'
+           print('CHINA_RELATED',len(rel['sameModel']),[(g['market'],len(g['items'])) for g in rel['crossMarketGroups']],flush=True)
            rail=get(p,'/cars/japan',True)
            titles=set(re.findall('title="Автомобили ([^"]+) под заказ"',rail))
            print('JAPAN_BRANDS',len(titles),sorted(titles),flush=True)
@@ -253,7 +259,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='8d9c0a1f1e26e5dbf60fb2cbbffa264f3af1ee0d'
+            assert json.loads(z.read('release.json'))['tree']=='ae8ffa7b390ecd67012589d2afeb3d836aca3172'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -282,7 +288,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='ece80d7832ce36461d229fd60c7016eb18a77031' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='491eebd917b45a9beb5cde6694d7b4f870fc30ea' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
@@ -364,3 +370,4 @@ jobs:
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+
