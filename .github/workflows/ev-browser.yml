@@ -1,0 +1,59 @@
+name: EV published card and catalog verification
+on:
+  push:
+    branches: [review/ev-browser-1227]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 46
+    steps:
+      - run: npm install --no-audit --ignore-scripts --no-fund playwright-core@1.56.1
+      - run: |
+          for i in {1..145};do
+            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="2c276c3596ec8a80e17e6509902bfc78df060258"';then break;fi
+            sleep 15
+          done
+          curl --max-time 20 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="2c276c3596ec8a80e17e6509902bfc78df060258"'
+      - run: |
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const browser=await chromium.launch({channel:'chrome'})
+          const host='https://avtocena.com'
+          const id='ff48ba5bfefeac483ee61134'
+          const city=encodeURIComponent('Новокузнецк')
+          try{
+           const page=await browser.newPage({viewport:{width:1536,height:960}})
+           page.setDefaultTimeout(65000)
+           const open=path=>page.goto(host+path,{waitUntil:'domcontentloaded',timeout:110000})
+           await open('/cars/offer/'+id+'?market=europe&city='+city)
+           const block=page.locator('.ac-offer-breakdown').first()
+           await block.waitFor()
+           const price=await page.locator('.ac-offer-price-panel').first().innerText()
+           console.log('DETAIL',price.replaceAll(/\s+/g,' '))
+           assert.ok(!price.includes('Цена продавца'))
+           await block.locator('summary').click()
+           const lines=await block.locator('[data-price-line]').evaluateAll(rows=>rows.map(r=>[r.dataset.priceLine,Number(r.dataset.priceAmountRub)]))
+           console.log('BREAKDOWN',JSON.stringify(lines))
+           assert.ok(lines.length>=5)
+           const sum=lines.reduce((n,r)=>n+r[1],0)
+           console.log('SUM',sum)
+           assert.ok(price.replaceAll(/\s/g,'').includes(String(sum)))
+           await page.locator('[data-related-section="market-model"] article').first().waitFor()
+           console.log('SIMILAR',(await page.locator('[data-related-section="market-model"] article').first().innerText()).replaceAll(/\s+/g,' ').slice(0,200))
+           await open('/cars/europe?make=Geely&model=E5&city='+city)
+           const ev=page.locator('article').filter({has:page.locator('a[href*="'+id+'"]')}).first()
+           await ev.waitFor()
+           console.log('EV_CARD',(await ev.innerText()).replaceAll(/\s+/g,' ').slice(0,210))
+           assert.ok(!(await ev.innerText()).includes('Цена продавца'))
+           await page.setViewportSize({width:390,height:844})
+           await open('/cars/china')
+           await page.locator('article .ac-price').first().waitFor()
+           assert.equal(await page.locator('article [data-china-bank-rate]').count(),0)
+           await open('/cars/offer/60360d88aa0d3c797ee78a52?market=china')
+           await page.locator('.ac-offer-price-panel [data-china-bank-rate]').first().waitFor()
+           console.log('VTB_PANEL_ONLY',true)
+          }finally{await browser.close()}
+          NODE
