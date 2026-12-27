@@ -2,6 +2,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     'china_cutover_host',
@@ -12,6 +13,29 @@ spec.loader.exec_module(host)
 
 
 class MountOverlapTest(unittest.TestCase):
+    def test_native_layout_requires_exact_bound_path_and_cannot_substitute_for_active_mount(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            verified, native = base / 'verified', base / 'releases'
+            release, nonce = 'a' * 40, 'b' * 32
+            labels = {'avtocena.china.nonce': nonce}
+            env = {'AVTOCENA_RELEASE_SHA': release, 'CATALOG_CHINA_LOCAL_GENERATION_DIR': host.MOUNT}
+            retained = native / release / 'china-next' / nonce / 'generation'
+            retained.mkdir(parents=True)
+            live = verified / 'gen_china_1_1'
+            live.mkdir(parents=True)
+            alias = verified / 'gen_china_2_1'
+            alias.symlink_to(retained, target_is_directory=True)
+            with patch.object(host, 'ROOT', verified), patch.object(host, 'NATIVE_ROOT', native):
+                self.assertEqual(host.mount_layout(retained, env, labels, False), 'native')
+                self.assertEqual(host.mount_layout(live, env, labels, True), 'verified')
+                with self.assertRaisesRegex(host.ObservationError, '^active_source_path$'):
+                    host.mount_layout(retained, env, labels, True)
+                with self.assertRaisesRegex(host.ObservationError, '^native_source_path$'):
+                    host.mount_layout(retained, env, {'avtocena.china.nonce': 'c' * 32}, False)
+                with self.assertRaisesRegex(host.ObservationError, '^verified_source_alias$'):
+                    host.mount_layout(alias, env, labels, False)
+
     def test_ambiguous_proxy_binding_has_a_fixed_failure_reason(self):
         def container(id):
             return {'Id': id, 'State': {'Running': True},
