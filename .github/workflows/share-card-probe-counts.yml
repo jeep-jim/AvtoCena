@@ -1,4 +1,4 @@
-name: Check active web health during preview timeouts
+name: Verify preview requests after delivery
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Check active web health during preview timeouts
+      - name: Verify preview requests after delivery
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -36,16 +36,11 @@ jobs:
           import subprocess as sp,collections,re
           src=Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text()
           print('RESULT limit',src.count('limit_conn ac_link_parallel_v1 10;'))
-          for path in ['/api/health']:
+          for path in ['/api/health','/s/p5bF_LAV-wh1thfd?v=6','/s/9ajMCVgB3zVP2bTs?v=6']:
            print('RESULT',path,sp.run(['curl','--resolve','avtocena.com:443:127.0.0.1','-sS','--max-time','8','-o','/dev/null','-w','%{http_code} %{time_total}','https://avtocena.com'+path],capture_output=True,text=True).stdout)
           port=re.search(r'proxy_pass http://127.0.0.1:(\d+);',src)[1]
           ids=sp.check_output(['docker','ps','--filter','publish='+port,'-q'],text=True).split()
           for cid in ids:
            lines=sp.check_output(['docker','logs','--since','30m','--tail','20000',cid],stderr=sp.STDOUT)
            print('RESULT',collections.Counter(re.findall(rb'^share-preview-check (telegram|meta|max|other) (selection|car)\r?$',lines,re.M)))
-           print('RESULT',sp.check_output(['docker','inspect','--format','{{.State.Status}} {{.State.OOMKilled}} {{.RestartCount}} {{.Config.Image}}',cid],text=True)[:140])
-           print('RESULT direct',sp.run(['curl','-sS','--max-time','5','-o','/dev/null','-w','%{http_code} %{time_total}','http://127.0.0.1:'+port+'/api/health'],capture_output=True,text=True).stdout)
-           print('RESULT errors',collections.Counter(re.findall(rb'(Error|ENOMEM|EMFILE|timeout|SQLITE_BUSY|heap limit|EACCES|ENOSPC)',lines)))
-          print('RESULT',Path('/proc/loadavg').read_text(),Path('/proc/meminfo').read_text().splitlines()[2])
-          for l in sp.check_output(['docker','stats','--no-stream','--format','{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.PIDs}}'],text=True).splitlines()[:12]:print('RESULT',l)
           PY
