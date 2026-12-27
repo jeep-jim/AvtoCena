@@ -1,4 +1,4 @@
-name: Compare preview control results after messenger test
+name: Remove temporary preview control and verify public links
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Compare preview control results after messenger test
+      - name: Remove temporary preview control and verify public links
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -33,9 +33,46 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           from pathlib import Path
-          from collections import Counter
-          lines=Path('/var/log/nginx/ac-check-7c26.log').read_text().splitlines()
-          for l in lines[-20:]:print('RESULT',l)
-          import time
-          print('RESULT last write UTC',time.ctime(Path('/var/log/nginx/ac-check-7c26.log').stat().st_mtime))
+          import subprocess as sp,fcntl,os,shutil,tempfile,time,concurrent.futures as cf,re
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          src=p.read_text()
+          assert not p.is_symlink()
+          new,n=re.subn(r'(?ms)^# ac-preview-observe-start\n.*?^# ac-preview-observe-end\n','',src)
+          assert n==1
+          new,n=re.subn(r'(?ms)^  # ac-preview-control-start\n.*?^  # ac-preview-control-end\n','  access_log off;\n',new)
+          assert n==1 and 'ac_check_' not in new and 'limit_conn ac_link_parallel_v1 10;' in new
+          import collections
+          err=Path('/var/log/nginx/error.log')
+          if err.exists():
+           with err.open('rb') as f:
+            f.seek(max(0,err.stat().st_size-4000000))
+            lines=[l for l in f if re.match(rb'2026/12/27 09:2[56]:',l)]
+            print('RESULT error log counts',len(lines),[(k.decode(),sum(k in l for l in lines)) for k in [b'SSL',b'handshake',b'timed out',b'limiting',b'reset by peer']])
+          print('RESULT log timezone',time.strftime('%z'))
+          print('RESULT final counts',collections.Counter(tuple(l.split()[:3]) for l in Path('/var/log/nginx/ac-check-7c26.log').read_text().splitlines()))
+          backup=Path('/var/backups/avtocena-preview-'+str(time.time_ns()))
+          shutil.copy2(p,backup)
+          def install(data):
+           with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,mode='w') as f:
+            f.write(data)
+           shutil.copystat(p,f.name)
+           os.replace(f.name,p)
+           sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
+           sp.run(['systemctl','reload','nginx'],check=True)
+           time.sleep(2)
+          def get(pair):
+           ua,path=pair
+           return sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-fsS','--max-time','15','-A',ua,'https://avtocena.com'+path])
+          assert p.read_text()==src
+          try:
+           install(new)
+           for path in ['/s/p5bF_LAV-wh1thfd?v=6','/s/9ajMCVgB3zVP2bTs?v=6','/share-card/p5bF_LAV-wh1thfd.jpg?v=6','/share-card/9ajMCVgB3zVP2bTs.jpg?v=6']:
+            b=get(('AvtoCenaCheck',path))
+            assert b'og:title' in b or b.startswith(b'\xff\xd8')
+            print('RESULT',path,len(b))
+          except BaseException:
+           if p.read_text()==new:install(src)
+           raise
           PY
