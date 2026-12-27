@@ -12,10 +12,10 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: |
           for i in {1..150}; do
-            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="cb531d3d44efe37cde14054f04f0c4f216cad4aa"';then break;fi
+            if curl --max-time 10 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="a436823fbd9092701e7fd1ba959bcdf9c554181f"';then break;fi
             sleep 15
           done
-          curl --max-time 15 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="cb531d3d44efe37cde14054f04f0c4f216cad4aa"'
+          curl --max-time 15 -fsS https://avtocena.com/api/health | jq -e '.releaseSha=="a436823fbd9092701e7fd1ba959bcdf9c554181f"'
       - run: |
           node --input-type=module <<'NODE'
           import {chromium} from 'playwright-core'
@@ -37,22 +37,12 @@ jobs:
             await page.evaluate(()=>window.scrollBy(0,720))
             const card=page.locator('[data-related-section="market-model"] article').first()
             await card.waitFor({timeout:85000})
-            await card.hover()
-            const next=card.locator('[data-photo-arrow="next"]')
-            await next.waitFor()
-            await page.waitForTimeout(150)
-            const timings=await card.evaluate(async el=>{
-              const get=()=>[...el.querySelectorAll('img[data-photo-primary]')].find(i=>i.complete&&i.naturalWidth&&i.src.includes('view=card')&&i.checkVisibility({checkOpacity:true}))?.src
-              const ms=[],seen=new Set([get()])
-              for(let k=0;k<4;k++){
-                const before=get(),start=performance.now()
-                el.querySelector('[data-photo-arrow="next"]').click()
-                do{await new Promise(requestAnimationFrame)}while((!get()||get()===before)&&performance.now()-start<4500)
-                seen.add(get());ms.push(Math.round(performance.now()-start))
-              }
-              return {ms,distinct:seen.size}
-            })
-            console.log('CLICK_TO_VISIBLE_MS',timings)
+            for(const node of [panel,card]){
+              const label=node.locator('[data-china-bank-rate]').first()
+              await label.waitFor()
+              console.log('VTB_ONLY',await label.innerText())
+              assert.match(await label.innerText(),/ВТБ/)
+            }
             for(const theme of ['light','dark']){
               await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;window.dispatchEvent(new CustomEvent('avtocena:theme-changed',{detail:{theme}}))},theme)
               await page.waitForTimeout(450)
@@ -60,6 +50,31 @@ jobs:
             }
             console.log('OTHER',await page.locator('[data-related-market]').evaluateAll(els=>els.map(e=>[e.dataset.relatedMarket,e.querySelectorAll('article').length])))
             assert.ok(await page.locator('[data-related-market] article').count())
-            assert.ok(timings.ms.every(t=>t<900))
+            const catalog=await browser.newPage({viewport:{width:1440,height:960}})
+            await catalog.goto('https://avtocena.com/cars/china',{waitUntil:'domcontentloaded',timeout:90000})
+            const quote=catalog.locator('article [data-china-bank-rate]').first()
+            await quote.waitFor({timeout:45000})
+            console.log('CATALOG_VTB',await quote.innerText())
+            await catalog.close()
+            for(const dir of ['down','up']){
+              const isolated=await browser.newPage({viewport:{width:1440,height:980}})
+              await isolated.route('**/api/catalog/china-rate',route=>route.fulfill({json:{
+                currency:'CNY',rateSource:'vtb_online',effectiveRate:12.497,previousEffectiveRate:dir==='down'?12.51:12.48,
+                rateDate:'2026-12-27T02:50:00Z',previousRateDate:'2026-12-26T01:50:00Z'
+              }}))
+              await isolated.goto(page.url(),{waitUntil:'domcontentloaded',timeout:90000})
+              const testPanel=isolated.locator('.ac-offer-price-panel.is-'+dir).first()
+              await testPanel.waitFor({timeout:30000})
+              await testPanel.locator('.ac-price-trend-arrow').first().waitFor()
+              await isolated.evaluate(()=>window.scrollBy(0,720))
+              await isolated.locator('[data-related-section="market-model"] article .is-'+dir+' .ac-price-trend-arrow').first().waitFor({timeout:70000})
+              console.log('RELATED_SIMULATION',dir,'OK')
+              for(const theme of ['light','dark']){
+                await isolated.evaluate(theme=>{document.documentElement.dataset.theme=theme;window.dispatchEvent(new CustomEvent('avtocena:theme-changed',{detail:{theme}}))},theme)
+                await isolated.waitForTimeout(600)
+                console.log('SIMULATED',theme,dir,await testPanel.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e.querySelector('.ac-price-trend-arrow')).color,e.innerText.slice(0,80)].join(' / ')))
+              }
+              await isolated.close()
+            }
           }finally{await browser.close()}
           NODE
