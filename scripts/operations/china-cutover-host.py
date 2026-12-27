@@ -55,6 +55,19 @@ def overlaps_root(source, root):
                for path in (source, resolved))
 
 
+def overlaps_native_generations(source):
+    if not source.is_absolute():
+        return False
+    for candidate in (source, source.resolve()):
+        if candidate == NATIVE_ROOT or candidate in NATIVE_ROOT.parents:
+            return True
+        if NATIVE_ROOT in candidate.parents:
+            relative = candidate.relative_to(NATIVE_ROOT).parts
+            if len(relative) == 1 or relative[1] == 'china-next':
+                return True
+    return False
+
+
 def mount_layout(source, env, labels, active):
     if source.parent == ROOT:
         require(source.resolve(strict=True) == source, 'verified_source_alias')
@@ -90,9 +103,11 @@ def observe():
             for m in c['Mounts']:
                 source = Path(m['Source'])
                 if (m.get('Destination') != MOUNT and not overlaps_root(source, ROOT)
-                        and not overlaps_root(source, NATIVE_ROOT)):
+                        and not overlaps_native_generations(source)):
                     continue
-                require(m['Destination'] == MOUNT and m['Type'] == 'bind' and not m['RW'], 'mount_contract')
+                require(m['Destination'] == MOUNT, 'protected_mount_destination')
+                require(m['Type'] == 'bind', 'protected_mount_type')
+                require(m['RW'] is False, 'protected_mount_writable')
                 env = dict(item.split('=', 1) for item in c['Config']['Env'] if '=' in item)
                 layout = mount_layout(source, env, c['Config'].get('Labels') or {}, c['Id'] == active)
                 digest, manifest = sha256_file(source / 'GENERATION.json')
