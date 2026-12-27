@@ -41,6 +41,7 @@ jobs:
            const sum=lines.reduce((n,r)=>n+r[1],0)
            console.log('SUM',sum)
            assert.ok(price.replaceAll(/\s/g,'').includes(String(sum)))
+           await page.evaluate(()=>window.scrollBy(0,950))
            await page.locator('[data-related-section="market-model"] article').first().waitFor()
            console.log('SIMILAR',(await page.locator('[data-related-section="market-model"] article').first().innerText()).replaceAll(/\s+/g,' ').slice(0,200))
            await page.waitForTimeout(2500)
