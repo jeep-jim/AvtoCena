@@ -1,4 +1,4 @@
-name: Count requests for Encar preview experiment
+name: Retire Encar preview experiment preserving shared link
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Count requests for Encar preview experiment
+      - name: Retire Encar preview experiment preserving shared link
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,8 +32,35 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          from collections import Counter
           from pathlib import Path
-          lines=Path('/var/log/nginx/avtocena-casper-test.log').read_text().splitlines()
-          print('RESULT',Counter((a,b,c) for a,b,c,d in (l.split() for l in lines)))
+          import subprocess as sp,fcntl,os,shutil,tempfile,time,re,html
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          src=p.read_text()
+          assert not p.is_symlink()
+          new,n=re.subn(r'(?ms)^# ac_casper_check begin\n.*?^# ac_casper_check end\n','',src)
+          assert n==1
+          new,n=re.subn(r'(?ms)^  # ac_casper_check route\n.*?^  # ac_casper_check route end\n','  location = /s/JSKeKQQTxjgMgV-4/encar { return 302 https://avtocena.com/s/JSKeKQQTxjgMgV-4; }\n',new)
+          assert n==1 and 'ac_casper_check' not in new
+          backup=Path('/var/backups/avtocena-before-casper-'+str(time.time_ns()))
+          shutil.copy2(p,backup)
+          def install(data):
+           with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,mode='w') as f:
+            f.write(data)
+           shutil.copystat(p,f.name)
+           os.replace(f.name,p)
+           sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
+           sp.run(['systemctl','reload','nginx'],check=True)
+           time.sleep(2)
+          assert p.read_text()==src
+          try:
+           install(new)
+           for path in ['/s/JSKeKQQTxjgMgV-4/encar','/s/JSKeKQQTxjgMgV-4']:
+            b=sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-fsSL','--max-time','10','https://avtocena.com'+path])
+            assert b'Hyundai Casper' in b
+            print('RESULT',path,len(b))
+          except BaseException:
+           if p.read_text()==new:install(src)
+           raise
           PY
