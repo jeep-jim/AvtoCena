@@ -24,6 +24,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -44,3 +47,7 @@ jobs:
           cd "$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA"
           npx tsc --noEmit -p apps/web/tsconfig.json
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/korea-local-reader.test.ts tests/paid-korea-report-reader.test.ts tests/paid-korea-report-contract.test.ts tests/paid-korea-report-render.test.ts tests/korea-year-policy.test.ts
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

@@ -52,8 +52,10 @@ ids=[51984003330] if os.getenv('INITIAL')=='true' else []
 families={'catalog-next-'+m+'-cycle.yml' for m in ['green','europe','georgia','korea','uae']}
 families.update(['catalog-next-china-daily.yml','aleado-japan-cycle.yml','verify-china-photo-code.yml',
                  'web-accounts-image.yml','web-domain-image.yml','home-ui-image-build.yml','ci.yml','aleado-web-candidate.yml','catalog-next-china-photo-release.yml','web-domain-contracts.yml'])
+families.update('catalog-next-'+m+'-ci.yml' for m in ['georgia-cycle','green-cycle','korea','uae'])
+limit=480
 selected=[r['id'] for r in rows.values() if r['status']=='completed' and r['path'].split('/')[-1] in families]
-for rid in dict.fromkeys(ids+sorted(selected,reverse=True)[:240]):
+for rid in dict.fromkeys(ids+sorted(selected,reverse=True)[:limit]):
     for page in range(1,11):
         result=get(f'runs/{rid}/jobs?per_page=100&page={page}')
         for j in result['jobs']:
@@ -71,6 +73,6 @@ active=peak=0
 for point,delta in events:
     active+=delta
     peak=max(peak,active)
-print('JOB_HISTORY',len(jobs),'peak concurrent jobs in sample',peak,'omitted runs',max(0,len(selected)-240))
+print('JOB_HISTORY',len(jobs),'peak concurrent jobs in sample',peak,'omitted runs',max(0,len(selected)-limit))
 Path(os.environ['RUNNER_TEMP'],'build-history.json').write_text(json.dumps(dict(asOf=stamp(now),runs=list(rows.values()),
-    jobs=jobs,peakConcurrentJobsInSample=peak,omittedSelectedRuns=max(0,len(selected)-240))))
+    jobs=jobs,peakConcurrentJobsInSample=peak,omittedSelectedRuns=max(0,len(selected)-limit))))
