@@ -21,7 +21,7 @@ jobs:
       - uses: ./scripts/operations/load-action
         with:
           phase: start
-      - name: Verify transitions, unknown fields and sanitized output before credentials
+      - name: Verify the serving layout, transitions and sanitized output before credentials
         run: python3 -I -B tests/uae-price-coverage-52146659834.py
       - name: Compare the exact protected UAE pair in read-only SQLite
         env:
