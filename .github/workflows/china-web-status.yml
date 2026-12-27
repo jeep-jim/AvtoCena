@@ -25,8 +25,8 @@ jobs:
       - name: Check VTB quote schema
         continue-on-error: true
         run: |
-          curl --max-time 20 -fsS https://pervyschet.ru/kurs/banki.json | jq '{keys:keys,bank:(.banks[]|select(.id=="vtb")|{keys:keys,quote:.kinds.online.rates.CNY,online:(.kinds.online|keys)})}'
-          curl --max-time 15 -fsSL https://pervyschet.ru/kurs/ | grep -Eo '[a-zA-Z0-9_./-]+\.(js|json)' | sort -u | head -35
+          curl --max-time 30 -fsS https://avtocena.com/api/catalog/rates | jq '.rates[] | select(.currency=="CNY")'
+          curl --max-time 30 -fsS https://pervyschet.ru/kurs/banki.json | jq '.banks[] | select(.id=="vtb") | .src'
       - name: Check whether this revision is already live
         id: current
         env:
@@ -62,13 +62,15 @@ jobs:
           print('FREE',shutil.disk_usage('/').free,flush=True)
           print('TRANSFER',[x.stat().st_size for x in Path('/var/lib/avtocena-aleado').glob('*/verified.zip')],flush=True)
           sp.run(['df','-B1','/'])
-          for path in ['/var/lib','/var/lib/avtocena-aleado','/opt','/var/log','/srv','/root','/tmp','/var/lib/docker','/var/lib/containerd']:
+          for path in ['/opt/avtocena','/opt/avtocena/releases','/opt/avtocena/data','/var/lib/avtocena-china-verified']:
            if not Path(path).is_dir():continue
            rows=sp.run(['ionice','-c3','nice','-n','15','du','-x','-B1','--max-depth=1',path],capture_output=True,text=True).stdout.splitlines()
            for row in sorted(rows,key=lambda x:int(x.split()[0]),reverse=True)[:14]:
             if int(row.split()[0])>250000000:print('SIZE',row,flush=True)
           print('IMAGE_COUNT',len(set(docker('image','ls','-aq').split())),flush=True)
           print('STOPPED',len(docker('ps','-aq','--filter','status=exited').split()),flush=True)
+          for row in docker('ps','-a','--format','{{.Names}} {{.Status}}').splitlines():
+           if 'avtocena' in row: print('WEB',row[:92],flush=True)
           live=health()
           print('LIVE',port,live,flush=True)
           print('already_live='+str(live==sha).lower())
