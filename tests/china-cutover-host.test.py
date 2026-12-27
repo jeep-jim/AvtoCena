@@ -13,6 +13,26 @@ spec.loader.exec_module(host)
 
 
 class MountOverlapTest(unittest.TestCase):
+    def test_native_inventory_keeps_china_paths_and_parents_but_ignores_unrelated_release_volumes(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            native = base / 'releases'
+            release = native / ('a' * 40)
+            generation = release / 'china-next' / ('b' * 32) / 'generation'
+            generation.mkdir(parents=True)
+            outside = base / 'unrelated'
+            outside.mkdir()
+            alias = outside / 'native-data'
+            alias.symlink_to(generation, target_is_directory=True)
+            with patch.object(host, 'NATIVE_ROOT', native):
+                for relevant in (base, native, release, generation, generation / 'query.sqlite', alias):
+                    self.assertTrue(host.overlaps_native_generations(relevant))
+                unrelated = release / 'app-settings'
+                unrelated.mkdir()
+                self.assertFalse(host.overlaps_native_generations(unrelated))
+                self.assertFalse(host.overlaps_native_generations(outside))
+                self.assertFalse(host.overlaps_native_generations(Path('relative')))
+
     def test_native_layout_requires_exact_bound_path_and_cannot_substitute_for_active_mount(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
