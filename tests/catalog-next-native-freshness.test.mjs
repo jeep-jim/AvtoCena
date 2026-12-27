@@ -73,7 +73,8 @@ test('the existing trigger interval permits a normal due cycle to start',()=>{
   assert.equal(result.status,'due');assert.equal(result.failure,false);
 });
 test('China follows the native 21:00 Krasnoyarsk window, not a replacement 24-hour age rule',()=>{
-  const source=NOW-DAY+5*60000,state=chinaSnapshot(source);
+  const source=NOW-DAY+5*60000,state={generationId:'gen_china_101_1',sourceObservedAt:iso(source),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW};
+  assert.equal(assess('china',{snapshot:chinaSnapshot()}).status,'unknown');
   const result=assess('china',{snapshot:state});
   assert.equal(result.status,'due');assert.equal(result.source.dueAt,iso(NOW));
   assert.ok(result.source.ageMs<DAY);
@@ -230,12 +231,14 @@ test('real private readers observe canonical native states with only exact GETs 
   const fake=transport(objectFixture()),before=[...fake.objects].map(([key,data])=>[key,hash(data)]);
   const reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,
+    readChina:async()=>({generationId:'gen_china_102_1',sourceObservedAt:iso(NOW),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW+DAY}),
     readWorkflow:async market=>workflow(market)});
   assert.equal(report.markets.find(row=>row.market==='korea').status,'not_due');
-  assert.equal(report.markets.find(row=>row.market==='china').status,'due');
+  assert.equal(report.markets.find(row=>row.market==='china').status,'not_due');
+  assert.ok(!fake.calls.some(row=>row.url.includes('/china/')));
   assert.equal(report.markets.find(row=>row.market==='georgia').status,'unknown');
   assert.equal(report.markets.find(row=>row.market==='japan').status,'not_due');
-  assert.ok(fake.calls.length>40);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
+  assert.ok(fake.calls.length>=30);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
   assert.deepEqual([...fake.objects].map(([key,data])=>[key,hash(data)]),before);
   assert.deepEqual(report.mutations,{storageWrites:0,providerRequests:0,hostRequests:0,workflowDispatches:0});
   assert.doesNotMatch(JSON.stringify(report),/synthetic-secret|publicationNonce|test-owner|sourceRoot|etag|holder/);
@@ -254,6 +257,7 @@ test('malformed native state and loss of private ACL produce unknown observation
   const fake=transport(objects),reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   await assert.rejects(reader.state('korea'));
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,readWorkflow:async market=>workflow(market)});
+  assert.equal(report.markets.find(row=>row.market==='china').status,'unknown');
   assert.equal(report.markets.find(row=>row.market==='korea').status,'unknown');assert.ok(report.unknowns.includes('korea'));
   const denied=createNativeFreshnessReader({environment,clock:()=>NOW,fetcher:async()=>new Response('<foreign-owner/>')});
   await assert.rejects(denied.state('uae'));
@@ -416,10 +420,12 @@ test('an unchanged old marker preserves an ordinary trusted observer code push a
     await fs.writeFile(eventPath,JSON.stringify({...event,...changes}));await assert.rejects(verify(),/native_freshness_push_event/);
   }
 }));
-test('observer workflow has its own lane and no release, host, provider or Actions write capability',async()=>{
+test('observer workflow has its own lane and a fixed China observation and no release, provider or Actions write capability',async()=>{
   const workflow=await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml',import.meta.url),'utf8');
   assert.match(workflow,/actions: read/);assert.match(workflow,/group: catalog-next-native-freshness-observer/);
-  assert.doesNotMatch(workflow,/SSH|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
+  assert.match(workflow,/StrictHostKeyChecking=yes.*python3 -I - observe/);
+  assert.equal(workflow.match(/secrets.REGCLOUD_SSH_KEY/g).length,1);
+  assert.doesNotMatch(workflow,/python3 .* publish|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
   assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));

@@ -1,5 +1,3 @@
-import {chinaDailyIsDue} from './daily-controller.mjs';
-import {inspectChinaPublicationState} from './china-state.mjs';
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {uaeRefreshDecision} from './uae-cadence.mjs';
 import {europeRefreshDecision} from './europe-cadence.mjs';
@@ -46,11 +44,6 @@ function workflowState(workflow,profile,now){
     lastRunAt:run?time(run.startedAt):null};
 }
 function sourceDecision(market,accepted,now){
-  if(market==='china'){
-    const source=accepted.current.sourceObservedAt,due=chinaDailyIsDue(accepted.current,new Date(now).toISOString());
-    const dueAt=new Date((Math.floor((time(source)-14*hour)/day)+1)*day+14*hour).toISOString();
-    return {due,dueAt};
-  }
   const args={accepted,intent:null,now:new Date(now).toISOString()};
   return market==='korea'?koreaRefreshDecision(args):market==='uae'?uaeRefreshDecision(args)
     :market==='europe'?europeRefreshDecision(args):parserMarketRefreshDecision({...args,market});
@@ -78,13 +71,23 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       })};
       if(base.sourceCoverage.providers.some(provider=>provider.freshness==='unknown'))base.observationComplete=false;
     }
-    const {accepted,intent,lease}=snapshot,current=accepted.value?.current,holder=lease.value;
+    const live=market==='china';
+    if(live){
+      const {generationId,sourceObservedAt,runtimeSha,manifestSha256,rows,dueAtMs}=snapshot;
+      const observed=time(sourceObservedAt);
+      need(/^gen_china_[0-9]+_[0-9]+$/.test(generationId)&&/^[0-9a-f]{40}$/.test(runtimeSha)
+        &&/^[0-9a-f]{64}$/.test(manifestSha256)&&Number.isSafeInteger(rows)&&rows>0&&observed<=now
+        &&Number.isSafeInteger(dueAtMs)&&dueAtMs>observed&&dueAtMs<=observed+day,'live_china');
+      base.accepted={generationId,sourceObservedAt,runtimeSha,manifestSha256,rows,acceptedAt:null};
+      base.source={due:now>=dueAtMs,dueAt:new Date(dueAtMs).toISOString(),ageMs:now-observed,overdueMs:Math.max(0,now-dueAtMs)};
+      base.publication={inspection:'active_mount'};
+    }
+    const {accepted,intent,lease}=live?{accepted:{},intent:{},lease:{}}:snapshot,current=accepted.value?.current,holder=lease.value;
     const held=holder?.status==='held'&&time(holder.expiresAt)>now;
     const pending=['pending','prepared'].includes(intent.value?.status)||Boolean(accepted.value?.pending);
     let inspection='resolved';
-    if(market==='china')inspection=inspectChinaPublicationState({accepted,intent}).status;
-    else if(intent.value?.status==='committed'&&intent.value.acceptedSha256!==accepted.sha256)inspection='conflict';
-    base.publication={intentStatus:intent.value?.status??null,inspection,leaseStatus:holder?.status??null,
+    if(intent.value?.status==='committed'&&intent.value.acceptedSha256!==accepted.sha256)inspection='conflict';
+    if(!live)base.publication={intentStatus:intent.value?.status??null,inspection,leaseStatus:holder?.status??null,
       leaseExpiresAt:holder?.expiresAt??null,leaseExpired:holder?.status==='held'?!held:null};
     if(current){
       const observed=time(current.sourceObservedAt),acceptedAt=accepted.value.acceptedAt??accepted.value.commit?.acceptedAt;
@@ -105,7 +108,7 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       return {...base,status:!exhausted&&(held||lane.busy)?'busy':'reconciliation_pending',
         reason:exhausted?'publication_exceeds_native_window':'unfinished_publication',failure:exhausted||!held&&!lane.busy};
     }
-    if(!current)return {...base,status:held||lane.busy?'busy':'uninitialized',reason:'accepted_generation_missing',failure:!held&&!lane.busy};
+    if(!base.accepted)return {...base,status:held||lane.busy?'busy':'uninitialized',reason:'accepted_generation_missing',failure:!held&&!lane.busy};
     // A held market lease can belong to retention or code publication. It is
     // never described as evidence that a fresh supplier collection is underway.
     if(base.source.due&&base.source.overdueMs>=profile.runMs+profile.slotMs)

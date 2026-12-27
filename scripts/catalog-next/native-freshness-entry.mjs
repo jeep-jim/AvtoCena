@@ -70,7 +70,7 @@ export async function readNativeWorkflowHealth(market,{token,fetcher=fetch}={}){
     latestRun:latest[0]??null,activeRuns:latest.filter(row=>row.status!=='completed')};
 }
 
-export async function observeNativeFreshness({identity,reader,readWorkflow,policy,georgiaMode,clock=Date.now}={}){
+export async function observeNativeFreshness({identity,reader,readChina,readWorkflow,policy,georgiaMode,clock=Date.now}={}){
   need(identity&&revision(identity.controllerSha)&&typeof identity.runId==='string','identity');
   let controls;try{controls=await reader.controls();}catch{}
   const results=new Array(7),markets=[...NATIVE_MARKETS,'japan'];let next=0;
@@ -82,6 +82,7 @@ export async function observeNativeFreshness({identity,reader,readWorkflow,polic
       (async()=>{try{workflow=await readWorkflow(market);}catch{}})(),
       (async()=>{try{
         if(market==='japan')checkpoint=await reader.japanCheckpoint();
+        else if(market==='china')snapshot=await readChina();
         else{snapshot=await reader.state(market);if(market==='georgia'&&snapshot.accepted.value?.current){
           try{coverage=await reader.georgiaCoverage(snapshot.accepted.value.current);}catch{}
         }}
@@ -123,10 +124,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       need([undefined,'provider-preserving'].includes(georgia.sourceMode),'georgia_source_mode');
       const reader=createNativeFreshnessReader();
       const report=await observeNativeFreshness({identity,reader,policy,georgiaMode:georgia.sourceMode,
+        readChina:async()=>JSON.parse(await fs.readFile(path.join(process.env.RUNNER_TEMP,'china-active.json'),'utf8')),
         readWorkflow:market=>readNativeWorkflowHealth(market,{token:process.env.GH_TOKEN})});
       await fs.writeFile(path.join(ROOT,HEALTH_REPORT),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
       if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,nativeFreshnessSummary(report));
-      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,failures:report.failures,unknowns:report.unknowns})+'\n');
+      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,china:report.markets.find(m=>m.market==='china')?.accepted,failures:report.failures,unknowns:report.unknowns})+'\n');
       process.exitCode=report.exitCode;
     }
   }catch{

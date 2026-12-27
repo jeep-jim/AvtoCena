@@ -65,6 +65,14 @@ def source_ref(folder,m):
  assert ref['sourceCursor']==m['source']['cursor'] and ref['sourceObservedAt']==m['source']['sourceObservedAt']
  if mode=='due' and sha=='ece80d7832ce36461d229fd60c7016eb18a77031':ref['invoiceWeb']=sha
  return base64.urlsafe_b64encode(json.dumps(ref,separators=(',',':')).encode()).decode()
+if mode=='observe':
+ source_ref(prev,prior)
+ stamp=observed(prior)
+ assert type(prior['rows']) is int and prior['rows']>0
+ print(json.dumps(dict(generationId=prior['generationId'],sourceObservedAt=prior['source']['sourceObservedAt'],
+  runtimeSha=prior['runtimeSha'],manifestSha256=env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'],rows=prior['rows'],
+  dueAtMs=((window(stamp)+1)*86400+14*3600)*1000)))
+ sys.exit()
 if mode=='due':
  print('reference='+source_ref(prev,prior))
  print('due='+str(due(observed(prior),time.time())).lower())
