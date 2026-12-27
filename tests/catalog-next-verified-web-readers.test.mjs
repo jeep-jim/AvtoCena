@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {acceptsInvoiceWebReader, acceptsWebReader, CATALOG_SEARCH_RUNTIME} from '../scripts/catalog-next/catalog-search-readers.mjs';
+
+test('verified web release and rollback require the reviewed multi-reader chain', () => {
+  const previous = 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296';
+  const choices = [previous, CATALOG_SEARCH_RUNTIME];
+  for (const reader of ['58b9f63171b221e52104981a0bb839db1f784260', 'cc34bda98c52cc922a8ac9f48625d53c34655fd8']) {
+    assert.equal(acceptsInvoiceWebReader(choices, reader), true);
+    assert.equal(acceptsInvoiceWebReader([CATALOG_SEARCH_RUNTIME], reader), false);
+    assert.equal(acceptsInvoiceWebReader([...choices].reverse(), reader), false);
+    assert.equal(acceptsWebReader(choices, reader), false);
+  }
+  assert.equal(acceptsInvoiceWebReader(choices, 'f'.repeat(40)), false);
+});

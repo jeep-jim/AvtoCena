@@ -18,7 +18,10 @@ export function acceptsWebReader(choices,sha){
 export const CHINA_INVOICE_WEB_RUNTIME='ece80d7832ce36461d229fd60c7016eb18a77031';
 export const SAFARI_WEB_RUNTIME='491eebd917b45a9beb5cde6694d7b4f870fc30ea';
 export const CHINA_PRICE_WEB_RUNTIME='e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3';
+const AGE_FILTER_HELP_WEB_RUNTIME='58b9f63171b221e52104981a0bb839db1f784260';
+const MESSENGER_PREVIEW_WEB_RUNTIME='cc34bda98c52cc922a8ac9f48625d53c34655fd8';
 export function acceptsInvoiceWebReader(choices,sha){
  return acceptsWebReader(choices,sha)||(choices.length>1&&choices.at(-1)===CATALOG_SEARCH_RUNTIME
-   &&(sha===CHINA_INVOICE_WEB_RUNTIME||sha===CHINA_PRICE_WEB_RUNTIME||sha===SAFARI_WEB_RUNTIME));
+   &&[CHINA_INVOICE_WEB_RUNTIME,CHINA_PRICE_WEB_RUNTIME,SAFARI_WEB_RUNTIME,
+      AGE_FILTER_HELP_WEB_RUNTIME,MESSENGER_PREVIEW_WEB_RUNTIME].includes(sha));
 }
