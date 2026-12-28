@@ -1,5 +1,7 @@
+import {filterSelection} from '../../lib/catalog/filter-display';
 import {aleadoPublished} from '@/lib/catalog/aleado-local';
 import {AleadoRails,readJapanRails} from '@/components/catalog/AleadoRails';
+import {cityName} from '../../lib/location/city-url';
 import {AleadoCatalog} from './AleadoCatalog';
 import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
@@ -104,6 +106,8 @@ export async function CatalogContent(props:CatalogContentProps){
 function catalogResultScope(params:Record<string,string|string[]|undefined>,dealer:DealerBrowsingContext|null){return JSON.stringify([dealer?.id||'public',Boolean(dealer?.preview),first(params.market),first(params.stock)]);}
 
 async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params?:Record<string,string|string[]|undefined>;dealer?:DealerBrowsingContext|null;embedded?:boolean}) {
+  if(params.city)params={...params,city:cityName(first(params.city))};
+  if(params.model)params={...params,model:filterSelection(first(params.make)||first(params.brand),first(params.model))};
   // Japanese controls carry the supplier's names. A display alias must not
   // replace that exact selection before the optional source directory resolves it.
   if(first(params.market)==='georgia'&&georgiaLocalRuntimeConfigured())return <GeorgiaCatalog params={Object.fromEntries(Object.entries(params).map(([key,value])=>[key,first(value)]))} dealer={dealer} embedded={embedded}/>;

@@ -1,3 +1,4 @@
+import {filterName} from './filter-display';
 import {inventorySpellings} from './model-discovery-spelling';
 import {modelSearchName} from './model-search-name';
 import {canonicalCatalogBrand} from './brands';
@@ -94,7 +95,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
    const families=requested.map(value=>seriesMatcher(makes[0],value));
    if(requested.length){
     const ru=requested.some(s=>/[а-яё]/i.test(s));
-    const compact=(s:string)=>modelSearchName(makes[0],s).normalize('NFKC').toUpperCase().replace(/Ё/g,'Е').replace(/[–—\s-]+/g,'');
+    const compact=(s:string)=>modelSearchName(makes[0],filterName(makes[0],s)).normalize('NFKC').toUpperCase().replace(/Ё/g,'Е').replace(/[–—\s-]+/g,'');
     const literals=new Set(requested.map(compact));
     const sql='SELECT DISTINCT model FROM lots WHERE section=? AND make IN ('+selectedMakes.map(()=>'?').join(',')+')';
     for(const row of db.prepare(sql).all(trades?'trades':'sold',...selectedMakes)){

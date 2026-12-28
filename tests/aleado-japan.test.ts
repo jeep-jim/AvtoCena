@@ -288,3 +288,20 @@ test('Aleado learning checks hidden chassis and displacement on copies and corre
  assert.equal(match('VZNY12',1500).powerHp,undefined);
  assert.equal(match('VY12',1600).powerHp,undefined);
 });
+
+import {filterSelection,uniqueOptions,spacedPrice} from '../apps/web/lib/catalog/filter-display';
+test('dealer selection keeps all Honda aliases, inclusive RP3 budget and city slug',async()=>{
+ const models=['STEPWGN','STEP WGN','Stepwagon','STEPWGN SPADA'];
+ assert.equal(filterSelection('Honda',models.join('|')),'STEPWGN');
+ assert.equal(uniqueOptions(models.map(model=>({make:'Honda',model}))).length,1);
+ assert.equal(filterSelection('Toyota','RAV 4|rav4|Corolla|Corolla Cross'),'RAV 4|Corolla|Corolla Cross');
+ assert.equal(spacedPrice('1500000'),'1 500 000');
+ const db=new DatabaseSync(':memory:');
+ try{
+  buildAleadoIndex(db,[aleadoOffer(trades,now),...models.map((model,i)=>aleadoOffer({...sold,model,chassisCode:'RP3',lot:String(200+i)},now))]);
+  await prepareSoldPrices(db,async rows=>rows.map(o=>({...o,japanDeliveredPreview:{totalRub:o.lotNumber==='200'?1500001:1500000}} as typeof o)),'fixture');
+  const p={market:'japan',make:'Honda',chassis:'RP3',budget:'1500000'};
+  for(const model of [...models,models.join('|')])assert.equal(aleadoPage(db,{...p,model},new Date(now)).total,3);
+  assert.equal(ajesResultFilter({...p,city:'novokuznetsk'}).priceCity,'Новокузнецк');
+ }finally{db.close()}
+});

@@ -1,4 +1,5 @@
 "use client";
+import {spacedPrice} from "../../lib/catalog/filter-display";
 import {offerRouteId} from "@/lib/catalog/offer-url";
 import {PhoneInput} from "@/components/leads/PhoneInput";
 import {normalizeRuPhone} from "@/lib/ru-phone";
@@ -137,7 +138,7 @@ export function ManualLeadForm({ headerAside, headerBefore, offices=[] }: { head
             <div className="crm-contact-row md:col-span-2 lg:col-span-3"><PhoneInput value={form.phone} onChange={value => field("phone", value)} />
             <input value={form.telegram} onChange={(e) => field("telegram", e.target.value)} placeholder="Telegram @username" className="soft-input rounded-xl px-3 py-3 text-sm font-bold" /><input value={form.max} onChange={e=>field("max",e.target.value)} placeholder="MAX" aria-label="MAX" className="soft-input rounded-xl px-3 py-3 text-sm font-bold" /></div>
             <input value={form.city} onChange={(e) => field("city", e.target.value)} placeholder="Город" className="soft-input rounded-xl px-3 py-3 text-sm font-bold" />
-            <input value={form.budgetRub} onChange={(e) => field("budgetRub", e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="Бюджет, ₽" className="soft-input rounded-xl px-3 py-3 text-sm font-bold" />
+            <input value={spacedPrice(form.budgetRub)} onChange={(e) => field("budgetRub", e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="Бюджет, ₽" className="soft-input rounded-xl px-3 py-3 text-sm font-bold" />
             <input value={form.offer} onChange={(e) => field("offer", e.target.value)} placeholder="Ссылка / ID машины АвтоЦены" className="soft-input rounded-xl px-3 py-3 text-sm font-bold md:col-span-2" />
             <select value={form.contactPreference} onChange={(e) => field("contactPreference", e.target.value)} className="soft-input rounded-xl px-3 py-3 text-sm font-bold">
               <option value="call">Позвонить</option>
