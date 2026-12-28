@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
 import {createUaeRegStorage} from '../catalog-next/uae-reg-storage.mjs';
 import {createUaeState} from '../catalog-next/uae-state.mjs';
 import {createPrivateUaeGenerationStorage} from '../catalog-next/uae-private-storage.mjs';
@@ -76,7 +77,24 @@ const sourceKey=value=>typeof value==='string'?value.toLowerCase().replace(/[^a-
 const hasValue=value=>typeof value==='number'?Number.isFinite(value)&&value>0:
   typeof value==='string'&&value.trim()!==''&&!/^(?:0|n\/?a|none|null|unknown|[-–—]+)$/i.test(value.trim());
 
-export async function observeRawSpecificationHints(rows,sourceOfferId) {
+export function parseArchivedVolume(label,value) {
+  if(!hasValue(value))return null;
+  const raw=String(value).normalize('NFKC').trim();
+  const explicit=raw.match(/^(\d{1,5}|\d{1,2} \d{3})\s*(?:cc|cm\^?3|cubic centim(?:e|è)t(?:er|re)s?)$/i);
+  const labelled=sourceKey(label)==='enginecc'&&/^\d{1,5}$/.test(raw);
+  if(explicit||labelled){
+    const cc=Number(explicit?explicit[1].replace(' ',''):raw);
+    return cc>0&&cc<=20_000?{kind:'exact_cc',low:cc,high:cc}:null;
+  }
+  const litres=raw.match(/^(\d{1,2})(?:[.,](\d{1,3}))?\s*(?:l|lit(?:er|re)s?)$/i);
+  if(!litres)return null;
+  const decimals=litres[2]??'',step=1000/(10**decimals.length);
+  const cc=Number(litres[1])*1000+Number(decimals)*step;
+  if(cc<=0||cc>20_000)return null;
+  return {kind:'rounded_litres',low:Math.ceil(cc-step/2),high:Math.floor(cc+step/2)};
+}
+
+export async function observeRawSpecificationHints(rows,sourceOfferId,{onVolume=()=>{}}={}) {
   need(typeof sourceOfferId==='string'&&/^\d{1,32}$/.test(sourceOfferId),'raw_offer_identity');
   let result;
   for await(const raw of rows){
@@ -84,10 +102,15 @@ export async function observeRawSpecificationHints(rows,sourceOfferId) {
     need(!result&&raw.data&&String(raw.data.inner_id)===sourceOfferId,'raw_offer_match');
     const data=raw.data;
     const fields=Object.fromEntries(Object.keys(rawSpecFields).map(group=>[group,new Set()]));
+    const measured=new Map();
     const collect=(label,value)=>{
       if(!hasValue(value))return;
       const key=sourceKey(label);
       for(const [group,known] of Object.entries(rawSpecFields))if(known.has(key))fields[group].add(key);
+      if(rawSpecFields.displacement.has(key)){
+        const volume=parseArchivedVolume(label,value);
+        if(volume)measured.set(JSON.stringify(volume),volume);
+      }
     };
     const visit=(node,depth)=>{
       if(depth>4||!node||typeof node!=='object')return;
@@ -100,18 +123,66 @@ export async function observeRawSpecificationHints(rows,sourceOfferId) {
     };
     visit(data,0);
     const trimPair=[data.configuration,data.complectation].map(sourceKey);
+    const volume=measured.size===1?[...measured.values()][0]:null;
+    if(volume)onVolume(volume);
+    const volumeStatus=volume?.kind??(measured.size>1?'conflicting_ranges':fields.displacement.size?'units_unconfirmed':'not_supplied');
     result={matchedRows:1,fieldCounts:Object.fromEntries(Object.entries(fields).map(([group,keys])=>[group,keys.size])),
-      distinctSourceEquipment:Boolean(trimPair[0]&&trimPair[1]&&trimPair[0]!==trimPair[1])};
+      distinctSourceEquipment:Boolean(trimPair[0]&&trimPair[1]&&trimPair[0]!==trimPair[1]),
+      volumeEvidence:{status:volumeStatus,fields:[...fields.displacement].sort()}};
   }
   need(result,'raw_offer_absent');
   return result;
 }
 
-export async function inspectArchivedSpecification({identity,storage,expected,sourceOfferId}) {
+export async function inspectArchivedSpecification({identity,storage,expected,sourceOfferId,onVolume}) {
   const source=await openUaeSavedSource({identity,storage,now:()=>new Date().toISOString()});
   need(source.sourceRoot===expected.sourceRoot&&source.receiptSha256===expected.sourceReceiptSha256
     &&source.sourceObservedAt===expected.sourceObservedAt,'raw_source_binding');
-  return observeRawSpecificationHints(source.rows(),sourceOfferId);
+  return observeRawSpecificationHints(source.rows(),sourceOfferId,{onVolume});
+}
+
+export function instrumentUaeVolume(source) {
+  const declaration='function applyAnnualEncyclopediaCalculation<';
+  const selection=' let candidates=specificTrim?exact.filter(compatible):[];';
+  need(source.split(declaration).length===2&&source.split(selection).length===2,'volume_trial_source');
+  return source.replace(declaration,'let uaeVolumeTrial:any=null;\n'+declaration)
+    .replace(selection,`${selection}
+ if(uaeVolumeTrial){
+  const measured=candidates.map(v=>Number(v.constraints.engineCc??v.values.engineCc));
+  const documented=measured.filter(v=>Number.isSafeInteger(v)&&v>0).length;
+  const matches=candidates.filter((_,i)=>Number.isSafeInteger(measured[i])
+    &&measured[i]>=uaeVolumeTrial.low&&measured[i]<=uaeVolumeTrial.high);
+  uaeVolumeTrial.result={candidates:candidates.length,documented,withinVolume:matches.length,selected:false};
+  if(documented===candidates.length&&matches.length===1&&singleModification(matches)){
+   uaeVolumeTrial.result.selected=true;
+   candidates=matches;
+  }
+ }`)+
+    `\nexport function replayUaeVolume(offer:any,index:CalculationIndex,volume:{low:number;high:number}){
+ const trial={...volume,result:{candidates:0,documented:0,withinVolume:0,selected:false}};
+ uaeVolumeTrial=trial;
+ try{
+  const enriched=applyEncyclopediaCalculation(offer,index);
+  const restored=trial.result.selected?['engineCc','powerHp','powerKw','icePowerKw']
+   .filter(field=>!offer[field]&&Number(enriched[field])>0):[];
+  return {...trial.result,restored};
+ }finally{uaeVolumeTrial=null;}
+}\n`;
+}
+
+async function trialArchivedVolume({offer,indexFile,volume}) {
+  const runtime=path.join(await realpath(process.env.GITHUB_WORKSPACE),'reviewed-uae-runtime');
+  const head=execFileSync('git',['rev-parse','HEAD'],{cwd:runtime,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  need(head===candidateRuntime,'reviewed_runtime');
+  const source=path.join(runtime,'apps/web/lib/encyclopedia/calculation-index.ts');
+  const traced=path.join(path.dirname(source),'calculation-index.uae-volume.ts');
+  const index=JSON.parse(await readFile(indexFile,'utf8'));
+  need(index.version===1&&index.models&&digest(JSON.stringify(index.models))===index.digest,'encyclopedia');
+  await writeFile(traced,instrumentUaeVolume(await readFile(source,'utf8')),{mode:0o600,flag:'wx'});
+  try{
+    const {replayUaeVolume}=await import(pathToFileURL(traced).href);
+    return replayUaeVolume(structuredClone(offer),index,volume);
+  }finally{await rm(traced,{force:true});}
 }
 
 async function observe() {
@@ -138,13 +209,13 @@ async function observe() {
       // current immutable receipt are checked independently before any SQLite read.
       const complete=expectedReceiptSha256??digest((await scoped.getBinary(scoped.root+'/complete.json')).data);
       const restored=await restorePrivateUaeGeneration({storage:scoped,owner,expectedReceiptSha256:complete,
-        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite']});
+        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite',...(name==='prepared'?['encyclopedia.json']:[])]});
       const binding=restored.receipt.binding;
       const manifest=JSON.parse(await readFile(restored.paths['GENERATION.json'],'utf8'));
       need(binding.generationId===generationId&&binding.generationManifestSha256===manifestSha256&&binding.runtimeSha===runtimeSha
         &&manifest.generationId===generationId&&manifest.prepared===true&&manifest.sourceObservedAt===current.sourceObservedAt
         &&manifest.source?.receiptSha256===current.sourceReceiptSha256&&manifest.source?.sourceRoot===current.sourceRoot,'manifest');
-      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete};
+      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete,indexFile:restored.paths['encyclopedia.json']};
     };
     const [published,prepared]=await Promise.all([
       load({name:'published',...current,expectedReceiptSha256:current.receiptSha256}),
@@ -158,7 +229,7 @@ async function observe() {
         const result=compareRepairPrices({before:a,after:b,trace:({before,after})=>{
           need(before.sourceId==='dubicars_uae_exact'&&after.sourceId===before.sourceId
             &&String(after.sourceOfferId)===String(before.sourceOfferId),'raw_offer_source');
-          affected.push(String(after.sourceOfferId));
+          affected.push(after);
         }});
         need(affected.length===1&&result.transitions.sellerOnly===1,'raw_offer_count');
         const manifestCoverage={published:published.manifest.reconciliation?.pricedRows,
@@ -170,11 +241,13 @@ async function observe() {
           storage:storage.source,outputDirectory:path.join(root,'raw-source'),
           expectedSourceReceiptSha256:current.sourceReceiptSha256,deadlineAt:Date.now()+180_000});
         const unsealed=await openUaeSourceDisk({filename:archived.local.filename,expectedSha256:archived.local.sha256});
+        let volume;
         const rawSpecification=await inspectArchivedSpecification({identity:unsealed.identity,storage:unsealed.storage,
-          expected:current,sourceOfferId:affected[0]});
+          expected:current,sourceOfferId:String(affected[0].sourceOfferId),onVolume:value=>{volume=value;}});
+        const volumeTrial=volume?await trialArchivedVolume({offer:affected[0],indexFile:prepared.indexFile,volume}):null;
         const final=await readState();
         need(Object.keys(snapshot).every(k=>snapshot[k].sha256===final[k].sha256&&snapshot[k].etag===final[k].etag),'state_changed');
-        return {...result,rawSpecification,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
+        return {...result,rawSpecification,volumeTrial,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
           candidateReceiptSha256:prepared.receiptSha256,storageReads};
       }finally{b.close();}
     }finally{a.close();}
