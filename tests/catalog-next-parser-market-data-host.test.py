@@ -139,7 +139,8 @@ class ParserDataHostTests(unittest.TestCase):
             host.JAPAN_FIRST_RESULTS_RUNTIME, host.JAPAN_ACCEPTED_RUNTIME,
             host.JAPAN_RECOVERY_RUNTIME, host.CATALOG_SEARCH_RUNTIME]
         runtimes = ('f9b2af5f42fe98c222592dcd06eec601e203e534',
-                    'eef58928b89550c8a9e935441e91538d3191971f')
+                    'eef58928b89550c8a9e935441e91538d3191971f',
+                    '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11')
         for runtime in runtimes:
             with self.subTest(runtime=runtime):
                 self.runtime['release'] = runtime
