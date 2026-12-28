@@ -1,4 +1,5 @@
 "use client";
+import {cityParam} from "../../lib/location/cities";
 import {CatalogFilterIcon} from "./CatalogFilterIcon";
 import {CatalogFilterPending} from './CatalogFilterPending';
 import {AUCTION_SALE_PERIODS} from "@/lib/catalog/auction-sale-period";
@@ -376,7 +377,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
       submitted.current=nextQuery;
       const query=new URLSearchParams(nextQuery);
       const current=new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
-      const city=readSelectedCity();if(city)query.set("city",city);
+      const city=readSelectedCity();if(city)query.set("city",cityParam(city));
       for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) { const value=current.get(key); if(value)query.set(key,value); }
       if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
       const basePath=draft.market === "japan" && draft.stock === "green" ? "/cars/green" : "/cars";
@@ -506,7 +507,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     const nextQuery = catalogQuery(draft, sortKey, sortDirection);
     submitted.current = nextQuery;
     const query = new URLSearchParams(nextQuery);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
-    if (city) query.set("city", city);
+    if (city) query.set("city",cityParam(city));
     const current = new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) {
       const value = current.get(key); if (value) query.set(key,value);

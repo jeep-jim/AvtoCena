@@ -1,3 +1,4 @@
+import {swapKeys} from '../search-layout';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
 export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
@@ -48,7 +49,7 @@ function* compileSearch(data:ModelSearchData){
   if(i%200===199)yield;
  }
  const brandEntries=[...brandAliases].sort((a,b)=>b[0].length-a[0].length);
- return (query:string,make='',limit=Number.POSITIVE_INFINITY):ModelSuggestion[]=>{
+ const lookup=(query:string,make='',limit=Number.POSITIVE_INFINITY):ModelSuggestion[]=>{
   const raw=suggestionKey(query.slice(0,180));
   const brands=new Set(make.split(',').map(brandKey).filter(Boolean).map(k=>brandAliases.get(k)||k));
   let q=raw;
@@ -80,6 +81,14 @@ function* compileSearch(data:ModelSearchData){
   }
   results.sort((a,b)=>b.score-a.score||a.row.model.length-b.row.model.length||a.row.model.localeCompare(b.row.model,'ru'));
   return results.slice(0,Math.max(1,limit)).map(({row,related})=>({make:row.make,model:row.model,aliases:row.aliases,...(related?{related:true}:{})}));
+ };
+ return (query:string,make='',limit=Number.POSITIVE_INFINITY)=>{
+  const direct=lookup(query,make,limit);
+  if(!/[а-яёa-z]/i.test(query)||query.length<2)return direct;
+  const alternate=swapKeys(query);
+  if(!suggestionKey(alternate)||suggestionKey(alternate)===suggestionKey(query))return direct;
+  const seen=new Set(direct.map(row=>JSON.stringify([row.make,row.model])));
+  return [...direct.filter(r=>!r.related),...lookup(alternate,make,limit).filter(row=>!seen.has(JSON.stringify([row.make,row.model]))),...direct.filter(r=>r.related)].slice(0,Math.max(1,limit));
  };
 }
 
@@ -130,6 +139,9 @@ export function typedModelSelection(query:string, items:{model:string;aliases?:s
  return [...new Set(names.map(name=>{
   const exact=items.find(item=>[item.model,...(item.aliases||[])].some(alias=>suggestionKey(alias).replace(/\s/g,'')===suggestionKey(name).replace(/\s/g,'')));
   if(exact)return exact.model;
+  const mapped=suggestionKey(swapKeys(name));
+  const choices=new Set(items.filter(item=>[item.model,...(item.aliases||[])].some(a=>mapped&&suggestionKey(a)===mapped)).map(item=>item.model));
+  if(choices.size===1)return [...choices][0];
   if(resolveFragments){
    const matches=[...new Set(items.filter(item=>[item.model,...(item.aliases||[])].some(alias=>modelFragmentMatches(alias,name))).map(item=>item.model))];
    if(matches.length===1)return matches[0];

@@ -1,4 +1,5 @@
 "use client";
+import {swapKeys,latinName,nearPrefix} from '../../lib/search-layout';
 import {CatalogChevron as Chevron} from "./CatalogChevron";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -127,7 +128,7 @@ export function CatalogBrandMultiSelect({
       if (!seen.has(key)) seen.set(key, { value: make, label: optionLabels.get(key) || make });
     }
     return [...seen.values()]
-      .filter((option) => catalogBrandMatches(option.label,needle))
+      .filter((option) => [needle,swapKeys(needle)].some(q=>catalogBrandMatches(option.label,q)||nearPrefix(latinName(option.label),latinName(q))))
       .sort((left, right) => Number(selected.some(v=>v.toLocaleLowerCase("ru-RU")===right.value.toLocaleLowerCase("ru-RU")))-Number(selected.some(v=>v.toLocaleLowerCase("ru-RU")===left.value.toLocaleLowerCase("ru-RU"))) || left.label.localeCompare(right.label, "ru"));
   }, [options, query, selected, stats.counts,statsUnavailable,contextQuery]);
 
