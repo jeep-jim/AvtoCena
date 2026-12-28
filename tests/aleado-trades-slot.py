@@ -9,7 +9,7 @@ import unittest
 workflow = Path('.github/workflows/aleado-japan-cycle.yml').read_text()
 host_source = workflow.split("<<'CHECK'\n", 1)[1].split('\n          CHECK', 1)[0]
 tree = ast.parse(textwrap.dedent(host_source))
-guard_names = {'trades_already_published', 'reviewed_web_reader'}
+guard_names = {'sold_already_published', 'trades_already_published', 'reviewed_web_reader'}
 guards = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in guard_names]
 scope = {'json': json}
 exec(compile(ast.Module(body=guards, type_ignores=[]), '<aleado-slot>', 'exec'), scope)
@@ -24,6 +24,16 @@ class AleadoTradesSlot(unittest.TestCase):
         root = self.enterContext(tempfile.TemporaryDirectory())
         self.receipt = Path(root) / 'section-times.json'
         self.due = scope['trades_already_published']
+
+    def test_sold_receipt_rollover(self):
+        due = scope['sold_already_published']
+        self.assertFalse(due(self.receipt, stamp('2026-12-28T03:00:00+00:00')))
+        self.receipt.write_text(json.dumps({'sold': stamp('2026-12-20T03:00:00+00:00')}))
+        for at, expected in [('2026-12-31T17:59:59',True),('2026-12-31T18:00:00',False),('2027-01-14T18:00:00',False)]:
+            self.assertEqual(due(self.receipt,stamp(at+'+00:00')),expected)
+        self.receipt.write_text('{"sold":null}')
+        with self.assertRaises(ValueError):
+            due(self.receipt,stamp('2026-12-28T03:00:00+00:00'))
 
     def test_duplicate_is_refused_until_the_next_daily_slot(self):
         self.receipt.write_text(json.dumps({'trades': stamp('2026-12-26T05:13:00+07:00')}))
