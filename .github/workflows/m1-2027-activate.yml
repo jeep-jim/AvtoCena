@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='be6a45ea5f1af2aab4d153e1312b4c5453daf8a0'
+          sha='318a46d56d2589db8210427aa581473da73370a5'
           def health():
            raw=sp.check_output(['curl','-fsS','--retry','2','--retry-delay','4','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,18 +69,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/52317801845
+          api=repos/jeep-jim/AvtoCena/actions/runs/52322158995
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="0dd334efcd1b9cea6d5bd760dd2ce9d9698c497a" and .head_branch=="review/hybrid-rules-1228" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="bc5eff703b7121cb1b59a3b10f2dcdd821b53944" and .head_branch=="review/hybrid-evidence-1228" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-be6a45ea" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-318a46d5" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 18059407176 && "$digest" == sha256:16d432fa0a91d21f450127eaedf7d9d2cc4c15ee0cda3b328a37a3764464accb ]]
+          [[ "$id" == 18062340730 && "$digest" == sha256:d4ca6f447cb1def142ccadae5a1972082256b8b34d71f417c010a688864a2314 ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='be6a45ea5f1af2aab4d153e1312b4c5453daf8a0'
+          sha='318a46d56d2589db8210427aa581473da73370a5'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -146,6 +146,8 @@ jobs:
            prius_path='/api/catalog/search?market=japan&make=Toyota&model=PRIUS&yearFrom=2022&yearTo=2024&city=novokuznetsk'
            prius=get(p,prius_path+'&fuel=hybrid')
            total_prius=get(p,prius_path)['total']
+           other=get(p,prius_path+'&fuel=petrol')
+           print('PRIUS_OTHER',other['total'],[(o.get('model'),o.get('chassisCode'),o.get('year')) for o in other['items'][:4]],flush=True)
            print('PRIUS_HYBRIDS',prius['total'],total_prius,flush=True)
            assert 0<prius['total']<=total_prius and prius['items'] and all(o['fuel']=='hybrid' for o in prius['items'])
            for extra in ('','&powerTo=160'):
@@ -306,7 +308,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='eff03e0a43235822326bdbdb21481061d27819ad'
+            assert json.loads(z.read('release.json'))['tree']=='ef7fcb544b347ca738e5d0ea72711801ab5b672f'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
