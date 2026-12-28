@@ -3,7 +3,8 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {autoPapaSourceUrl,AUTOPAPA_HEADERS} from './georgia-autopapa-html.mjs';
-import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,AUTOPAPA_QUEUE_FULL_RETRY_POLICY,AUTOPAPA_HOST_GET_TIMEOUT_MS} from './georgia-provider-capture.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,AUTOPAPA_QUEUE_FULL_RETRY_POLICY,AUTOPAPA_HOST_GET_TIMEOUT_MS,
+  AUTOPAPA_HOST_TRANSPORT_ERRORS} from './georgia-provider-capture.mjs';
 
 const MAX_BODY=32*1024*1024,MAX_HEADER=8192;
 const HOST_PIN='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c';
@@ -91,7 +92,8 @@ export class GeorgiaAutoPapaProviderSshSession {
         const pending=this.pending;need(pending&&row?.id===pending.id&&typeof row.ok==='boolean','protocol');
         if(!row.ok) {
           need(exact(row,['id','ok','error'])&&typeof row.error==='string'
-            &&/^georgia_autopapa_provider_host_(?:request_failed|response_size|response_incomplete|status|page|already_failed|page_sequence|request_sequence|retry_sequence|retry_delay|binding|previous_response|method|params|sequence|command|command_size|protocol)$/.test(row.error),'remote_error');
+            &&(AUTOPAPA_HOST_TRANSPORT_ERRORS.includes(row.error)
+              ||/^georgia_autopapa_provider_host_(?:request_failed|response_size|status|page|already_failed|page_sequence|request_sequence|retry_sequence|retry_delay|binding|previous_response|method|params|sequence|command|command_size|protocol)$/.test(row.error)),'remote_error');
           this.pending=null;clearTimeout(pending.timer);pending.reject(Error(row.error));continue;
         }
         need(exact(row,['id','ok','result']),'protocol');
