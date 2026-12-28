@@ -1,4 +1,4 @@
-name: Check whether the archived UAE engine capacity resolves the exact modification
+name: Verify the documented DubiCars displacement scale against the archived UAE offer
 on:
   push:
     branches: [main]

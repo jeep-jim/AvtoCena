@@ -94,6 +94,22 @@ export function parseArchivedVolume(label,value) {
   return {kind:'rounded_litres',low:Math.ceil(cc-step/2),high:Math.floor(cc+step/2)};
 }
 
+/** The public DubiCars feed describes litres in EN/RU and cc in PT.
+ * Accept only the documented field and disjoint automotive scales.
+ * Both representations are constraints for matching, never exact cc claims. */
+export function documentedDubicarsVolume(value) {
+  const raw=typeof value==='number'?String(value):typeof value==='string'?value.trim():'';
+  if(!/^\d{1,5}(?:[.,]\d{1,3})?$/.test(raw))return null;
+  const numeric=Number(raw.replace(',','.'));
+  if(numeric>=0.2&&numeric<=20){
+    const range=parseArchivedVolume('displacement',raw+' L');
+    return range&&{...range,kind:'dubicars_litre_scale'};
+  }
+  if(!Number.isSafeInteger(numeric)||numeric<200||numeric>20_000)return null;
+  const precision=10**(String(numeric).match(/0*$/)[0].length);
+  return {kind:'dubicars_cc_scale',low:Math.ceil(numeric-precision/2),high:Math.floor(numeric+precision/2)};
+}
+
 export async function observeRawSpecificationHints(rows,sourceOfferId,{onVolume=()=>{}}={}) {
   need(typeof sourceOfferId==='string'&&/^\d{1,32}$/.test(sourceOfferId),'raw_offer_identity');
   let result;
@@ -122,6 +138,8 @@ export async function observeRawSpecificationHints(rows,sourceOfferId,{onVolume=
       }
     };
     visit(data,0);
+    const documented=documentedDubicarsVolume(data.displacement);
+    if(documented)measured.set(JSON.stringify(documented),documented);
     const trimPair=[data.configuration,data.complectation].map(sourceKey);
     const volume=measured.size===1?[...measured.values()][0]:null;
     if(volume)onVolume(volume);
