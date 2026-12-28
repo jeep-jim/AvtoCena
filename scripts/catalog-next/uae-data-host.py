@@ -389,7 +389,8 @@ class Session:
                        '61c95691298392332cf16987bd7a3d09f3595689',
                        'f9b2af5f42fe98c222592dcd06eec601e203e534',
                        'eef58928b89550c8a9e935441e91538d3191971f',
-                       '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',)
+                       '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
+                       '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',)
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
