@@ -7,7 +7,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {collectUaeSource} from '../scripts/catalog-next/uae-intake.mjs';
 import {SYNTHETIC_PAGES,uaeFixture} from './fixtures/catalog-next-uae-source-fixture.mjs';
-import {compareRepairPrices,observeRawSpecificationHints,inspectArchivedSpecification,parseArchivedVolume,instrumentUaeVolume} from '../scripts/operations/uae-management-readback-52175757324.mjs';
+import {compareRepairPrices,observeRawSpecificationHints,inspectArchivedSpecification,parseArchivedVolume,instrumentUaeVolume,documentedDubicarsVolume} from '../scripts/operations/uae-management-readback-52175757324.mjs';
 
 test('compares exact published offer ids while exporting only aggregate pricing evidence',()=>{
   const before=new DatabaseSync(':memory:'),after=new DatabaseSync(':memory:');
@@ -121,4 +121,20 @@ function applyEncyclopediaCalculation(offer:any,index:CalculationIndex){return a
   assert.deepEqual(observe({low:1950,high:2050},null),{
     candidates:2,documented:1,withinVolume:1,selected:false,restored:[],
   });
+});
+
+test('uses only the documented DubiCars numeric field and retains nominal precision',async()=>{
+  assert.deepEqual(documentedDubicarsVolume(6.2),{kind:'dubicars_litre_scale',low:6150,high:6250});
+  assert.deepEqual(documentedDubicarsVolume(6200),{kind:'dubicars_cc_scale',low:6150,high:6250});
+  assert.deepEqual(documentedDubicarsVolume(1998),{kind:'dubicars_cc_scale',low:1998,high:1998});
+  assert.deepEqual(documentedDubicarsVolume('2.0'),{kind:'dubicars_litre_scale',low:1950,high:2050});
+  assert.equal(documentedDubicarsVolume('about two'),null);
+  assert.equal(documentedDubicarsVolume(60),null);
+  assert.equal(documentedDubicarsVolume(0),null);
+  const hints=data=>observeRawSpecificationHints([{inner_id:42,data:{inner_id:42,...data}}],'42');
+  const documented=await hints({displacement:6.2});
+  const undocumented=await hints({engine_size:6.2});
+  assert.deepEqual(documented.volumeEvidence,{status:'dubicars_litre_scale',fields:['displacement']});
+  assert.deepEqual(undocumented.volumeEvidence,{status:'units_unconfirmed',fields:['enginesize']});
+  assert.doesNotMatch(JSON.stringify(documented),/6\.2|6150|6250/);
 });
