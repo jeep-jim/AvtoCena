@@ -1,4 +1,4 @@
-name: Read original UAE specification evidence with a verified archive clock
+name: Check whether the archived UAE engine capacity resolves the exact modification
 on:
   push:
     branches: [main]
@@ -24,6 +24,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6721b3804bb3d0d5d5668678f90fc0f8b518bab3
+          path: reviewed-uae-runtime
+          persist-credentials: false
       - run: npm ci --no-audit --no-fund
       - name: Verify pricing comparison and private source matching
         run: node --test tests/uae-management-readback-52175757324.test.mjs
