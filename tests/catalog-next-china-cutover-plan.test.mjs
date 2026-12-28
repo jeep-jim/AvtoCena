@@ -21,7 +21,7 @@ function fixture() {
       inspection:'resolved',intentStatus:'aborted',leaseStatus:'released',protected:[legacyCurrent,legacyRollback],
       binding:{accepted:'a'.repeat(64),intent:'b'.repeat(64)}},active:host(active,true),
     predecessor:{generationId:p.previousId,manifestSha256:p.previousManifest,archiveReceiptSha256:p.previousReceipt,
-      retained:[host(rollback,false)]},protectedGenerationIds:[legacyCurrent,legacyRollback,p.activeId,p.previousId,'gen_china_123456_1']};
+      retained:[host(rollback,false)]},protectedGenerationIds:[legacyCurrent,legacyRollback,p.activeId,p.previousId,'gen_china_123456_2']};
   const archive = (ref,kind) => ({kind,completed:true,storageWrites:0,filesVerified:8,sqliteVerified:2,
     generationId:ref.generationId,rows:ref.rows,sourceObservedAt:ref.sourceObservedAt,
     manifestSha256:ref.generationManifestSha256,receiptSha256:ref.receiptSha256});
@@ -47,6 +47,7 @@ const invalid = [
   ['active authority in input', f=>{f.activeArchive.deletionPermitted=true}, /active_archive_authority/],
   ['unfinished legacy writer', f=>{f.witness.native.pending=true}, /legacy_binding/],
   ['unbound legacy fingerprint', f=>{delete f.witness.native.binding.intent}, /legacy_binding/],
+  ['readback predates publication', f=>{f.witness.observedAt='2026-12-28T18:24:59.999Z'}, /legacy_binding/],
   ['writable current mount', f=>{f.witness.active.readOnly=false}, /host_binding/],
   ['retained image missing', f=>{f.witness.predecessor.retained[0].imagePresent=false}, /host_binding/],
   ['old rollback omitted', f=>{f.witness.protectedGenerationIds=f.witness.protectedGenerationIds.filter(x=>x!==legacyRollback)}, /protection_closure/],

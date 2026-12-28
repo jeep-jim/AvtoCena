@@ -4,10 +4,12 @@ import {pathToFileURL} from 'node:url';
 import {CHINA_CUTOVER_52333824895 as profile} from './china-cutover-evidence.mjs';
 import {readChinaLivePublicationPair} from './china-live-publication-pair.mjs';
 
-const generation = /^gen_china_[1-9]\d*_1$/;
+const generation = /^gen_china_[1-9]\d*_[1-9]\d*$/;
 const digest = /^[a-f0-9]{64}$/;
 const legacyCurrent = 'gen_china_51359439114_1';
 const legacyRollback = 'gen_china_51118319801_1';
+const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString() === value;
 
 function checkedArchive(archive, reference, kind) {
   assert.ok(archive?.kind === kind && archive.completed === true && archive.storageWrites === 0
@@ -40,6 +42,7 @@ export function buildChinaRegistryMigrationPlan({publication, witness, activeArc
   const legacy = witness?.native;
   assert.ok(witness?.kind === 'china-cutover-evidence-v1' && witness.stateWrites === 0
     && witness.cutoverAuthorized === false && witness.deletionPermitted === false
+    && timestamp(witness.observedAt) && Date.parse(witness.observedAt) >= Date.parse(pair.observedAt)
     && legacy?.current === legacyCurrent && legacy.rollback === legacyRollback
     && legacy.inspection === 'resolved' && legacy.intentStatus === 'aborted' && legacy.leaseStatus === 'released'
     && legacy.pending === false && digest.test(legacy.binding?.accepted ?? '') && digest.test(legacy.binding?.intent ?? ''),
