@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm, statfs, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {CHINA_CUTOVER_52121925920 as expected} from './china-cutover-evidence.mjs';
+import {CHINA_CUTOVER_52121925920, CHINA_CUTOVER_52333824895} from './china-cutover-evidence.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
 
+const mode = process.argv[2];
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && mode === '52333824895'),
+  'unsupported China archive verification profile');
+const expected = mode ? CHINA_CUTOVER_52333824895 : CHINA_CUTOVER_52121925920;
 const names = ['GENERATION.json', 'SOURCE.json', 'details.sqlite', 'query.sqlite',
   'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson'];
 const temp = process.env.RUNNER_TEMP;

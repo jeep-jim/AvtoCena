@@ -24,6 +24,21 @@ export const CHINA_CUTOVER_52121925920 = Object.freeze({
   previousObservedAt: '2026-12-26T18:05:42.531Z',
   previousRows: 218986,
 });
+export const CHINA_CUTOVER_52333824895 = Object.freeze({
+  activeId: 'gen_china_52333824895_1',
+  activeManifest: '22ab67a3d39f35daeb6f5b55c627d1841b3a54d14f3c6860ca94b3e418f42c84',
+  activeRelease: 'd082325924a10f159f6aae3a3c0c58ef813e5d6c',
+  activeImage: 'sha256:cb0e03086a51b9b571b10a0777345cca0f13aff1337f505ab323dcec22d58946',
+  previousId: 'gen_china_52121925920_1',
+  previousManifest: '0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514',
+  previousReceipt: 'a976e2814fe6d680bae03d89752f0ea41c06231518e812c53f26f95752788997',
+  previousDescriptor: 'df830f9e82877407c693b82703fcc64c0c217920b917212182bf9a1ec461057d',
+  previousRuntime: 'c867fbba0115baa8b4013ad40999cc782713e62e',
+  previousObservedAt: '2026-12-27T14:58:15.317Z',
+  previousRows: 217871,
+  previousOwner: Object.freeze({runId: '52121925920', attempt: '1', revision: 'c1f08b4c471dd5590d7fc2718934db6140c92023'}),
+});
+const profiles = Object.freeze({historical, 52121925920: CHINA_CUTOVER_52121925920, 52333824895: CHINA_CUTOVER_52333824895});
 const nativeId = 'gen_china_51359439114_1';
 const idOk = x => /^gen_china_[0-9]+_[0-9]+$/.test(x);
 const hashOk = x => /^[0-9a-f]{64}$/.test(x);
@@ -31,9 +46,9 @@ const imageOk = x => /^sha256:[0-9a-f]{64}$/.test(x);
 const releaseOk = x => /^[0-9a-f]{40}$/.test(x);
 
 export function bindChinaCutoverEvidence({before, after, host, archive}, run = 'historical') {
-  assert.ok(run === 'historical' || run === '52121925920');
-  const {activeId, activeManifest, activeRelease, previousId, previousManifest,
-    previousReceipt, previousRows, previousObservedAt} = run === 'historical' ? historical : CHINA_CUTOVER_52121925920;
+  assert.ok(Object.hasOwn(profiles, run));
+  const {activeId, activeManifest, activeRelease, activeImage, previousId, previousManifest,
+    previousReceipt, previousRows, previousObservedAt} = profiles[run];
   assert.deepEqual(after, before, 'native state changed during host observation');
   assert.ok(before.inspection === 'resolved' && before.intentStatus === 'aborted'
     && before.leaseStatus === 'released' && before.pending === false
@@ -60,10 +75,12 @@ export function bindChinaCutoverEvidence({before, after, host, archive}, run = '
   assert.ok(active.length === 1 && active[0].generationId === activeId
     && active[0].running && active[0].imagePresent
     && (!activeManifest || active[0].manifestSha256 === activeManifest)
-    && (!activeRelease || active[0].webReleaseSha === activeRelease), 'expected active China mount changed');
+    && (!activeRelease || active[0].webReleaseSha === activeRelease)
+    && (!activeImage || active[0].imageId === activeImage), 'expected active China mount changed');
   const previous = host.references.filter(ref => !ref.active && ref.generationId === previousId);
   assert.ok(previous.length > 0 && previous.every(ref => ref.manifestSha256 === previousManifest)
-    && previous.some(ref => ref.imagePresent && (!activeManifest || ref.storageLayout === 'verified')),
+    && previous.some(ref => ref.imagePresent && (!activeManifest || ref.storageLayout === 'verified')
+      && (!activeImage || ref.imageId === activeImage && ref.webReleaseSha === activeRelease)),
     'actual predecessor lacks a retained, verified image');
   return {
     kind: 'china-cutover-evidence-v1',
@@ -110,10 +127,10 @@ async function run(args) {
     await writeFile(args[1], JSON.stringify(await captureNative()), {mode: 0o600, flag: 'wx'});
     return;
   }
-  assert.ok(args.length === 6 && ['bind', 'bind-52121925920'].includes(args[0]));
+  assert.ok(args.length === 6 && ['bind', 'bind-52121925920', 'bind-52333824895'].includes(args[0]));
   const [before, after, host, archive] = await Promise.all(args.slice(1, 5).map(async filename => JSON.parse(await readFile(filename, 'utf8'))));
   const result = bindChinaCutoverEvidence({before, after, host, archive},
-    args[0] === 'bind' ? 'historical' : '52121925920');
+    args[0] === 'bind' ? 'historical' : args[0].slice(5));
   await writeFile(args[5], JSON.stringify(result) + '\n', {mode: 0o600, flag: 'wx'});
   console.log(JSON.stringify(result));
 }
