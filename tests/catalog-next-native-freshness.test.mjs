@@ -576,3 +576,16 @@ test('hourly schedule gaps stay visible and escalate at the deadline or full run
   assert.equal(check(3,47).failure,true);
   assert.equal(check(3,49).status,'overdue');
 });
+
+test('only verified zero MyAuto carry-over in AutoPapa-only mode has no age to check',()=>{
+ const coverage={mode:'provider_preserving',marketCoverageComplete:false,providers:[
+  {sourceId:'autopapa_georgia_open',status:'captured_complete',sourceObservedAt:iso(NOW-HOUR),sourceCount:100},
+  {sourceId:'myauto_georgia_list',status:'retained_previous',sourceObservedAt:null,sourceCount:0}]};
+ const read=()=>assess('georgia',{georgiaMode:'provider-preserving',coverage});
+ assert.equal(read().sourceCoverage.providers[1].freshness,'empty_retained');
+ assert.equal(read().sourceCoverage.marketCoverageComplete,false);
+ assert.equal(read().observationComplete,true);
+ assert.equal(assess('georgia',{coverage,georgiaMode:'complete'}).observationComplete,false);
+ coverage.providers[1].sourceCount=1;
+ assert.equal(read().observationComplete,false);
+});
