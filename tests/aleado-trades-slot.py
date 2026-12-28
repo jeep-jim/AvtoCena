@@ -66,6 +66,7 @@ class AleadoReaderAdmission(unittest.TestCase):
             '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
             'b074442b85a9a7efcd00d7d21daf8617d810e58d',
             '318a46d56d2589db8210427aa581473da73370a5',
+            'd082325924a10f159f6aae3a3c0c58ef813e5d6c',
             'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
             '36a04a9611c4389a112ba30e25991dcf8e37acbf',
             '758a17a9032348772ae8b12b82efb301177f2769',
