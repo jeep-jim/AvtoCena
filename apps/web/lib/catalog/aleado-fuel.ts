@@ -1,6 +1,6 @@
 // Toyota Prius specifications 004/202106 and 005/202507. Fuel classification
 // alone does not certify electric motor power or a customs calculation.
-const codes=['ZVW50','ZVW51','ZVW55','ZVW52','ZVW60','ZVW65','MXWH60','MXWH65','MXWH61'];
+const codes=['ZVW30','ZVW50','ZVW51','ZVW55','ZVW52','ZVW60','ZVW65','MXWH60','MXWH65','MXWH61'];
 const prefix=['DAA','DLA','6AA','6LA'];
 const approved=codes.flatMap(c=>[c,...prefix.map(p=>p+'-'+c)]);
 export const effectiveFuelSql="(CASE WHEN make='TOYOTA' AND model IN ('PRIUS','PRIUS PHV','PRIUS PHEV') AND chassis IN ("+
@@ -11,7 +11,7 @@ export function withFactoryFuel<T extends Record<string,any>>(o:T):T{
  !approved.includes(String(o.operational?.chassisCode||o.chassisCode||'').toUpperCase())||
  !['','unknown','petrol'].includes(o.fuel??'')||o.editorialSpecifications?.fuel)return o;
  const chassis=String(o.operational?.chassisCode||o.chassisCode).toUpperCase().split('-').pop()!;
- const url='https://toyota.jp/pages/contents/'+(chassis==='ZVW52'?'priusphv/002_p_001/pdf/spec/priusphv_special_spec_201712.pdf':
+ const url='https://toyota.jp/pages/contents/'+(chassis==='ZVW30'?'prius/003_p_007/pdf/spec/prius_spec_201501.pdf':chassis==='ZVW52'?'priusphv/002_p_001/pdf/spec/priusphv_special_spec_201712.pdf':
  chassis.startsWith('ZVW5')?'prius/004_p_007/4.0/pdf/spec/prius_spec_202106.pdf':'prius/005_p_001/pdf/prius_spec_202507.pdf');
  const source='manufacturer_chassis_fuel:'+url;
  return {...o,fuel:'hybrid',powertrainKind:'other_hybrid',
