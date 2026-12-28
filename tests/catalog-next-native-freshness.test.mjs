@@ -430,14 +430,14 @@ test('an unchanged old marker preserves an ordinary trusted observer code push a
 test('observer workflow has its own lane and a fixed China observation and no release, provider or Actions write capability',async()=>{
   const workflow=await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml',import.meta.url),'utf8');
   assert.match(workflow,/actions: read/);assert.match(workflow,/group: catalog-next-native-freshness-observer/);
-  assert.match(workflow,/StrictHostKeyChecking=yes.*python3 -I - observe/);
+  assert.match(workflow,/timeout 90 bash scripts\/operations\/observe-reg-catalog\.sh china /);
   assert.equal(workflow.match(/secrets.REGCLOUD_SSH_KEY/g).length,1);
   assert.doesNotMatch(workflow,/python3 .* publish|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
   assert.doesNotMatch(workflow,/Refresh existing Japan detail cache/);
-  const aleado=workflow.split('\n').filter(line=>line.includes('ssh ')&&line.includes('aleado-live-observe.py'));
+  const aleado=workflow.split('\n').filter(line=>line.includes('observe-reg-catalog.sh aleado '));
   assert.equal(aleado.length,1);
-  assert.match(aleado[0],/timeout 90 ssh .*ConnectionAttempts=3.*StrictHostKeyChecking=yes.*'timeout 75 python3 -I -'/);
+  assert.match(aleado[0],/timeout 90 bash .*observe-reg-catalog\.sh aleado .*aleado-active\.json\.tmp/);
   assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
 });
@@ -498,12 +498,15 @@ test('Europe observation reads actual paid feed controls and never infers a miss
 
 test('China mount observation bounds connection retry and preserves host authentication', async () => {
   const workflow = await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml', import.meta.url), 'utf8');
-  const commands = workflow.split('\n').filter(line => line.includes('timeout 90 ssh') && line.includes('china-live.py'));
+  const helper = await fs.readFile(new URL('../scripts/operations/observe-reg-catalog.sh', import.meta.url), 'utf8');
+  const commands = workflow.split('\n').filter(line => line.includes('timeout 90 bash scripts/operations/observe-reg-catalog.sh china '));
   assert.equal(commands.length, 1);
-  const command = commands[0];
-  assert.match(command, /-o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes/);
-  assert.match(command, /UserKnownHostsFile=\$GITHUB_WORKSPACE\/docs\/operations\/regcloud-staging-known-hosts/);
-  assert.match(command, /'timeout 75 python3 -I - observe' < scripts\/catalog-next\/china-live\.py/);
+  assert.match(commands[0], /"\$GITHUB_WORKSPACE\/docs\/operations\/regcloud-staging-known-hosts"/);
+  assert.match(helper, /-o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3/);
+  assert.match(helper, /-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=\$known_hosts"/);
+  assert.match(helper, /china\) program=scripts\/catalog-next\/china-live\.py; command='timeout 75 python3 -I - observe'/);
+  assert.match(helper, /aleado\) program=scripts\/catalog-next\/aleado-live-observe\.py; command='timeout 75 python3 -I -'/);
+  assert.doesNotMatch(helper, /python3 .* publish|workflow_dispatch|curl|actions: write/);
 });
 
 
