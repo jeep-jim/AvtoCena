@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {compareRepairPrices,exactDuplicateFacts} from '../scripts/operations/uae-management-readback-52175757324.mjs';
+import {compareRepairPrices,exactDuplicateFacts,instrumentAnnualSpecification} from '../scripts/operations/uae-management-readback-52175757324.mjs';
 
 test('compares exact published offer ids while exporting only aggregate pricing evidence',()=>{
   const before=new DatabaseSync(':memory:'),after=new DatabaseSync(':memory:');
@@ -41,4 +41,8 @@ test('only identical facts for the referenced modification are collapsed',()=>{
   const result=exactDuplicateFacts({models:{one:[a,copy,diffValue,diffRevision,other,other]}},[a]);
   assert.equal(result.matching,4);assert.equal(result.removed,1);
   assert.deepEqual(result.index.models.one,[a,diffValue,diffRevision,other,other]);
+});
+
+test('the scope of the offline trace is pinned to the reviewed decision points',()=>{
+  assert.throws(()=>instrumentAnnualSpecification('different producer'),/trace_source/);
 });

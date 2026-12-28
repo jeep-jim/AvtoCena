@@ -48,6 +48,21 @@ export function exactDuplicateFacts(index,matched) {
   return {index:{...index,models},matching,removed};
 }
 
+export function instrumentAnnualSpecification(source) {
+  const points=[
+    ["function applyAnnualEncyclopediaCalculation<","let uaeTrace:Record<string,unknown>|null=null;\nfunction applyAnnualEncyclopediaCalculation<"],
+    [" if(conflictingVehicleEvidence(offer))return offer;"," if(conflictingVehicleEvidence(offer)){if(uaeTrace)uaeTrace.result='source_evidence_conflict';return offer;}"],
+    [" let candidates=specificTrim?exact.filter(compatible):[];"," if(uaeTrace){\n  const fields=['fuel','powertrainKind','drive','transmission','engineCc','powerHp','powerKw','icePowerKw','engineCode','chassisCode','generation'];\n  uaeTrace.annualRows=annual.length;\n  uaeTrace.exactTrimRows=exact.length;\n  uaeTrace.specificTrim=Boolean(specificTrim);\n  uaeTrace.exactEngineCompatibleRows=exact.filter(v=>compatibleEngineFacts(identity,v)).length;\n  uaeTrace.exactCompatibleRows=exact.filter(compatible).length;\n  uaeTrace.constraintConflicts=fields.filter(f=>exact.some(v=>exists(identity[f])&&exists(v.constraints[f])&&\n    !same(f,identity[f],v.constraints[f])&&!roundedJapanVolume(v,f,v.constraints[f])));\n  uaeTrace.donorPowerUnitConflicts=exact.filter(v=>{\n    const hp=Number(v.constraints.powerHp??v.values.powerHp),kw=Number(v.constraints.powerKw??v.values.powerKw);\n    return hp>0&&kw>0&&Math.abs(hp*0.73549875-kw)>0.5;\n  }).length;\n }\n let candidates=specificTrim?exact.filter(compatible):[];"],
+    [" if(!singleModification(candidates))return refinementBase;"," if(uaeTrace){uaeTrace.candidates=candidates.length;uaeTrace.technicalMatch=technicalMatch;uaeTrace.specificationMatch=specificationMatch;}\n if(!singleModification(candidates)){if(uaeTrace)uaeTrace.result='modification_not_selected';return refinementBase;}"],
+    [" if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind))return refinementBase;"," if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind)){if(uaeTrace)uaeTrace.result='no_admissible_facts';return refinementBase;}\n if(uaeTrace)uaeTrace.result='facts_applied';"]
+  ];
+  for(const [from,to] of points){
+    need(source.split(from).length===2,'trace_source');
+    source=source.replace(from,to);
+  }
+  return source+"\nexport function traceUaeAnnual(offer:any,index:CalculationIndex){\n const report:Record<string,unknown>={result:'identity_not_available'};\n uaeTrace=report;\n try{applyEncyclopediaCalculation(offer,index);return report;}finally{uaeTrace=null;}\n}\n";
+}
+
 export function compareRepairPrices({before,after,trace}) {
   const coverage=db=>db.prepare('SELECT count(*) AS rows, coalesce(sum('+total+'>0),0) AS priced FROM offers').get();
   const previous=coverage(before),candidate=coverage(after);
@@ -131,7 +146,12 @@ async function observe() {
         const runtime=path.join(await realpath(process.env.GITHUB_WORKSPACE),'reviewed-uae-runtime');
         const head=execFileSync('git',['rev-parse','HEAD'],{cwd:runtime,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
         need(head===candidateRuntime,'reviewed_runtime');
-        const {applyEncyclopediaCalculation}=await import(pathToFileURL(path.join(runtime,'apps/web/lib/encyclopedia/calculation-index.ts')).href);
+        const source=path.join(runtime,'apps/web/lib/encyclopedia/calculation-index.ts');
+        const traced=path.join(path.dirname(source),'calculation-index.uae-observation.ts');
+        await writeFile(traced,instrumentAnnualSpecification(await readFile(source,'utf8')),{mode:0o600,flag:'wx'});
+        let applyEncyclopediaCalculation,traceUaeAnnual;
+        try { ({applyEncyclopediaCalculation,traceUaeAnnual}=await import(pathToFileURL(traced).href)); }
+        finally { await rm(traced,{force:true}); }
         const traces=[];
         const result=compareRepairPrices({before:a,after:b,trace:({before,after})=>{
           const proof=before.operational?.encyclopediaCalculation;
@@ -141,7 +161,8 @@ async function observe() {
           const originallyMatched=applyEncyclopediaCalculation(structuredClone(after),prepared.index);
           const withoutDuplicates=applyEncyclopediaCalculation(structuredClone(after),dedup.index);
           const recovered=input=>fields.filter(k=>present(before[k])&&input[k]===before[k]);
-          traces.push({matchingFacts:dedup.matching,exactDuplicates:dedup.removed,
+          const decision=traceUaeAnnual(structuredClone(after),prepared.index);
+          traces.push({decision,matchingFacts:dedup.matching,exactDuplicates:dedup.removed,
             originalRecoveredFields:recovered(originallyMatched),deduplicatedRecoveredFields:recovered(withoutDuplicates),
             publishedIndexSame:published.index.digest===prepared.index.digest});
         }});
