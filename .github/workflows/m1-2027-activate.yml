@@ -262,7 +262,7 @@ jobs:
              assert all(row['ok'] is True and row['items']==[] and row['hasMore'] is False for row in (v,prior))
              print('EMPTY_TRADES_VERIFIED',extra,flush=True)
             else:assert v['total']>0 and v['items'] and prior['items']
-            if stock=='trades' and not extra:lots=v['items'][:2]
+            if stock=='trades' and not extra:lots=v['items'][-2:]  # Avoid the two lots closest to auction expiry during verification.
            for item in lots:
             lot=item['id']
             html=get(p,'/cars/offer/'+lot,True)
