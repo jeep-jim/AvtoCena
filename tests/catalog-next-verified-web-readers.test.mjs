@@ -11,7 +11,8 @@ test('verified web release and rollback require the reviewed multi-reader chain'
     '61c95691298392332cf16987bd7a3d09f3595689', 'f9b2af5f42fe98c222592dcd06eec601e203e534', 'eef58928b89550c8a9e935441e91538d3191971f',
     '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
     '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
-    'b074442b85a9a7efcd00d7d21daf8617d810e58d']) {
+    'b074442b85a9a7efcd00d7d21daf8617d810e58d',
+    'be6a45ea5f1af2aab4d153e1312b4c5453daf8a0']) {
     assert.equal(acceptsInvoiceWebReader(choices, reader), true);
     assert.equal(acceptsInvoiceWebReader([CATALOG_SEARCH_RUNTIME], reader), false);
     assert.equal(acceptsInvoiceWebReader([...choices].reverse(), reader), false);
