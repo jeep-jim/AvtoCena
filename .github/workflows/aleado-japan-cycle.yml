@@ -132,6 +132,8 @@ jobs:
             '36a04a9611c4389a112ba30e25991dcf8e37acbf',
             'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
             '61c95691298392332cf16987bd7a3d09f3595689',
+            'f9b2af5f42fe98c222592dcd06eec601e203e534',
+            'eef58928b89550c8a9e935441e91538d3191971f',
            )
           assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
