@@ -1,4 +1,4 @@
-name: Verify UAE modification hints in the original archived offer
+name: Read original UAE specification evidence with a verified archive clock
 on:
   push:
     branches: [main]

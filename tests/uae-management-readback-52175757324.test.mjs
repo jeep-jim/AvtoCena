@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {compareRepairPrices,observeRawSpecificationHints} from '../scripts/operations/uae-management-readback-52175757324.mjs';
+import {collectUaeSource} from '../scripts/catalog-next/uae-intake.mjs';
+import {SYNTHETIC_PAGES,uaeFixture} from './fixtures/catalog-next-uae-source-fixture.mjs';
+import {compareRepairPrices,observeRawSpecificationHints,inspectArchivedSpecification} from '../scripts/operations/uae-management-readback-52175757324.mjs';
 
 test('compares exact published offer ids while exporting only aggregate pricing evidence',()=>{
   const before=new DatabaseSync(':memory:'),after=new DatabaseSync(':memory:');
@@ -51,4 +53,24 @@ test('accepts missing raw hints but rejects missing or multiply matched source r
   await assert.rejects(observeRawSpecificationHints([],'42'),/raw_offer_absent/);
   await assert.rejects(observeRawSpecificationHints([raw,raw],'42'),/raw_offer_match/);
   await assert.rejects(observeRawSpecificationHints([{...raw,data:{inner_id:43}}],'42'),/raw_offer_match/);
+});
+
+test('opens saved pages with a valid clock and verifies the bound source before reading the offer',async()=>{
+  const pages=structuredClone(SYNTHETIC_PAGES);
+  const target=pages[2].result[0];
+  target.data.inner_id=target.inner_id;
+  target.data.engine_capacity='1998 cc';
+  const fixture=uaeFixture({pages});
+  fixture.setTime(new Date(Date.now()-60_000).toISOString());
+  const capture=await collectUaeSource(fixture.options({deadlineAt:new Date(Date.now()+60_000).toISOString()}));
+  const expected={sourceRoot:fixture.root,sourceReceiptSha256:capture.completeSha256,sourceObservedAt:capture.completedAt};
+  const storage={read:fixture.storage.read,list:fixture.storage.list};
+  const writes=fixture.writes().length,requests=fixture.requests.length;
+  const args={identity:fixture.identity,storage,expected,sourceOfferId:target.inner_id};
+  const result=await inspectArchivedSpecification(args);
+  assert.deepEqual(result,{matchedRows:1,fieldCounts:{displacement:1,power:0,technicalIdentity:0},distinctSourceEquipment:false});
+  await assert.rejects(inspectArchivedSpecification({...args,expected:{...expected,sourceReceiptSha256:'0'.repeat(64)}}),/raw_source_binding/);
+  assert.equal(fixture.writes().length,writes);
+  assert.equal(fixture.requests.length,requests);
+  fixture.assertProtected();
 });

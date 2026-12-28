@@ -107,6 +107,13 @@ export async function observeRawSpecificationHints(rows,sourceOfferId) {
   return result;
 }
 
+export async function inspectArchivedSpecification({identity,storage,expected,sourceOfferId}) {
+  const source=await openUaeSavedSource({identity,storage,now:()=>new Date().toISOString()});
+  need(source.sourceRoot===expected.sourceRoot&&source.receiptSha256===expected.sourceReceiptSha256
+    &&source.sourceObservedAt===expected.sourceObservedAt,'raw_source_binding');
+  return observeRawSpecificationHints(source.rows(),sourceOfferId);
+}
+
 async function observe() {
   let storageReads=0;
   const storage=createUaeRegStorage({fetcher:(url,options)=>{
@@ -163,10 +170,8 @@ async function observe() {
           storage:storage.source,outputDirectory:path.join(root,'raw-source'),
           expectedSourceReceiptSha256:current.sourceReceiptSha256,deadlineAt:Date.now()+180_000});
         const unsealed=await openUaeSourceDisk({filename:archived.local.filename,expectedSha256:archived.local.sha256});
-        const source=await openUaeSavedSource({identity:unsealed.identity,storage:unsealed.storage});
-        need(source.sourceRoot===current.sourceRoot&&source.receiptSha256===current.sourceReceiptSha256
-          &&source.sourceObservedAt===current.sourceObservedAt,'raw_source_binding');
-        const rawSpecification=await observeRawSpecificationHints(source.rows(),affected[0]);
+        const rawSpecification=await inspectArchivedSpecification({identity:unsealed.identity,storage:unsealed.storage,
+          expected:current,sourceOfferId:affected[0]});
         const final=await readState();
         need(Object.keys(snapshot).every(k=>snapshot[k].sha256===final[k].sha256&&snapshot[k].etag===final[k].etag),'state_changed');
         return {...result,rawSpecification,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
