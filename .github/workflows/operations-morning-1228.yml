@@ -44,8 +44,15 @@ jobs:
            print('HOST',i['Id'][7:19],i['Created'][:16], [t for t in i['RepoTags'] or [] if t.startswith('avtocena-china-runtime:')])
           print('HOST running',cmd('docker','ps','--format','{{.Names}}').splitlines())
           
-          for host in ['jq.profinance.ru','www.profinance.ru']:
-           for http in ['--http1.1','--http2']:
-            r=sp.run(['curl','-4',http,'-sS','--max-time','9','-A','Mozilla/5.0','-w','%{response_code} %{size_download}','-o','/dev/null','https://'+host+('/html/htmlquotes/site.jsp' if host.startswith('jq.') else '/chart/usdrub/')],capture_output=True,text=True)
-            print('HOST',host,http,r.returncode,r.stdout)
+          from urllib.parse import urlsplit
+          for ua in ['Mozilla/5.0','Mozilla/5.0 (compatible; AvtoCena/1.0; +https://avtocena.com)']:
+           r=sp.run(['curl','-sS','-4','--max-time','10','-A',ua,'-D','-','https://jq.profinance.ru/html/htmlquotes/site.jsp'],capture_output=True)
+           h=r.stdout.decode('latin1')
+           u=urlsplit(next((x.split(':',1)[1].strip() for x in h.splitlines() if x.lower().startswith('location:')),''))
+           print('HOST redirect',r.returncode,h[:16],u.hostname,u.path[:75],len(h),'SID=' in h)
+          name=next(n for n in cmd('docker','ps','--format','{{.Names}}').splitlines() if 'japan' in n)
+          print('HOST node',cmd('docker','exec',name,'node','-e',r"""
+          (async()=>{for(let p of ['https://jq.profinance.ru/html/htmlquotes/site.jsp','https://www.profinance.ru/chart/usdrub/']){
+          try{let s=await fetch(p,{redirect:'manual',signal:AbortSignal.timeout(8000)}),h=await s.text();console.log(s.status,h.length,h.includes('SID='),h.match(/.{0,20}USDRUB.{0,50}/gi)?.slice(0,3))}catch(e){console.log(e.cause?.code)}}})()
+          """))
           PY
