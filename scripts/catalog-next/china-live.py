@@ -10,7 +10,7 @@ app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSett
 import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
 conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 old=conf.read_text()
-from datetime import datetime
+from datetime import datetime,timezone
 assert __debug__
 mode=sys.argv[1]
 root=Path('/var/lib/avtocena-china-verified')
@@ -47,7 +47,7 @@ def get(p,path,page=False):
   print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
   return html
  return json.loads(raw)
-def source_ref(folder,m):
+def source_descriptor(folder,m):
  if m['generationId']=='gen_china_51889640742_1':
   ref=json.loads('{"owner":{"runId":"51889640742","attempt":"1","revision":"123a081c53744a4dcb08894949487ecb333ec77e"},"receiptSha256":"5c4f41935f3005dbf814dee9392bc557b9038a3cb596a447dcfb97e55ad8caf7","sourceDescriptorSha256":"30fc347087915cc15ead1ce157b42a9a01ec89c8552d1f7366e320a63ddebf72","generationManifestSha256":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","sourceCursor":14157102,"sourceObservedAt":"2026-12-26T05:11:21.420Z","generationId":"gen_china_51889640742_1","pricingRuntimeSha":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3","runtimeSha":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3"}')
  else:
@@ -56,6 +56,10 @@ def source_ref(folder,m):
  assert ref['generationManifestSha256']==hashlib.sha256((folder/'GENERATION.json').read_bytes()).hexdigest()
  assert ref['runtimeSha']==ref['pricingRuntimeSha']==m['runtimeSha']
  assert ref['sourceCursor']==m['source']['cursor'] and ref['sourceObservedAt']==m['source']['sourceObservedAt']
+ return ref
+
+def source_ref(folder,m):
+ ref=source_descriptor(folder,m)
  if mode=='due' and sha=='ece80d7832ce36461d229fd60c7016eb18a77031':ref['invoiceWeb']=sha
  return base64.urlsafe_b64encode(json.dumps(ref,separators=(',',':')).encode()).decode()
 if mode=='observe':
@@ -93,7 +97,7 @@ assert not src.is_symlink() and (src/'.verified').is_file()
 manifest=(src/'GENERATION.json').read_bytes()
 assert hashlib.sha256(manifest).hexdigest()==digest
 gen=json.loads(manifest)
-source_ref(src,gen)
+current_ref=source_descriptor(src,gen)
 assert gen['generationId']==name and gen['rows']>0
 # /api/health reports the shared deployment compatibility version.
 # The independent China calculator is identified by its own manifest and source tree.
@@ -188,6 +192,24 @@ except BaseException:
   time.sleep(3)
  docker('rm','-f',cid)
  raise
+# This is an observation of the accepted mount and the retained predecessor.
+# It carries no authority to change native state or retire any generation.
+def receipt_ref(ref, rows):
+ return {**{key:ref[key] for key in (
+     'generationId','generationManifestSha256','receiptSha256','sourceDescriptorSha256',
+     'runtimeSha','sourceObservedAt','sourceCursor')},
+      'owner':{key:ref['owner'][key] for key in ('runId','attempt','revision')},'rows':rows}
+
+try:
+ rollback_ref=source_descriptor(prev,prior)
+ pair={'version':1,'kind':'china-live-publication-pair-v1','market':'china',
+       'webReleaseSha':sha,'webImageId':image,
+       'observedAt':datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z'),
+       'active':receipt_ref(current_ref,gen['rows']),'rollback':receipt_ref(rollback_ref,prior['rows']),
+       'deletionPermitted':False}
+ print('CHINA_PUBLICATION_PAIR '+json.dumps(pair,separators=(',',':')),flush=True)
+except (OSError,ValueError,TypeError,KeyError,AssertionError):
+ print('CHINA_PUBLICATION_PAIR_UNAVAILABLE predecessor_reference',flush=True)
 time.sleep(60)
 if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
  docker('stop','-t','30',app['Id'])
