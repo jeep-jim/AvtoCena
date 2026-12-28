@@ -1,0 +1,16 @@
+name: Catalog lookup
+on:
+  push:
+    branches: [check/catalog-lookup-28]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -lE 'Модель не найдена|Город не найден|yearFrom|searchCities|filterModels' -- 'apps/web/*.ts' 'apps/web/*.tsx' 'apps/web/*.js' 'apps/web/*.jsx' | head -100
+          git ls-files | grep -Ei '(city|cities|model-search|brand-search)' | grep -E '\.(ts|tsx|js|mjs)$' | head -60
