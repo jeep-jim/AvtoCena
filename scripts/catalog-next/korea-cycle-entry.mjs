@@ -11,7 +11,7 @@ import {safeKoreaStorageDiagnostic,safeKoreaImmutableDiagnostic} from './korea-i
 import {createKoreaState,KOREA_LEASE_MS} from './korea-state.mjs';
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {enqueueKoreaRetention} from './korea-retention.mjs';
-import {readKoreaPlans,checkoutKoreaRuntime,prepareKoreaGeneration,sealKoreaFile,
+import {readKoreaPlans,checkoutKoreaRuntime,checkoutKoreaPricingRepair,prepareKoreaGeneration,sealKoreaFile,
   koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from './korea-prepare.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
@@ -293,7 +293,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     need(process.argv.length === 3 && ['--verify','--checkout','--cycle','--finalize'].includes(process.argv[2]),'arguments');
     const mode = process.argv[2];
     if (mode === '--verify') { verifyKoreaInvocation(); log({phase:'korea_invocation_verified',hostContacted:false}); }
-    else if (mode === '--checkout') { const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
+    else if (mode === '--checkout') {
+      const runnerTemp = await fs.realpath(process.env.RUNNER_TEMP);
+      const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp});
+      await checkoutKoreaPricingRepair({...result,runnerTemp});
+      log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false});
+    }
     else if (mode === '--finalize') await runKoreaCycle({finalize:true});
     else await runKoreaCycleWithReadRecovery({runCycle:options => runKoreaCycle(options),onProgress:log});
   } catch (error) {
