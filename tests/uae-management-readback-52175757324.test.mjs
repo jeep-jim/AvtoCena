@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {compareRepairPrices,exactDuplicateFacts,instrumentAnnualSpecification} from '../scripts/operations/uae-management-readback-52175757324.mjs';
+import {compareRepairPrices,observeRawSpecificationHints} from '../scripts/operations/uae-management-readback-52175757324.mjs';
 
 test('compares exact published offer ids while exporting only aggregate pricing evidence',()=>{
   const before=new DatabaseSync(':memory:'),after=new DatabaseSync(':memory:');
@@ -32,17 +32,23 @@ test('compares exact published offer ids while exporting only aggregate pricing 
   }finally{before.close();after.close();}
 });
 
-test('only identical facts for the referenced modification are collapsed',()=>{
-  const a={modelId:'m',variantId:'v',revision:'r',constraints:{fuel:'petrol',year:2022},values:{engineCc:1998},sources:{engineCc:{kind:'manual'}}};
-  const copy={...a,constraints:{year:2022,fuel:'petrol'}};
-  const diffValue={...a,values:{engineCc:2298}};
-  const diffRevision={...a,revision:'later'};
-  const other={...a,variantId:'unreviewed'};
-  const result=exactDuplicateFacts({models:{one:[a,copy,diffValue,diffRevision,other,other]}},[a]);
-  assert.equal(result.matching,4);assert.equal(result.removed,1);
-  assert.deepEqual(result.index.models.one,[a,diffValue,diffRevision,other,other]);
+test('inspects only the exact raw offer and exports counts rather than values or identifiers',async()=>{
+  const raw=[
+    {inner_id:111111,data:{inner_id:111111,horsepower:800}},
+    {inner_id:454545,data:{inner_id:454545,engine_size:1998,configuration:'Sport',complectation:'Sport Plus',
+      technical_specifications:[{label:'VIN',value:'private-vin'},{label:'Power KW',value:125}],
+      unrelated:{horsepower:200},description:'private listing text'}},
+  ];
+  const result=await observeRawSpecificationHints(raw,'454545');
+  assert.deepEqual(result,{matchedRows:1,fieldCounts:{displacement:1,power:1,technicalIdentity:1},distinctSourceEquipment:true});
+  assert.doesNotMatch(JSON.stringify(result),/454545|1998|125|Sport|private/);
 });
 
-test('the scope of the offline trace is pinned to the reviewed decision points',()=>{
-  assert.throws(()=>instrumentAnnualSpecification('different producer'),/trace_source/);
+test('accepts missing raw hints but rejects missing or multiply matched source rows',async()=>{
+  const raw={inner_id:42,data:{inner_id:42,configuration:'Sport',complectation:'Sport',horsepower:'N/A',engine_size:0}};
+  assert.deepEqual(await observeRawSpecificationHints([raw],'42'),{
+    matchedRows:1,fieldCounts:{displacement:0,power:0,technicalIdentity:0},distinctSourceEquipment:false});
+  await assert.rejects(observeRawSpecificationHints([],'42'),/raw_offer_absent/);
+  await assert.rejects(observeRawSpecificationHints([raw,raw],'42'),/raw_offer_match/);
+  await assert.rejects(observeRawSpecificationHints([{...raw,data:{inner_id:43}}],'42'),/raw_offer_match/);
 });
