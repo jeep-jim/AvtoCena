@@ -34,25 +34,9 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 160 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           import subprocess as sp,os,time,shutil,json,re,datetime
-          def cmd(*args):
-           return sp.check_output(args,text=True,timeout=25).strip()
-          def inventory():
-           used={i['Image'] for i in json.loads(cmd('docker','inspect',*cmd('docker','ps','-aq').split()))}
-           return [i for i in json.loads(cmd('docker','image','inspect',*set(cmd('docker','images','-q').split()))) if i['Id'] not in used]
-          print('HOST free',shutil.disk_usage('/').free)
-          for i in inventory():
-           print('HOST',i['Id'][7:19],i['Created'][:16], [t for t in i['RepoTags'] or [] if t.startswith('avtocena-china-runtime:')])
-          print('HOST running',cmd('docker','ps','--format','{{.Names}}').splitlines())
-          
-          from urllib.parse import urlsplit
-          for ua in ['Mozilla/5.0','Mozilla/5.0 (compatible; AvtoCena/1.0; +https://avtocena.com)']:
-           r=sp.run(['curl','-sS','-4','--max-time','10','-A',ua,'-D','-','https://jq.profinance.ru/html/htmlquotes/site.jsp'],capture_output=True)
-           h=r.stdout.decode('latin1')
-           u=urlsplit(next((x.split(':',1)[1].strip() for x in h.splitlines() if x.lower().startswith('location:')),''))
-           print('HOST redirect',r.returncode,h[:16],u.hostname,u.path[:75],len(h),'SID=' in h)
-          name=next(n for n in cmd('docker','ps','--format','{{.Names}}').splitlines() if 'japan' in n)
-          print('HOST node',cmd('docker','exec',name,'node','-e',r"""
-          (async()=>{for(let p of ['https://jq.profinance.ru/html/htmlquotes/site.jsp','https://www.profinance.ru/chart/usdrub/']){
-          try{let s=await fetch(p,{redirect:'manual',signal:AbortSignal.timeout(8000)}),h=await s.text();console.log(s.status,h.length,h.includes('SID='),h.match(/.{0,20}USDRUB.{0,50}/gi)?.slice(0,3))}catch(e){console.log(e.cause?.code)}}})()
-          """))
+          for path in ['www.profinance.ru/markets','www.profinance.ru/chart/usdrub/','jq.profinance.ru/html/htmlquotes/site.jsp']:
+           r=sp.run(['curl','-sS','-4','--max-time','10','-A','Mozilla/5.0','-e','https://www.profinance.ru/chart/usdrub/','https://'+path],capture_output=True)
+           h=r.stdout.decode('cp1251','replace')
+           print('HOST path',path,len(h),'sid',bool(re.search('SID=',h)))
+           for l in [l for l in h.splitlines() if re.search(r'(?i)usdrub|usd/rub|htmlquotes|\.js["?]|jq\.profinance',l)][:23]:print('PF',re.sub(r'SID=[^&"]+','SID=',l.strip())[:145])
           PY
