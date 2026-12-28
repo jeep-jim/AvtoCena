@@ -1,4 +1,5 @@
 import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
+import {koreaPricingRepairSource,selectKoreaPricingRepair} from './korea-pricing-runtime-repair.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -10,7 +11,7 @@ import {safeKoreaStorageDiagnostic,safeKoreaImmutableDiagnostic} from './korea-i
 import {createKoreaState,KOREA_LEASE_MS} from './korea-state.mjs';
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {enqueueKoreaRetention} from './korea-retention.mjs';
-import {readKoreaPlans,checkoutKoreaRuntime,prepareKoreaGeneration,sealKoreaFile,
+import {readKoreaPlans,checkoutKoreaRuntime,checkoutKoreaPricingRepair,prepareKoreaGeneration,sealKoreaFile,
   koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from './korea-prepare.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
@@ -139,9 +140,10 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       servingRuntimeSha = checkedKoreaServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
       pricingPlan = selectManagementPreparationPlan(plan,servingCodePlan,servingRuntimeSha);
-      report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }
+    if (accepted.found) pricingPlan = selectKoreaPricingRepair(pricingPlan);
+    report.pricingRuntimeSha = pricingPlan.runtimeSha;
     let replacement;
     if (isRejectedKoreaBootstrap(intent.value?.candidate)) {
       need(!finalize,'rejected_bootstrap');
@@ -230,9 +232,9 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       await session.close(); session = null;
       const runtimeRoot = path.join(temporary,'korea-runtime-' + pricingPlan.runtimeSha);
       const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
-        // This reviewed archived source is one-time bootstrap input. A normal
-        // 48-hour refresh always collects a new source under its own run.
-        sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
+        // Only the bootstrap or the explicitly pinned pricing repair may reuse
+        // a closed archive. The ordinary 48-hour cycle collects its own source.
+        sourceReference:bootstrap ? plan.bootstrapSourceArchive : koreaPricingRepairSource(pricingPlan,accepted.value.current,Date.now()),
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
@@ -291,7 +293,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     need(process.argv.length === 3 && ['--verify','--checkout','--cycle','--finalize'].includes(process.argv[2]),'arguments');
     const mode = process.argv[2];
     if (mode === '--verify') { verifyKoreaInvocation(); log({phase:'korea_invocation_verified',hostContacted:false}); }
-    else if (mode === '--checkout') { const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
+    else if (mode === '--checkout') {
+      const runnerTemp = await fs.realpath(process.env.RUNNER_TEMP);
+      const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp});
+      await checkoutKoreaPricingRepair({...result,runnerTemp});
+      log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false});
+    }
     else if (mode === '--finalize') await runKoreaCycle({finalize:true});
     else await runKoreaCycleWithReadRecovery({runCycle:options => runKoreaCycle(options),onProgress:log});
   } catch (error) {
