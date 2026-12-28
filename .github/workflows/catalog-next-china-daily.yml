@@ -189,7 +189,9 @@ jobs:
           GEN: ${{ steps.restore.outputs.generation }}
           DIGEST: ${{ steps.restore.outputs.digest }}
         run: |
-          bash scripts/catalog-next/china-live.sh publish "$GEN" "$DIGEST"
+          set -o pipefail
+          bash scripts/catalog-next/china-live.sh publish "$GEN" "$DIGEST" | tee "$RUNNER_TEMP/china-live-publication.log"
+          node scripts/catalog-next/china-live-publication-pair.mjs "$RUNNER_TEMP/china-live-publication.log" "$GEN" "$DIGEST" > catalog-next-china-live-pair.json
           jq '. + {published:true,completed:true,market:"china"}' catalog-next-china-daily-generation-report.json > catalog-next-china-daily-report.json
       - name: Report current window
         if: needs.prepare.outputs.state == 'not_due'
@@ -202,6 +204,7 @@ jobs:
           path: |
             catalog-next-china-daily-report.json
             catalog-next-china-daily-generation-report.json
+            catalog-next-china-live-pair.json
           if-no-files-found: ignore
           retention-days: 14
       - uses: ./scripts/operations/load-action
