@@ -22,10 +22,27 @@ export function parseDealerRate(text:string,now=Date.now()):DealerRate|null {
  }
  return null;
 }
+// Match only the spot row. Futures, FX and the official rate are distinct.
+export function parseDealerMarkets(html:string,now=Date.now()):DealerRate|null {
+ const rows=html.split(/<tr\b/i).slice(1).map(s=>s.split('</tr>',1)[0])
+  .filter(s=>s.includes('data-quote-row')&&s.includes('data-popup-url="/tickerchart/usdrub"')&&s.includes('>USD/RUB</a>'));
+ if(rows.length!==1)return null;
+ const price=rows[0].match(/<td class="markets-number"[^>]*>\s*(\d{1,3}(?:[,.]\d{1,6})?)\s*<\/td>/)?.[1];
+ const time=rows[0].match(/<td class="markets-time"[^>]*>\s*((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)\s*<\/td>/)?.[1];
+ if(!price||!time)return null;
+ const quote=parseDealerRate('TICK=USDRUB;S=USD/RUB;LP='+price.replace(',','.')+';T='+time,now);
+ return quote?{...quote,source:'https://www.profinance.ru/markets'}:null;
+}
 export async function fetchDealerRate():Promise<DealerRate>{
  const signal=AbortSignal.timeout(12000);
- const headers={'User-Agent':'Mozilla/5.0 (compatible; AvtoCena/1.0; +https://avtocena.com)'};
- const session=await fetch('https://jq.profinance.ru/html/htmlquotes/site.jsp',{cache:'no-store',headers,signal});
+ const headers={'User-Agent':'Mozilla/5.0'};
+ const session=await fetch('https://jq.profinance.ru/html/htmlquotes/site.jsp',{redirect:'manual',cache:'no-store',headers,signal});
+ if([301,302,307,308].includes(session.status)&&session.headers.get('location')==='https://www.profinance.ru/markets'){
+  const page=await fetch('https://www.profinance.ru/markets',{cache:'no-store',redirect:'error',headers,signal});
+  const quote=page.ok?parseDealerMarkets(await page.text()):null;
+  if(!quote)throw Error('ProFinance не передал курс USD/RUB');
+  return quote;
+ }
  if(!session.ok)throw Error('Источник курса временно недоступен');
  const html=await session.text();const sid=html.match(/qtable\.htm\?SID=([a-zA-Z0-9]{1,64})&/)?.[1];
  if(!sid)throw Error('Не удалось открыть котировки ProFinance');
