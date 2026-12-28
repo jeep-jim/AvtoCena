@@ -8,7 +8,7 @@ import {normalizeDealerServicePricing,type DealerServicePricing} from "./service
 import {DEALER_MARKETS,dealerMarkets,type DealerMarket} from './catalog-markets';
 import {validProfilePart} from './profile-url';
 import {
-  utilizationCoefficient2026,
+  utilizationCoefficient2027,
   utilizationPowerKwForInput,
 } from "../../../../packages/engine/src/calculation/russiaCustoms";
 export const PILOT_DEALER_ID = "dealer_topavto";
@@ -262,7 +262,7 @@ export function calculateSpecial(
     errors.push("Проверьте год и месяц производства");
   if (!power) errors.push("Укажите мощность для расчёта утильсбора");
   const coefficient = power
-    ? utilizationCoefficient2026({
+    ? utilizationCoefficient2027({
         powertrainKind,
         utilizationPowerKw: power,
         engineCc: o.engineCc,
