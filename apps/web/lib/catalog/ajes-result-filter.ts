@@ -1,3 +1,4 @@
+import {cityName} from '../location/city-url';
 import {isOwnerStepwgnNonHybrid} from './japan-owner-specifications';
 import {japanSupplierPower,japanUnknownPower} from './japan-source-power';
 import {matchesCatalogColor} from './catalog-color-index';
@@ -33,7 +34,7 @@ export function ajesResultFilter(params:Record<string,unknown>){
  const chassis=scalar(params.chassis),japanChassis=(params.market===undefined||params.market===null||params.market===''||params.market==='japan')&&params.stock!=='green'&&Boolean(chassis);
  const selectedChassis=japanChassis?catalogChassisSelections(chassis):[];
  if(!selectedChassis)throw new AjesInputError();
- const body=scalar(params.bodyType||params.body),hasPrice=scalar(params.hasPrice),city=scalar(params.city);
+ const body=scalar(params.bodyType||params.body),hasPrice=scalar(params.hasPrice),city=cityName(scalar(params.city)||'');
  if(filterSelections(body).some(value=>!['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'].includes(value)))throw new AjesInputError();
  if(hasPrice&&!['yes','no'].includes(hasPrice))throw new AjesInputError();
  const priceFilter=from!==undefined||to!==undefined||Boolean(hasPrice);
