@@ -69,7 +69,12 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       base.sourceCoverage={...coverage,providers:coverage.providers.map(provider=>{
         const enabled=controls.sources?.[provider.sourceId]?.enabled,observed=provider.sourceObservedAt;
         const ageMs=observed===null?null:now-time(observed);need(ageMs===null||ageMs>=0,'future_provider');
-        const freshness=enabled===false?'paused':enabled!==true||ageMs===null?'unknown'
+        // No age exists for a verified empty carry-over. Never exempt a
+        // retained listing or a provider expected to refresh on this cycle.
+        const emptyCarry=georgiaMode==='provider-preserving'&&coverage.mode==='provider_preserving'
+          &&provider.sourceId==='myauto_georgia_list'&&provider.status==='retained_previous'
+          &&provider.sourceCount===0&&observed===null;
+        const freshness=enabled===false?'paused':enabled===true&&emptyCarry?'empty_retained':enabled!==true||ageMs===null?'unknown'
           :ageMs>=PARSER_REFRESH_HOURS.georgia*hour+profile.slotMs?'overdue':'within_interval';
         return {...provider,ageMs,freshness};
       })};
