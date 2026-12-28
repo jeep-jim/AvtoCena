@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {bindChinaCutoverEvidence, CHINA_CUTOVER_52121925920} from '../scripts/catalog-next/china-cutover-evidence.mjs';
+import {bindChinaCutoverEvidence, CHINA_CUTOVER_52121925920, CHINA_CUTOVER_52333824895} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 
 function fixture() {
   const current = 'gen_china_51359439114_1';
@@ -116,4 +116,45 @@ test('the follow-up uses the immutable accepted report and only observes after r
   const host = workflow.indexOf('< scripts/operations/china-cutover-host.py');
   const bind = workflow.indexOf('china-cutover-evidence.mjs bind-52121925920');
   assert.ok(restore >= 0 && restore < host && host < bind);
+});
+
+test('the 52333824895 witness requires both exact mounts, the web image and an independent rollback restore', () => {
+  const value = fixture();
+  const p = CHINA_CUTOVER_52333824895;
+  Object.assign(value.host.references[0], {
+    generationId: p.activeId, manifestSha256: p.activeManifest, webReleaseSha: p.activeRelease, imageId: p.activeImage,
+  });
+  Object.assign(value.host.references[1], {
+    generationId: p.previousId, manifestSha256: p.previousManifest, webReleaseSha: p.activeRelease,
+    imageId: p.activeImage, storageLayout: 'verified',
+  });
+  Object.assign(value.archive, {
+    generationId: p.previousId, manifestSha256: p.previousManifest, receiptSha256: p.previousReceipt,
+    sourceObservedAt: p.previousObservedAt, rows: p.previousRows,
+  });
+  const result = bindChinaCutoverEvidence(value, '52333824895');
+  assert.deepEqual(result.protectedGenerationIds, [...new Set([...value.before.protected, p.activeId, p.previousId, 'gen_china_51889640742_1'])].sort());
+  assert.equal(result.cutoverAuthorized, false);
+  assert.equal(result.deletionPermitted, false);
+  for (const ref of value.host.references.slice(0, 2)) {
+    const original = ref.imageId;
+    ref.imageId = 'sha256:' + '9'.repeat(64);
+    assert.throws(() => bindChinaCutoverEvidence(value, '52333824895'), /active China mount changed|retained, verified image/);
+    ref.imageId = original;
+  }
+});
+
+test('the 52333824895 workflow authenticates both publication receipts before read-only checks', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/china-cutover-evidence-52333824895.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /runs\/52333824895/);
+  assert.match(workflow, /artifacts\/18077385075/);
+  assert.match(workflow, /catalog-next-china-live-pair\.json/);
+  assert.match(workflow, /\.deletionPermitted == false/);
+  assert.match(workflow, /github\.run_attempt == '1'/);
+  assert.doesNotMatch(workflow, /actions: write|contents: write|workflow_dispatch|lease.*acquire/);
+  const receipt = workflow.indexOf('catalog-next-china-live-pair.json');
+  const restore = workflow.indexOf('node --import tsx scripts/catalog-next/china-rollback-storage-52121925920.mjs 52333824895');
+  const host = workflow.indexOf('< scripts/operations/china-cutover-host.py');
+  const bind = workflow.indexOf('china-cutover-evidence.mjs bind-52333824895');
+  assert.ok(receipt > 0 && receipt < restore && restore < host && host < bind);
 });
