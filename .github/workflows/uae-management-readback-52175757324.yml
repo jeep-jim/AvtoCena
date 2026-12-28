@@ -1,4 +1,4 @@
-name: Reproduce the remaining UAE specification decision
+name: Trace the exact UAE specification decision without changing the catalog
 on:
   push:
     branches: [main]
