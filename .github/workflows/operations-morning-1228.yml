@@ -1,4 +1,4 @@
-name: Morning capacity report (read only)
+name: Morning capacity report
 on:
   push:
     branches: [main]
@@ -34,44 +34,21 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 160 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           import subprocess as sp,os,time,shutil,json,re,datetime
-          from pathlib import Path
-          def run(*a):
-           return sp.run(a,stdout=sp.PIPE,stderr=sp.DEVNULL,text=True,timeout=20).stdout.strip()
-          def cpu():
-           t=list(map(int,open('/proc/stat').readline().split()[1:9]))
-           return sum(t),t[3]+t[4]
-          a,b=cpu()
-          ids=run('docker','images','--no-trunc','--quiet').splitlines()
-          containers=json.loads(run('docker','inspect',*run('docker','ps','-aq').split()))
-          used=set(x['Image'] for x in containers)
-          print('HOST images',[(i['Id'][7:19],i['Created'][:16],int(i['Size']/2**20),bool(i['RepoTags'])) for i in json.loads(run('docker','image','inspect',*set(ids))) if i['Id'] not in used])
-          print('HOST mounted',sorted({str(m['Source']).split('/')[4][:12] for c in containers for m in c['Mounts'] if m['Source'].startswith('/opt/avtocena/releases/')}))
-          print('HOST disk',shutil.disk_usage('/'),run('df','-B1','/').splitlines()[-1])
-          print('HOST now',time.strftime('%F %T'),open('/proc/meminfo').read().splitlines()[2])
-          time.sleep(4)
-          c,d=cpu()
-          print('HOST cpu',round(100*(1-(d-b)/(c-a)),1))
-          print('HOST health',run('curl','-fsS','--resolve','avtocena.com:443:127.0.0.1','--max-time','8','https://avtocena.com/api/health')[:135])
-          PY
-      - name: Aggregate load records
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import os,subprocess as sp,json,collections,zipfile,io,datetime
-          def api(path):
-           return sp.check_output(['gh','api','repos/jeep-jim/AvtoCena/actions/'+path],timeout=25)
-          runs=[]
-          for page in range(1,3):
-           a=json.loads(api('runs?per_page=100&page='+str(page)))['workflow_runs']
-           runs+=a
-           if len(a)<100 or a[-1]['created_at']<'2026-12-26T18':break
-          print('RUN',len(runs),runs[-1]['created_at'])
-          by=collections.defaultdict(list)
-          for r in runs:
-           if r['created_at']>='2026-12-28T00' or r['status']!='completed':
-            by[r['path'].split('/')[-1]].append([r['id'],r['created_at'][5:16],r['conclusion'] or r['status']])
-          for k,v in by.items():
-           if 'aleado' in k or 'japan' in k or any(x[2]!='success' and x[2]!='skipped' for x in v) or any(w in k for w in ['cycle','history','daily','schedule','clean','controller','aleado','retention','refresh']):print('RUN',k,len(v),v[:2],collections.Counter(x[2] for x in v))
+          def cmd(*args):
+           return sp.check_output(args,text=True,timeout=25).strip()
+          def inventory():
+           used={i['Image'] for i in json.loads(cmd('docker','inspect',*cmd('docker','ps','-aq').split()))}
+           return [i for i in json.loads(cmd('docker','image','inspect',*set(cmd('docker','images','-q').split()))) if i['Id'] not in used]
+          print('HOST free',shutil.disk_usage('/').free)
+          for i in inventory():
+           print('HOST',i['Id'][7:19],i['Created'][:16], [t for t in i['RepoTags'] or [] if t.startswith('avtocena-china-runtime:')])
+          print('HOST running',cmd('docker','ps','--format','{{.Names}}').splitlines())
+          
+          for name in cmd('docker','ps','--format','{{.Names}}').splitlines():
+           if 'china' in name:
+            print('HOST quote',cmd('docker','exec',name,'node','-e',r"""
+          (async()=>{const get=(p,o)=>fetch('https://jq.profinance.ru/html/htmlquotes/'+p,{...o,headers:{'User-Agent':'Mozilla/5.0 (compatible; AvtoCena/1.0; +https://avtocena.com)'},signal:AbortSignal.timeout(9000)});
+          let s=await get('site.jsp'),h=await s.text(),sid=h.match(/qtable\.htm\?SID=([a-zA-Z0-9]{1,64})&/)?.[1];console.log(s.status,h.length,!!sid);
+          if(sid){let q=await get('q',{method:'POST',body:'1;SID='+sid+';LP=;NCHL=;NCHPL=;SP=;S=USDRUB;\n'}),t=await q.text();console.log(q.status,t.length,t.match(/(?:TICK|S|LP|T)=[\w.:+\/-]+;/g)?.slice(0,12))}})().catch(e=>console.log(e.name,e.cause?.code))
+          """))
           PY
