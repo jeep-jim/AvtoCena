@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
 import {createUaeRegStorage} from '../catalog-next/uae-reg-storage.mjs';
 import {createUaeState} from '../catalog-next/uae-state.mjs';
 import {createPrivateUaeGenerationStorage} from '../catalog-next/uae-private-storage.mjs';
@@ -24,7 +25,30 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const add=(o,k)=>{o[k]=(o[k]??0)+1;};
 const present=v=>v!==undefined&&v!==null&&v!==''&&v!==0;
 
-export function compareRepairPrices({before,after}) {
+function canonical(value) {
+  if(Array.isArray(value))return value.map(canonical);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+  return value;
+}
+
+export function exactDuplicateFacts(index,matched) {
+  const ids=new Set(matched.map(fact=>JSON.stringify([fact.modelId,fact.variantId])));
+  let matching=0,removed=0;
+  const models=Object.fromEntries(Object.entries(index.models).map(([key,rows])=>{
+    const seen=new Set();
+    return [key,rows.filter(row=>{
+      if(!ids.has(JSON.stringify([row.modelId,row.variantId])))return true;
+      matching++;
+      const identity=JSON.stringify(canonical(row));
+      if(seen.has(identity)){removed++;return false;}
+      seen.add(identity);
+      return true;
+    })];
+  }));
+  return {index:{...index,models},matching,removed};
+}
+
+export function compareRepairPrices({before,after,trace}) {
   const coverage=db=>db.prepare('SELECT count(*) AS rows, coalesce(sum('+total+'>0),0) AS priced FROM offers').get();
   const previous=coverage(before),candidate=coverage(after);
   const transitions={priced:0,sellerOnly:0,unpriced:0,absent:0},lostFields={},changedFields={},missing={};
@@ -36,6 +60,7 @@ export function compareRepairPrices({before,after}) {
     if(row.total>0){transitions.priced++;continue;}
     transitions[row.seller>0?'sellerOnly':'unpriced']++;
     const beforeRow=JSON.parse(old.full_json),afterRow=JSON.parse(row.full_json);
+    trace?.({before:beforeRow,after:afterRow});
     for(const key of fields){
       if(beforeRow[key]!==afterRow[key])add(changedFields,key);
       if(present(beforeRow[key])&&!present(afterRow[key]))add(lostFields,key);
@@ -85,13 +110,15 @@ async function observe() {
       // current immutable receipt are checked independently before any SQLite read.
       const complete=expectedReceiptSha256??digest((await scoped.getBinary(scoped.root+'/complete.json')).data);
       const restored=await restorePrivateUaeGeneration({storage:scoped,owner,expectedReceiptSha256:complete,
-        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite']});
+        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite','encyclopedia.json']});
       const binding=restored.receipt.binding;
       const manifest=JSON.parse(await readFile(restored.paths['GENERATION.json'],'utf8'));
       need(binding.generationId===generationId&&binding.generationManifestSha256===manifestSha256&&binding.runtimeSha===runtimeSha
         &&manifest.generationId===generationId&&manifest.prepared===true&&manifest.sourceObservedAt===current.sourceObservedAt
         &&manifest.source?.receiptSha256===current.sourceReceiptSha256&&manifest.source?.sourceRoot===current.sourceRoot,'manifest');
-      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete};
+      const index=JSON.parse(await readFile(restored.paths['encyclopedia.json'],'utf8'));
+      need(index.version===1&&index.models&&digest(JSON.stringify(index.models))===index.digest,'encyclopedia');
+      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete,index};
     };
     const [published,prepared]=await Promise.all([
       load({name:'published',...current,expectedReceiptSha256:current.receiptSha256}),
@@ -101,14 +128,31 @@ async function observe() {
     try{
       const b=new DatabaseSync(prepared.path,{readOnly:true});
       try{
-        const result=compareRepairPrices({before:a,after:b});
+        const runtime=path.join(await realpath(process.env.GITHUB_WORKSPACE),'reviewed-uae-runtime');
+        const head=execFileSync('git',['rev-parse','HEAD'],{cwd:runtime,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+        need(head===candidateRuntime,'reviewed_runtime');
+        const {applyEncyclopediaCalculation}=await import(pathToFileURL(path.join(runtime,'apps/web/lib/encyclopedia/calculation-index.ts')).href);
+        const traces=[];
+        const result=compareRepairPrices({before:a,after:b,trace:({before,after})=>{
+          const proof=before.operational?.encyclopediaCalculation;
+          const fields=['engineCc','powerHp','powerKw','icePowerKw'];
+          const matched=fields.flatMap(k=>proof?.provenance?.[k]??[]);
+          const dedup=exactDuplicateFacts(prepared.index,matched);
+          const originallyMatched=applyEncyclopediaCalculation(structuredClone(after),prepared.index);
+          const withoutDuplicates=applyEncyclopediaCalculation(structuredClone(after),dedup.index);
+          const recovered=input=>fields.filter(k=>present(before[k])&&input[k]===before[k]);
+          traces.push({matchingFacts:dedup.matching,exactDuplicates:dedup.removed,
+            originalRecoveredFields:recovered(originallyMatched),deduplicatedRecoveredFields:recovered(withoutDuplicates),
+            publishedIndexSame:published.index.digest===prepared.index.digest});
+        }});
+        need(traces.length===1,'trace_count');
         const manifestCoverage={published:published.manifest.reconciliation?.pricedRows,
           candidate:prepared.manifest.reconciliation?.pricedRows};
         need(result.previous.rows===28169&&result.candidate.rows===28169
           &&manifestCoverage.published===6&&manifestCoverage.candidate===277,'coverage_binding');
         const final=await readState();
         need(Object.keys(snapshot).every(k=>snapshot[k].sha256===final[k].sha256&&snapshot[k].etag===final[k].etag),'state_changed');
-        return {...result,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
+        return {...result,traces,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
           candidateReceiptSha256:prepared.receiptSha256,storageReads};
       }finally{b.close();}
     }finally{a.close();}
