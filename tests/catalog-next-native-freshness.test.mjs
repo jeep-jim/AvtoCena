@@ -565,3 +565,14 @@ test('Aleado observation projects only the installed source switch and never fal
   delete saved.sources.aleado_japan_feed;
   assert.throws(()=>aleadoObservationSwitches(saved),/controls_unknown/);
 });
+
+test('hourly schedule gaps stay visible and escalate at the deadline or full run window',()=>{
+  const check=(gap,age)=>assess('korea',{snapshot:snapshot('korea',NOW-age*HOUR),
+    workflow:workflow('korea',{lastScheduledAt:iso(NOW-gap*HOUR)})});
+  const early=check(3,12);
+  assert.equal(early.scheduleMissing,true);
+  assert.equal(early.failure,false);
+  assert.equal(check(6,12).failure,true);
+  assert.equal(check(3,47).failure,true);
+  assert.equal(check(3,49).status,'overdue');
+});
