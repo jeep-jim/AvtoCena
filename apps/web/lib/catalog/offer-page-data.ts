@@ -1,3 +1,5 @@
+import {learnedFuel,resolvedLot} from './aleado-fuel';
+import {readManagementKnowledge} from './management-knowledge';
 import {aleadoId} from './aleado-identity';
 import {aleadoDetail} from './aleado-local';
 import {europeLocalRuntimeConfigured,readLocalEuropeOffer,europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
@@ -49,7 +51,8 @@ async function resilientOfferLookup(id: string) {
 // Metadata and the page render also share the lookup inside one request.
 export const getOfferForPage = cache(async (id: string) => {
  if(aleadoId(id)){
-  const lot=aleadoDetail(id);
+  const rawLot=aleadoDetail(id);
+  const lot=rawLot?resolvedLot(rawLot,learnedFuel(await readManagementKnowledge())):null;
   if(!lot||!id.startsWith('aleado-sold-'))return lot;
   const editorial=await readCatalogEditorial();
   if(editorialHidden(lot,editorial))return null;
@@ -89,7 +92,8 @@ export const getOfferForPage = cache(async (id: string) => {
 // The same authoritative record feeds the page and its share preview.
 export const getOfferDetailRecord = cache(async (id:string)=>{
  if(aleadoId(id)){
-  const lot=aleadoDetail(id);
+  const rawLot=aleadoDetail(id);
+  const lot=rawLot?resolvedLot(rawLot,learnedFuel(await readManagementKnowledge())):null;
   if(!lot||!id.startsWith('aleado-sold-'))return lot;
   const editorial=await readCatalogEditorial();
   if(editorialHidden(lot,editorial))return null;

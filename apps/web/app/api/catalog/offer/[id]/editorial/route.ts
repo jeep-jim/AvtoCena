@@ -1,3 +1,5 @@
+import {aleadoId} from '@/lib/catalog/aleado-identity';
+import {aleadoDetail} from '@/lib/catalog/aleado-local';
 import {rememberManagementEditorial} from '@/lib/catalog/management-knowledge';
 import {revalidatePath} from 'next/cache';
 import {getCurrentUser} from '@/lib/auth';
@@ -19,7 +21,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  try{
   const {id}=await params;
   if(!id||id.length>200)return Response.json({error:'Объявление недоступно.'},{status:404,headers});
-  const [current,index]=await Promise.all([getOfferFromCurrentShard(id),readCatalogEditorial()]);
+  const [current,index]=await Promise.all([aleadoId(id)?aleadoDetail(id):getOfferFromCurrentShard(id),readCatalogEditorial()]);
   const previous=Object.hasOwn(index.entries,id)?index.entries[id]:undefined;
   const trustedPrevious=current?matchingEditorial(current,index):previous;
   const allowedPhotos=new Set<string>([...(current?rankedCatalogImageUrls(current):[]),...(trustedPrevious?.photos||[])]);

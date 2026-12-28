@@ -5,7 +5,7 @@ import {withCatalogEditorialSnapshot} from '@/lib/catalog/editorial';
 import {editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import {revalidatePath} from 'next/cache';
 import {isPlatformTeam} from '@/lib/platform-access';
-import {rememberManagementCalculation} from '@/lib/catalog/management-knowledge';
+import {rememberManagementCalculation,rememberManagementEditorial} from '@/lib/catalog/management-knowledge';
 import {hasCrmPermission} from "@/lib/crm-permissions";
 import {recordCrmActivity,activityChanges,activityPerson} from "@/lib/crm-activity";
 import { NextResponse } from "next/server";
@@ -44,13 +44,26 @@ export async function POST(request:Request,{params}:{params: Promise<{id:string}
     const previous=await getSavedOfferEdit(offer);
     const saved=result?.ok?await saveOfferCalculation(offer,draft,result.calculation,user.id,expectedVersion,user.displayName):await saveOfferDraft(offer,draft,user.id,expectedVersion,user.displayName);
     let knowledgeSaved=false;
+    const changedFuel=saved.draft.fuel;
+    const fuelEdit=Boolean(!saved.calculation&&changedFuel&&changedFuel!==(previous?.draft.fuel||offer.fuel)
+      &&(!saved.draft.year||Number(saved.draft.year)===offer.year)
+      &&offer.operational?.chassisCode);
+    if(isPlatformTeam(user)&&fuelEdit){
+      try{
+        const specifications:Record<string,string>={fuel:changedFuel};
+        if(changedFuel==='hybrid'&&['other_hybrid','series_hybrid'].includes(saved.draft.hybridKind))
+          specifications.powertrainKind=saved.draft.hybridKind;
+        await rememberManagementEditorial(offer,{version:saved.version,updatedAt:saved.savedAt,updatedBy:user.id,specifications});
+        knowledgeSaved=true;
+      }catch(error){console.error('management_fuel_save_failed',error)}
+    }
     if(isPlatformTeam(user)&&saved.calculation){
       try{await rememberManagementCalculation(offer,saved as import("@/lib/catalog/saved-offer-calculation").SavedOfferCalculation,previous?.draft);knowledgeSaved=true;}
       catch(error){console.error("management_knowledge_save_failed",error);}
     }
     await recordCrmActivity(user,{id:`calculation_${saved.version}`,type:"calculation_saved",title:saved.calculation?"Изменены параметры и стоимость автомобиля":"Сохранены характеристики автомобиля",entityType:"offer",entityId:offer.id,entityLabel:[offer.make,offer.model,offer.year].filter(Boolean).join(" "),href:`/cars/offer/${encodeURIComponent(offer.id)}${saved.calculation?`?calculation=${encodeURIComponent(saved.version)}`:''}`,changes:[...activityChanges(previous?.draft||{},saved.draft,{year:"Год",engineCc:"Объём, см³",powerHp:"Мощность, л.с.",powerKw:"Мощность, кВт",fuel:"Топливо",hybridKind:"Тип гибрида",power30MinKw:"30-минутная мощность",deliveryCity:"Город доставки"}),{label:"Стоимость, ₽",before:String(previous?.calculation?.totalRub||offer.totalRub||""),after:String(saved.calculation?.totalRub||"")}]});
     revalidatePath('/cars','layout');
-    return NextResponse.json({knowledgeSaved,calculationWarning:saved.calculation?undefined:calculationWarning,knowledgeWarning:saved.calculation&&isPlatformTeam(user)&&!knowledgeSaved?"Расчёт сохранён. Общую память обновить не удалось; повторите сохранение.":undefined,version:saved.version,editRevision:saved.editRevision,savedAt:saved.savedAt,savedByName:user.displayName,draft:saved.draft,calculation:saved.calculation},{headers});
+    return NextResponse.json({knowledgeSaved,calculationWarning:saved.calculation?undefined:calculationWarning,knowledgeWarning:(saved.calculation||fuelEdit)&&isPlatformTeam(user)&&!knowledgeSaved?"Изменения сохранены. Общую память обновить не удалось; повторите сохранение.":undefined,version:saved.version,editRevision:saved.editRevision,savedAt:saved.savedAt,savedByName:user.displayName,draft:saved.draft,calculation:saved.calculation},{headers});
   } catch(error) {
     if(error instanceof SavedCalculationConflict)return NextResponse.json({error:error.message},{status:409,headers});
     console.error("offer_calculation_save_failed",error);

@@ -1,3 +1,4 @@
+import {fuelKey} from './aleado-fuel';
 import {partitionGeorgiaPreparedRows} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import {applyUaeManualSpecifications} from './uae-manual-specifications';
@@ -15,7 +16,7 @@ import {validateCustomerParameters} from './customer-parameters';
 import type {VehicleOffer} from './types';
 
 export const MANAGEMENT_KNOWLEDGE_PATH='knowledge/management-vehicle-parameters/v1/current.json';
-export type ManagementFact={offerId:string;version:string;savedAt:string;savedBy:string;key:string;year:number;calculationFieldsVersion?:2;values:Record<string,any>;previousValues?:Record<string,any>[];targetOfferId?:string;supersedes?:Record<string,string>};
+export type ManagementFact={confirmedFuelKey?:string;offerId:string;version:string;savedAt:string;savedBy:string;key:string;year:number;calculationFieldsVersion?:2;values:Record<string,any>;previousValues?:Record<string,any>[];targetOfferId?:string;supersedes?:Record<string,string>};
 export type ManagementKnowledge={encyclopediaRevisions?:Record<string,string>;version:1;revision:string;models:Record<string,Record<string,ManagementFact>>};
 const empty=():ManagementKnowledge=>({version:1,revision:'empty',models:{}});
 const cache=new DetailReadCache<ManagementKnowledge>({maxEntries:1,maxBytes:16*1024*1024,ttlMs:5000,concurrency:1});
@@ -184,12 +185,20 @@ export function managementParameters(input:any,index:ManagementKnowledge):Record
  if(parameters.powerHp&&(!known(offer.powerKw)||Object.hasOwn(corrections,'powerHp'))&&!Object.hasOwn(parameters,'powerKw'))parameters.powerKw=parameters.powerHp*0.73549875;
  return parameters;
 }
+function confirmedFuelKey(offer:VehicleOffer,fuel:unknown){
+ if(offer.sourceId!=='aleado_japan'||!offer.operational?.chassisCode||!offer.year||!offer.engineCc||!fuel)return undefined;
+ return fuelKey(offer.make,offer.model,offer.year,offer.operational.chassisCode,offer.engineCc);
+}
 /** Explicitly confirmed staff inputs, separate from source/certification evidence. */
 export async function rememberManagementCalculation(offer:VehicleOffer,record:{version:string;savedAt:string;savedBy:string;draft:Record<string,string>},previousDraft?:Record<string,string>){
  const p=validateCustomerParameters(record.draft);
  const source=savedOfferFacts(offer);
  const values=Object.fromEntries(fields.filter(f=>known((p as any)[f])||known(source[f])).map(f=>[f,known((p as any)[f])?(p as any)[f]:source[f]]));
- const fact:ManagementFact={calculationFieldsVersion:2,offerId:offer.id,version:record.version,savedAt:record.savedAt,savedBy:record.savedBy,key:modelKey(offer.make,offer.model),year:Number(p.year),values,previousValues:priorValues(Number(p.year)===offer.year?[source]:[],previousDraft&&Number(previousDraft.year)===Number(p.year)?[{...source,...factsOf(validateCustomerParameters(previousDraft))}]:[])};
+ let previousFacts:Record<string,any>[]=[];
+ if(previousDraft&&Number(previousDraft.year)===Number(p.year)){
+  try{previousFacts=[{...source,...factsOf(validateCustomerParameters(previousDraft))}]}catch{/* Incomplete edits contain no validated calculation. */}
+ }
+ const fact:ManagementFact={confirmedFuelKey:Number(p.year)===offer.year&&p.fuel!==offer.fuel?confirmedFuelKey(offer,p.fuel):undefined,calculationFieldsVersion:2,offerId:offer.id,version:record.version,savedAt:record.savedAt,savedBy:record.savedBy,key:modelKey(offer.make,offer.model),year:Number(p.year),values,previousValues:priorValues(Number(p.year)===offer.year?[source]:[],previousFacts)};
  return persistManagementFact(fact);
 }
 export async function rememberManagementEditorial(offer:VehicleOffer,entry:{version:string;updatedAt:string;updatedBy:string;specifications?:Record<string,string>}){
@@ -197,8 +206,11 @@ export async function rememberManagementEditorial(offer:VehicleOffer,entry:{vers
  const current=await readManagementKnowledge();
  const previous=current.models[modelKey(offer.make,offer.model)]?.[offer.id];
  offer=applyUaeManualSpecifications(offer);
- const values={...savedOfferFacts(offer),...previous?.values,...entry.specifications};
- await persistManagementFact({offerId:offer.id,key:modelKey(offer.make,offer.model),year:offer.year,version:entry.version,savedAt:entry.updatedAt,savedBy:entry.updatedBy,values});
+ const source=savedOfferFacts(offer);
+ const values:Record<string,any>={...source,...previous?.values,...entry.specifications};
+ if(entry.specifications.fuel && !entry.specifications.powertrainKind && entry.specifications.fuel!==source.fuel)
+   delete values.powertrainKind;
+ await persistManagementFact({confirmedFuelKey:confirmedFuelKey(offer,entry.specifications.fuel),offerId:offer.id,key:modelKey(offer.make,offer.model),year:offer.year,version:entry.version,savedAt:entry.updatedAt,savedBy:entry.updatedBy,values,previousValues:priorValues([source])});
 }
 async function persistManagementFact(fact:ManagementFact){
  const archive='knowledge/management-vehicle-parameters/v1/history/'+createHash('sha256').update(fact.version).digest('hex')+'.json';
@@ -217,7 +229,8 @@ async function persistManagementFact(fact:ManagementFact){
    if(row.offerId.startsWith('encyclopedia:')&&row.year===fact.year&&row.savedAt<fact.savedAt&&(!row.targetOfferId||row.targetOfferId===fact.offerId)
     &&(fact.previousValues||[]).some(before=>compatibleManagementValues(before,row.values)))supersedes[row.offerId]=row.version;
   }
-  models[fact.key]={...models[fact.key],[fact.offerId]:{...fact,previousValues,supersedes}};
+  const confirmedFuelKey=fact.confirmedFuelKey??(previous?.key===fact.key&&previous.year===fact.year&&previous.values.fuel===fact.values.fuel?previous.confirmedFuelKey:undefined);
+  models[fact.key]={...models[fact.key],[fact.offerId]:{...fact,...(confirmedFuelKey?{confirmedFuelKey}:{}),previousValues,supersedes}};
   return {...current,version:1,revision:fact.version,models};
  });
  cache.clear();

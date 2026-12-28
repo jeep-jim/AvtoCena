@@ -1,3 +1,4 @@
+import {withFactoryFuel} from './aleado-fuel';
 import {aleadoOffer,type AleadoLot} from './aleado-lot';
 import {applyJapanFactoryFuel} from '../encyclopedia/japan-fuel-reference';
 import {applyEncyclopediaCalculation} from '../encyclopedia/calculation-index';
@@ -16,7 +17,7 @@ export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmis
  const vehicle=[row.make,row.model,row.trim].join(' ').normalize('NFKC').replaceAll('_',' ');
  if(/\b(?:TRUCKS?|BOTTLE|CANTER|ELF|DUTRO|TITAN|DYNA|TOYO ?ACE|CONDOR|FORWARD|RANGER|GIGA|PROFIA|FIGHTER|SUPER GREAT|QUON|ATLAS|DUMP|CRANE|TANKER|FLAT ?BED|MIXER|REFRIGERATOR|CAR CARRIER|TRAILER|FORKLIFT)\b|トラック|ダンプ|クレーン/i.test(vehicle))return null;
  if(!row.photoNumbers.length && !(row.section==='sold' && row.confirmedSold && row.endJpy>0 && /^USS /i.test(row.auction)))return null;
- let offer=aleadoOffer(row,observedAt,context.calculationIndex);
+ let offer=withFactoryFuel(aleadoOffer(row,observedAt,context.calculationIndex));
  if(rate.currency!=='JPY'||!['cbr','cbr_live'].includes(rate.rateSource)||
     !Number.isFinite(rate.effectiveRate)||rate.effectiveRate<=0)throw Error('aleado_invalid_rate');
  if(offer.sourcePrice!==null&&offer.sourcePrice>0){
