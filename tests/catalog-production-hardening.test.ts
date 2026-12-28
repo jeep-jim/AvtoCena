@@ -438,13 +438,16 @@ test("Dubizzle refuses semantic inference when Car Overview labels are absent", 
   assert.deepEqual(fields, {});
 });
 
-test("customs engine uses the calendar-2026 coefficient columns rather than the next-year columns", () => {
+test("customs engine keeps separate archived 2026 and default 2027 coefficient columns", () => {
+  const nextYear = customs.slice(customs.indexOf("const EV_2027"));
+  assert.match(nextYear, /\[58\.84, 44\.05, 77\.48\]/);
+  assert.match(nextYear, /\[228, 144\.14, 207\.37\]/);
   assert.match(customs, /\[58\.84, 40\.04, 70\.44\]/);
   assert.match(customs, /\[139\.75, 45, 74\.64\]/);
   assert.match(customs, /\[117\.68, 112\.52, 170\.36\]/);
   assert.match(customs, /\[228, 131\.04, 188\.52\]/);
-  assert.doesNotMatch(customs, /\[58\.84, 44\.05, 77\.48\]/);
-  assert.doesNotMatch(customs, /\[228, 144\.14, 207\.37\]/);
+  assert.doesNotMatch(customs.split("const EV_2027")[0], /\[58\.84, 44\.05, 77\.48\]/);
+  assert.doesNotMatch(customs.split("const EV_2027")[0], /\[228, 144\.14, 207\.37\]/);
 });
 
 test("production control document fixes the CRM readiness gate", () => {
