@@ -158,3 +158,16 @@ test('the 52333824895 workflow authenticates both publication receipts before re
   const bind = workflow.indexOf('china-cutover-evidence.mjs bind-52333824895');
   assert.ok(receipt > 0 && receipt < restore && restore < host && host < bind);
 });
+
+test('active archive witness binds the exact producer and existing rollback proof before immutable restore', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/china-active-archive-52333824895.yml', import.meta.url), 'utf8');
+  const p = CHINA_CUTOVER_52333824895;
+  assert.equal(p.activeId, 'gen_china_' + p.activeOwner.runId + '_' + p.activeOwner.attempt);
+  for (const value of [p.activeManifest, p.activeReceipt, p.activeDescriptor, p.previousReceipt])
+    assert.ok(workflow.includes(value));
+  assert.match(workflow, /artifacts\/18077385075/);
+  assert.match(workflow, /artifacts\/18077064775/);
+  assert.match(workflow, /github\.run_attempt == '1'/);
+  assert.doesNotMatch(workflow, /actions: write|contents: write|workflow_dispatch|SSH_PRIVATE_KEY/);
+  assert.ok(workflow.indexOf('sha256sum -c') < workflow.indexOf('52333824895-active'));
+});

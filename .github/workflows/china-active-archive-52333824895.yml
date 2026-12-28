@@ -1,0 +1,99 @@
+name: Verify the accepted China archive before a state cutover
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/china-active-archive-52333824895.yml']
+  pull_request:
+    paths: ['.github/workflows/china-active-archive-52333824895.yml', 'scripts/catalog-next/china-rollback-storage-52121925920.mjs', 'scripts/catalog-next/china-cutover-evidence.mjs', 'tests/catalog-next-china-cutover-evidence.test.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: china-accepted-archive-proof-52333824895
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: |
+          node --check scripts/catalog-next/china-rollback-storage-52121925920.mjs
+          node --test tests/catalog-next-china-cutover-evidence.test.mjs
+  restore:
+    needs: contracts
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: regcloud-staging
+    permissions:
+      contents: read
+      actions: read
+    env:
+      YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+      YC_OBJECT_STORAGE_REGION: us-east-1
+      YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+      YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - name: Bind producer and independently verified rollback before storage reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          repo=repos/jeep-jim/AvtoCena/actions
+          gh api "$repo/runs/52333824895" | jq -e '
+            .head_sha == "c424fd51a5449e5f24e488e206cf945b3b812bd0" and .head_branch == "main" and .conclusion == "success" and .run_attempt == 1' >/dev/null
+          gh api "$repo/runs/52364524642" | jq -e '
+            .head_sha == "cb0ff2c846a0803abe3db9d87f952240497114f6" and .head_branch == "main" and .conclusion == "success" and .run_attempt == 1' >/dev/null
+          gh api "$repo/artifacts/18077385075" | jq -e '
+            .workflow_run.id == 52333824895 and .expired == false and .digest == "sha256:d2080896746f22295270b86e93c3df39b9485972a0c3ea5d2dbb660421adb568"' >/dev/null
+          gh api "$repo/artifacts/18077064775" | jq -e '
+            .workflow_run.id == 52364524642 and .expired == false and .digest == "sha256:738f961fe86f3ac49b297fc4721b5f32e87bee5a545bac4ba1501c6e4da6dafb"' >/dev/null
+          cd "$RUNNER_TEMP"
+          gh api "$repo/artifacts/18077385075/zip" > china-accepted-produced.zip
+          gh api "$repo/artifacts/18077064775/zip" > china-accepted-observed.zip
+          printf '%s\n' \
+            'd2080896746f22295270b86e93c3df39b9485972a0c3ea5d2dbb660421adb568  china-accepted-produced.zip' \
+            '738f961fe86f3ac49b297fc4721b5f32e87bee5a545bac4ba1501c6e4da6dafb  china-accepted-observed.zip' | sha256sum -c -
+          unzip -p china-accepted-produced.zip catalog-next-china-live-pair.json | jq -e '
+            .kind == "china-live-publication-pair-v1" and .status == "observed" and .deletionPermitted == false and
+            .active.generationId == "gen_china_52333824895_1" and
+            .active.generationManifestSha256 == "22ab67a3d39f35daeb6f5b55c627d1841b3a54d14f3c6860ca94b3e418f42c84" and
+            .active.receiptSha256 == "d5b43b3f03d3ae6848b54a28d74b07564bd82954890c4ea7242fce0471bcdc6b" and
+            .active.sourceDescriptorSha256 == "2deabdc90ef3dff50b84f6f261d96b50fcc986e5d3d683e38e7ed587c95c8bba" and
+            .active.rows == 218533 and .active.sourceCursor == 14221047' >/dev/null
+          unzip -p china-accepted-observed.zip china-cutover-evidence.json | jq -e '
+            .kind == "china-cutover-evidence-v1" and .cutoverAuthorized == false and .deletionPermitted == false and
+            .active.generationId == "gen_china_52333824895_1" and .active.manifestSha256 == "22ab67a3d39f35daeb6f5b55c627d1841b3a54d14f3c6860ca94b3e418f42c84" and
+            .predecessor.generationId == "gen_china_52121925920_1" and .predecessor.archiveReceiptSha256 == "a976e2814fe6d680bae03d89752f0ea41c06231518e812c53f26f95752788997"' >/dev/null
+      - name: Restore the accepted archive and verify both SQLite databases
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-rollback-storage-52121925920.mjs 52333824895-active
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: china-accepted-archive-52333824895
+          path: ${{ runner.temp }}/china-active-storage-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
