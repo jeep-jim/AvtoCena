@@ -61,6 +61,8 @@ jobs:
         run: |
           KOREA_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
+          KOREA_REPAIRED_RUNTIME_SHA=$(node --input-type=module -e 'import {KOREA_PRICING_REPAIR} from "./scripts/catalog-next/korea-pricing-runtime-repair.mjs"; console.log(KOREA_PRICING_REPAIR.runtimeSha)')
+          KOREA_TEST_PRICING_REPAIR=1 KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_REPAIRED_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
       - name: Resume pending Korea publication or refresh data when due
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}

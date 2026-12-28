@@ -7,6 +7,7 @@ import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
 import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
+import {KOREA_PRICING_REPAIR, selectKoreaPricingRepair, verifyKoreaPricingRepairCheckout} from './korea-pricing-runtime-repair.mjs';
 import {isJapanNationalProfile,japanNationalBindingReady,JAPAN_NATIONAL_EXACT_SOURCE_PROOF} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityBindingReady,CATALOG_IDENTITY_EXACT_SOURCE_PROOF} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
@@ -322,7 +323,16 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   }
   const preparation = await checkoutManagementPreparation({git,runnerTemp,plan,servingPlan:publishedServingCodePlan});
-  for (const cwd of [directory,...(preparation?.directories ?? [])])
+  const repair = selectKoreaPricingRepair(plan);
+  let repairDirectory;
+  if (repair !== plan) {
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=2','https://github.com/jeep-jim/AvtoCena.git',repair.runtimeSha]);
+    repairDirectory = path.join(runnerTemp,'korea-runtime-' + repair.runtimeSha);
+    await git(['worktree','add','--quiet','--detach',repairDirectory,repair.runtimeSha]);
+    await verifyKoreaPricingRepairCheckout(args => git(['-C',repairDirectory,...args]));
+  }
+  for (const cwd of [directory,...(preparation?.directories ?? []),...(repairDirectory ? [repairDirectory] : [])])
     if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
   return {directory,plan,codePlan,preparation};
 }
@@ -345,6 +355,9 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'korea' && plan.minimumYear === 2015,'arguments');
     if (Object.hasOwn(plan,'preparationBinding')) await verifyManagementPreparationCheckout(runtimeRoot,plan);
+    if (plan.runtimeSha === KOREA_PRICING_REPAIR.runtimeSha)
+      await verifyKoreaPricingRepairCheckout(async args => (await execute('/usr/bin/git',args,
+        {cwd:runtimeRoot,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},maxBuffer:32*1024**2,timeout:30000})).stdout);
     let identity = createKoreaSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:KOREA_SOURCE_SCOPE});
     const directory = path.join(runnerTemp,'korea-work-' + owner.runId + '-' + owner.attempt);
     try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }

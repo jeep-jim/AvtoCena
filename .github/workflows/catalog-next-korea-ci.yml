@@ -13,6 +13,11 @@ on:
       - 'scripts/catalog-next/japan-first-results-select.mjs'
       - 'scripts/catalog-next/runtime-checkout-fetch.mjs'
       - '.github/workflows/catalog-next-korea-*'
+  pull_request:
+    paths:
+      - 'scripts/catalog-next/korea-*'
+      - 'tests/catalog-next-korea-*'
+      - '.github/workflows/catalog-next-korea-*'
 permissions:
   contents: read
 jobs:
@@ -44,6 +49,8 @@ jobs:
           node --import tsx scripts/catalog-next/korea-cycle-entry.mjs --checkout
           KOREA_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
+          KOREA_REPAIRED_RUNTIME_SHA=$(node --input-type=module -e 'import {KOREA_PRICING_REPAIR} from "./scripts/catalog-next/korea-pricing-runtime-repair.mjs"; console.log(KOREA_PRICING_REPAIR.runtimeSha)')
+          KOREA_TEST_PRICING_REPAIR=1 KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_REPAIRED_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
           cd "$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA"
           npx tsc --noEmit -p apps/web/tsconfig.json
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/korea-local-reader.test.ts tests/paid-korea-report-reader.test.ts tests/paid-korea-report-contract.test.ts tests/paid-korea-report-render.test.ts tests/korea-year-policy.test.ts

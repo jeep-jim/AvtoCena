@@ -1,4 +1,5 @@
 import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
+import {selectKoreaPricingRepair} from './korea-pricing-runtime-repair.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -139,9 +140,10 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       servingRuntimeSha = checkedKoreaServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
       pricingPlan = selectManagementPreparationPlan(plan,servingCodePlan,servingRuntimeSha);
-      report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }
+    if (accepted.found) pricingPlan = selectKoreaPricingRepair(pricingPlan);
+    report.pricingRuntimeSha = pricingPlan.runtimeSha;
     let replacement;
     if (isRejectedKoreaBootstrap(intent.value?.candidate)) {
       need(!finalize,'rejected_bootstrap');
