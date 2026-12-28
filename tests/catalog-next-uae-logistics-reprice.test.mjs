@@ -70,14 +70,15 @@ test('the verified UAE serving successor keeps the accepted management pricing p
   const {plan,servingCodePlan,servingRuntimeShas}=await readUaePlans(root);
   const predecessor='8b06e19f168bf4d869b00de9a28a9173d54a16bf';
   const rollbackWebReader='61c95691298392332cf16987bd7a3d09f3595689';
-  const successor='f9b2af5f42fe98c222592dcd06eec601e203e534';
+  const dealerRateReader='f9b2af5f42fe98c222592dcd06eec601e203e534';
+  const successor='eef58928b89550c8a9e935441e91538d3191971f';
   const observed=runtimeSha=>checkedUaeServingRuntimeObservation({
     version:1,kind:'uae-host-observation-v1',runtimeSha
   },servingRuntimeShas);
   const freight=uaeFreightPlan(plan,servingRuntimeShas,observed(successor));
   const before=selectManagementPreparationPlan(freight,servingCodePlan,observed(predecessor),servingRuntimeShas);
   assert.equal(before.runtimeSha,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
-  for(const reader of [rollbackWebReader,successor]){
+  for(const reader of [rollbackWebReader,dealerRateReader,successor]){
     assert.deepEqual(selectManagementPreparationPlan(freight,servingCodePlan,observed(reader),servingRuntimeShas),before);
   }
   assert.equal(selectManagementPreparationPlan(freight,servingCodePlan,successor,servingRuntimeShas.slice(0,-1)),freight);
