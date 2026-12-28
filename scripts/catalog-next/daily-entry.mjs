@@ -1,6 +1,6 @@
 import {newWeb,newPricing} from './china-pricing-transition.mjs';
 
-import {retryHealthRead} from './retry-health-read.mjs';
+import {readChinaDailyPreparationRevision, retryHealthRead} from './retry-health-read.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
 import {selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
@@ -120,11 +120,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       // independently while the verified pricing checkout remains pinned.
       if (!preparationOnly)
         return checkedChinaDailyReleaseHealth(sha);
-      const response = await fetch('https://avtocena.com/api/health',{
-        cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
-      need(response.ok,'reader_status');
-      const live = (await response.json()).releaseSha;
-      need(typeof live==='string' && /^[a-f0-9]{40}$/.test(live),'reader_revision');
+      const live = await readChinaDailyPreparationRevision();
       await checkedChinaDailyReleaseHealth(live);
     },
     verifyBaselines: verifyFrozenSpeedBaselines, runtimeGit: gitAt,
@@ -134,12 +130,15 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
   need(capabilities && Object.keys(capabilities).every(key => Object.hasOwn(defaults, key) && typeof capabilities[key] === 'function'), 'capabilities');
   const use = {...defaults, ...capabilities};
   const reportPath = path.join(root, 'catalog-next-china-daily-report.json');
+  let stage = 'invocation';
   try {
     const invocation = await use.verifyInvocation({root, environment});
+    stage = 'reviewed_plans';
     use.verifyBaselines(root);
     need(environment.JSON_STORAGE_DRIVER === 'object', 'storage_driver');
     const planSet = await readChinaDailyPlans(root), {pricingPlan} = planSet;
     const runnerTemp = await fs.realpath(environment.RUNNER_TEMP);
+    stage = 'accepted_state';
     const storage = use.createStorage();
     need((await storage.assertPrivateBucket())?.verified === true, 'state_privacy');
     const state = createChinaState({storage}), accepted = await state.read('accepted');
@@ -148,7 +147,9 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     const acceptedServingPlan = selectChinaDailyServingPlan(planSet,reference.runtimeSha);
     need(chinaAcceptedPreparationReference(reference,pricingPlan),'accepted_runtime');
     const preparationPlan = selectManagementPreparationPlan(pricingPlan,acceptedServingPlan,reference.runtimeSha);
+    stage = 'serving_health';
     if (preparationPlan !== pricingPlan) await retryHealthRead(use.verifyServingHealth, preparationPlan.runtimeSha);
+    stage = 'pricing_checkout';
     const pricingRoot = await fs.realpath(path.join(runnerTemp,preparationPlan === pricingPlan
       ? 'china-pricing-runtime' : 'china-runtime-' + preparationPlan.runtimeSha));
     const pricingGit = use.runtimeGit(pricingRoot);
@@ -235,6 +236,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       need(handoff?.run === environment.GITHUB_RUN_ID && handoff.revision === invocation.sourceSha
         && handoff.attempt === environment.GITHUB_RUN_ATTEMPT, 'handoff_identity');
     }
+    stage = 'cycle';
     const report = await use.runCycle({preparationOnly, liveSource:preparationOnly && environment.CHINA_LIVE_SOURCE ? JSON.parse(Buffer.from(environment.CHINA_LIVE_SOURCE,'base64url')) : undefined, publicationWaitMs: preparationOnly ? 0 : 3600000, handoff,runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
@@ -285,12 +287,13 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       need(encoded.length <= 32768,'handoff_size');
       await fs.appendFile(environment.GITHUB_OUTPUT,'state='+report.status+'\nhandoff='+encoded+'\n');
     }
+    stage = 'report';
     report.cleanupMode = cleanupMode;
     report.cleanupDeadlineAt = cleanupDeadlineAt;
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', {mode: 0o600}); log(report); return report;
   } catch (error) {
     const report = error?.report?.kind === 'china-daily-cycle-v1' ? error.report : {version: 1, kind: 'china-daily-cycle-v1',
-      market: 'china', completed: false, published: false, status: 'failed', errorCode: safeCode(error),
+      market: 'china', completed: false, published: false, status: 'failed', errorCode: safeCode(error), entryStage: stage,
       applicationBuilds: 0, encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0};
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', {mode: 0o600}); log(report);
     const failure = Error(safeCode(error)); failure.report = report; throw failure;
