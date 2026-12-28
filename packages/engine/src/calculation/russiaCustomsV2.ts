@@ -228,7 +228,7 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
 
   const reference = calculationProductionReference(input,importedAt);
   if (!reference || !Number.isFinite(importedAt.getTime()) || utcDateOnly(importedAt) < referenceTimestamp(reference)) return blockedCategoryResult(input,"M1","production_date","Дата выпуска должна быть не позже даты ввоза.",personalUseAssumed);
-  if (importedAt.getUTCFullYear() !== 2026) return blockedCategoryResult(input,"M1","tariff_year","Для выбранного года ввоза нужны ставки этого года; таблица расчёта действует в 2026 году.",personalUseAssumed);
+  if (![2026, 2027].includes(importedAt.getUTCFullYear())) return blockedCategoryResult(input,"M1","tariff_year","Для выбранного года ввоза нужны ставки этого года; таблица расчёта действует в 2026–2027 годах.",personalUseAssumed);
   const legalBand = reference ? legalVehicleAgeBand(reference, importedAt) : undefined;
   const kind = powertrainKind(input);
   const electricExcisePowerKw = kind === "electric" ? certifiedElectricExcisePowerKw(input) : undefined;
@@ -357,5 +357,6 @@ function calculateN1Customs(input: RussiaCustomsV2Input): RussiaCustomsV2Result 
     ]};
 }
 
+export { utilizationCoefficient2027 } from "./russiaCustoms";
 export { customsClearanceFeeRub, utilizationCoefficient2026, utilizationPowerKwForInput };
 export type { RussiaCustomsAgeBand, RussiaCustomsInput, RussiaCustomsResult, RussiaPowertrainKind };
