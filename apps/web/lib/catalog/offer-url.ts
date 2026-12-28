@@ -1,3 +1,4 @@
+import {cityParam} from '../location/city-url';
 import {catalogOfferTitle} from './presentation';
 import {catalogBrandSlug} from './brands';
 import {japanMiniPresentation} from './japan-mini-presentation';
@@ -76,7 +77,7 @@ export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknow
  const path=offerPath(offer),europe=preparedEuropeCardContext(offer),georgia=preparedGeorgiaCardContext(offer),green=preparedGreenCardContext(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=europe||georgia||green||uae||korea||preparedChinaCardContext(offer);
  if(!prepared)return path;
  const query=new URLSearchParams({market:europe?'europe':georgia?'georgia':green?'green':uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
- if(prepared.city)query.set('city',prepared.city);
+ if(prepared.city)query.set('city',cityParam(prepared.city));
  return path+'?'+query;
 }
 

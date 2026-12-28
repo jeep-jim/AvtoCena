@@ -1,3 +1,4 @@
+import {cityName,cityParam} from './lib/location/city-url';
 import {canonicalCatalogHref} from './lib/catalog/catalog-routes';
 import {SESSION_COOKIE_MAX_AGE, persistentSessionFields, sessionTimeValid, sessionNeedsRenewal} from "./lib/session-policy";
 import {isPlatformTeam} from "./lib/platform-access";
@@ -124,11 +125,26 @@ async function routeRequest(request: NextRequest) {
   }
 
   if (request.method === 'GET' || request.method === 'HEAD') {
+    if((pathname==='/cars'||pathname.startsWith('/cars/'))&&request.nextUrl.searchParams.getAll('city').length===1){
+      const url=request.nextUrl.clone(),city=url.searchParams.get('city')!;
+      const slug=cityParam(city);
+      if(slug!==city){url.searchParams.set('city',slug);return NextResponse.redirect(url,307);}
+    }
     const current = pathname + request.nextUrl.search;
     const canonical = canonicalCatalogHref(current);
     if (canonical !== current) return NextResponse.redirect(new URL(canonical, request.url), 308);
   }
 
+  if((pathname==='/cars'||pathname.startsWith('/cars/'))&&request.nextUrl.searchParams.getAll('city').length===1){
+    const url=request.nextUrl.clone(),city=url.searchParams.get('city')!;
+    const name=cityName(city);
+    if(name!==city){
+      url.searchParams.set('city',name);
+      const offer=pathname.match(/^\/cars\/offer\/([^/]+)$/);
+      if(offer&&!offer[1].includes('--')&&!offer[1].startsWith('special_'))url.pathname='/api/catalog/offer-redirect/'+offer[1];
+      return NextResponse.rewrite(url);
+    }
+  }
   const legacyOffer=pathname.match(/^\/cars\/offer\/([^/]+)$/);
   if ((request.method === 'GET' || request.method === 'HEAD') && legacyOffer && !legacyOffer[1].includes('--') && !legacyOffer[1].startsWith('special_')) {
     const url=request.nextUrl.clone();

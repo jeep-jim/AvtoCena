@@ -1,4 +1,5 @@
 "use client";
+import {cityParam} from '../../lib/location/city-url';
 import { PhotoArrows } from "./PhotoArrows";
 import {upcomingAleado} from '@/lib/catalog/aleado-identity';
 import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
@@ -74,7 +75,7 @@ function ThirtyMinuteIcon({ dense = false }: { dense?: boolean }) {
 function cardPathForCity(offer:any,city:string){
   const path=offerCardPath(offer);
   const url=new URL(path,"https://avtocena.com");
-  if(city)url.searchParams.set("city",city);
+  if(city)url.searchParams.set("city",cityParam(city));
   else url.searchParams.delete("city");
   return url.pathname+url.search+url.hash;
 }

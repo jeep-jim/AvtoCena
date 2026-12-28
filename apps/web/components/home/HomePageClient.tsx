@@ -1,4 +1,5 @@
 "use client";
+import {cityParam} from '../../lib/location/city-url';
 import {MarketResultCount} from '../catalog/MarketResultCount';
 import { useHomeCatalogCount } from "./useHomeCatalogCount";
 import {JapanTradesRail} from "../catalog/JapanTradesRail";
@@ -329,7 +330,7 @@ export default function HomePageClient({ japanAuctions, dealerGallerySlot, speci
   const japanParams={...(city?{city}:{}),...(catalogMake?{make:catalogMake}:{}),...(electricOnly?{fuel:'electric'}:{})};
   const japanSection=<div key="japan" className="space-y-8">{!catalogMake&&!electricOnly&&city===initialCity?japanAuctions:<HomeJapanFilteredRail params={japanParams}/>} {initialTrades&&!catalogMake&&!electricOnly&&city===initialCity?<JapanTradesRail {...initialTrades} params={japanParams}/>:null} {!catalogMake&&!electricOnly?<GreenCornerRail {...initialGreen}/>:null}</div>;
   const setElectric = (checked: boolean) => { setElectricOnly(checked); setFuelItems(null); setMake(""); setModel(""); setBody(""); setMarket(""); setCatalogMake(""); setCatalogMarket(""); };
-  const submit = () => { const params = new URLSearchParams(); if (selectedBudget.min) params.set("budgetFrom", String(selectedBudget.min)); if (selectedBudget.max) params.set("budget", String(selectedBudget.max)); if (make) params.set("make", make); if (model) params.set("model", model); if (market) params.set("market", market); if (body && !model) params.set("bodyType", body); if (year === "older") params.set("yearTo", "2017"); else if (year) params.set("yearFrom", year); if (powerLimited) params.set("powerTo", "160"); if (electricOnly) params.set("fuel", "electric"); if (city) params.set("city", city); router.push(`/cars${params.toString() ? `?${params}` : ""}`); };
+  const submit = () => { const params = new URLSearchParams(); if (selectedBudget.min) params.set("budgetFrom", String(selectedBudget.min)); if (selectedBudget.max) params.set("budget", String(selectedBudget.max)); if (make) params.set("make", make); if (model) params.set("model", model); if (market) params.set("market", market); if (body && !model) params.set("bodyType", body); if (year === "older") params.set("yearTo", "2017"); else if (year) params.set("yearFrom", year); if (powerLimited) params.set("powerTo", "160"); if (electricOnly) params.set("fuel", "electric"); if (city) params.set("city", cityParam(city)); router.push(`/cars${params.toString() ? `?${params}` : ""}`); };
   const modelSearch = <VehicleModelSearch value={model} make={make} placeholder="Модель" onValueChange={setModel} onMakeChange={setMake} onSubmit={submit} />;
 
   const budgetPanel = (<div id="form" data-budget-form className="ac-filter-panel relative flex min-h-0 flex-col overflow-hidden rounded-[1.8rem] bg-white/[0.075] p-4 md:p-5 lg:min-h-[438px] lg:overflow-visible">

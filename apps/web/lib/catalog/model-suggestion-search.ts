@@ -1,3 +1,4 @@
+import {alternateLayout} from '../search-input';
 import {inventorySpellings} from './model-discovery-spelling';
 import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {canonicalCatalogBrand} from './brands';
@@ -63,7 +64,7 @@ function* compileSearch(data:ModelSearchData){
   if(i%200===199)yield;
  }
  const brandEntries=[...brandAliases].sort((a,b)=>b[0].length-a[0].length);
- return (query:string,make='',limit=Number.POSITIVE_INFINITY):ModelSuggestion[]=>{
+ const search=(query:string,make='',limit=Number.POSITIVE_INFINITY):ModelSuggestion[]=>{
   const raw=suggestionKey(query.slice(0,180));
   const initial=query.normalize('NFKC').trim().toLowerCase();
   const letter=/^\p{L}$/u.test(initial);
@@ -128,6 +129,14 @@ function* compileSearch(data:ModelSearchData){
   }
   results.sort((a,b)=>b.score-a.score||a.row.model.length-b.row.model.length||a.row.model.localeCompare(b.row.model,'ru'));
   return results.slice(0,Math.max(1,limit)).map(({row,related})=>({make:row.make,model:row.model,aliases:row.aliases,...(related?{related:true}:{})}));
+ };
+ return (query:string,make='',limit=Number.POSITIVE_INFINITY)=>{
+  const direct=search(query,make,limit);
+  if(query.trim().length<2||/\d/.test(query)||direct.some(row=>!row.related))return direct;
+  const alternate=alternateLayout(query);
+  if(alternate===query.toLowerCase())return direct;
+  const other=search(alternate,make,limit);
+  return other.length?other:direct;
  };
 }
 

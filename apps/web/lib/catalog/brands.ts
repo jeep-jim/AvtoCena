@@ -1,3 +1,4 @@
+import {alternateLayout,nearWord} from '../search-input';
 export type CatalogBrand = {
   name: string;
   slug: string;
@@ -317,7 +318,8 @@ export function catalogBrandMatches(value:string,query:string){
  const compact=(v:string)=>normalize(v).replace(/[^\p{L}\p{N}]/gu,'');
  const compactNeedle=compact(needle);
  return !needle||[value,canonical,...(aliases[canonical]||[])].some(v=>normalize(v).includes(needle)
-  ||Boolean(compactNeedle)&&compact(v).includes(compactNeedle));
+  ||Boolean(compactNeedle)&&compact(v).includes(compactNeedle)
+  ||[compactNeedle,compact(alternateLayout(needle))].some(q=>q.length>=2&&(compact(v).includes(q)||nearWord(q,compact(v)))));
 }
 
 /** Display grouping only: coachbuilder identities remain separate in stored evidence. */

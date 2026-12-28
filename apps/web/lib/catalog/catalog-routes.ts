@@ -1,3 +1,4 @@
+import {cityParam} from '../location/city-url';
 import {catalogBrandSelections} from './brands';
 import {normalizeCatalogFilterValue} from './catalog-filter-query';
 /** Public catalog URL parsing/presentation; never changes vehicle or calculation facts. */
@@ -30,6 +31,10 @@ export function isCatalogSearchPath(pathname: string): boolean {
 export function canonicalCatalogHref(href: string): string {
  if (!href.startsWith('/') || href.startsWith('//')) return href;
  const url = new URL(href, 'https://avtocena.com');
+ if(url.pathname.startsWith('/cars')&&url.searchParams.getAll('city').length===1){
+  const city=url.searchParams.get('city')!,slug=cityParam(city);
+  if(city!==slug){url.searchParams.set('city',slug);href=url.pathname+url.search+url.hash;}
+ }
  const path = catalogRouteParams(url.pathname);
  if (url.pathname !== '/cars' && !path) return href;
  const market = path?.market || url.searchParams.get('market') || '';

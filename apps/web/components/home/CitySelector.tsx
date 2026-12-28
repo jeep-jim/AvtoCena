@@ -61,7 +61,7 @@ export function CityPickerDialog({onChange,onClose,persistSelection=true,portalT
         <p className="mt-3 text-xs text-[var(--ac-muted)]">Данные о городах: <a href="https://github.com/hflabs/city" target="_blank" rel="noreferrer" className="underline">HFLabs / DaData</a>, CC BY-SA 4.0.</p>
         <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(persistSelection)persistCity("");onChange("");onClose();}} className="mt-2 min-h-11 w-full text-sm underline">Не выбирать город</button>
       </div>
-      <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>choose(suggestions.find(item=>item.city.toLocaleLowerCase("ru-RU")===query.trim().toLocaleLowerCase("ru-RU"))?.value||query)} disabled={!query.trim()} className="avto-button mt-3 min-h-12 shrink-0 rounded-2xl text-sm font-black disabled:opacity-45">Выбрать город</button>
+      <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>choose(suggestions[0]?.value||query)} disabled={!query.trim()} className="avto-button mt-3 min-h-12 shrink-0 rounded-2xl text-sm font-black disabled:opacity-45">Выбрать город</button>
     </section>
   </div>,portalTarget||document.body);
 }

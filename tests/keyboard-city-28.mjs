@@ -1,0 +1,14 @@
+import {searchRussianCities} from '../apps/web/lib/location/cities.ts';
+import {cityName,cityParam} from '../apps/web/lib/location/city-url.ts';
+import {catalogBrandMatches} from '../apps/web/lib/catalog/brands.ts';
+import {createModelSuggestionSearch} from '../apps/web/lib/catalog/model-suggestion-search.ts';
+import {canonicalCatalogHref} from '../apps/web/lib/catalog/catalog-routes.ts';
+import assert from 'node:assert/strict';
+for(const q of ['novokuznetsk','yjdjrepu','Новокузнец','Новокузнецк','Новокузнецкс'])assert.equal(searchRussianCities(q)[0]?.city,'Новокузнецк',q);
+assert.equal(cityName('novokuznetsk'),'Новокузнецк');
+assert.equal(cityParam('Новокузнецк'),'novokuznetsk');
+assert.equal(canonicalCatalogHref('/cars?yearFrom=2022&yearTo=2024&engineTo=2000&city=Новокузнецк'),'/cars?yearFrom=2022&yearTo=2024&engineTo=2000&city=novokuznetsk');
+for(const q of ['Toyota','Ещнщеф','njqjnf','Тойота','Toyta'])assert(catalogBrandMatches('Toyota',q),q);
+const search=createModelSuggestionSearch({version:1,brands:[],models:[['Toyota','Celica',[],1],['Toyota','Camry',[],1]]});
+for(const q of ['ыудшсф','судшсф','Celica','Selica'])assert.equal(search(q)[0]?.model,'Celica',q);
+assert.equal(search('судшсф','Honda').length,0);

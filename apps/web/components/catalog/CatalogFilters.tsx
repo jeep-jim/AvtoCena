@@ -1,4 +1,5 @@
 "use client";
+import {cityParam} from '../../lib/location/city-url';
 import {inventoryScope,inventoryOptions,useMarketInventory} from './MarketFilterInventory';
 import {CatalogChassisSelect} from "./CatalogChassisSelect";
 import {JapanSanctionsCheckbox} from "./JapanSanctionsCheckbox";
@@ -467,7 +468,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     const url=new URL(window.location.href);
     if(url.searchParams.has("city") || url.searchParams.get("selection")==="1" ||
       japanCatalogCity(url.pathname,"city="+encodeURIComponent(selectedCity))!==selectedCity)return;
-    url.searchParams.set("city",selectedCity);
+    url.searchParams.set("city",cityParam(selectedCity));
     for(const param of ["page","after","marketPage"])url.searchParams.delete(param);
     const target=url.pathname+url.search+url.hash;
     if(budgetCityNavigation.current===target)return;
@@ -493,7 +494,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
       const query=new URLSearchParams(nextQuery);
       if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);
       const current=new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
-      const city=readSelectedCity();if(city)query.set("city",city);
+      const city=readSelectedCity();if(city)query.set("city",cityParam(city));
       for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) { const value=current.get(key); if(value)query.set(key,value); }
       if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
       const basePath=draft.market === "japan" && draft.stock === "green" ? "/cars/green" : "/cars";
@@ -663,7 +664,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     const nextQuery = catalogQuery(draft, sortKey, sortDirection);
     submitted.current = nextQuery;
     const query = new URLSearchParams(nextQuery);if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
-    if (city) query.set("city", city);
+    if (city) query.set("city",cityParam(city));
     const current = new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) {
       const value = current.get(key); if (value) query.set(key,value);
