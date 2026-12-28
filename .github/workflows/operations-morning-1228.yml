@@ -34,15 +34,7 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 160 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           import subprocess as sp,os,time,shutil,json,re,datetime
-          from pathlib import Path
-          for row in json.loads(sp.check_output(['docker','inspect',*sp.check_output(['docker','ps','-q'],text=True).split()])):
-           for x in row['Config']['Env']:
-            if x.startswith(('CATALOG_CHINA_LOCAL_RUNTIME_SHA=','AVTOCENA_RELEASE_SHA=')):print('HOST',x)
-           for m in row['Mounts']:
-            if m['Destination']=='/run/avtocena-japan/current.sqlite':
-             root=Path(m['Source']).parent
-             for p in list(root.parent.glob('*/section-times.json'))[:10]:
-              t=json.loads(p.read_text())
-              print('HOST receipt',p.parent.name,p.parent==root,t.get('sold'),t.get('trades'))
-          print('HOST free',shutil.disk_usage('/').free)
+          print('HOST disk',shutil.disk_usage('/'))
+          print('HOST running',sp.check_output(['docker','ps','--format','{{.Names}}'],text=True).splitlines())
+          print('HOST available',next(l.strip() for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
           PY
