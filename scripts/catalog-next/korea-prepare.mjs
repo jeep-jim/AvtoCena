@@ -286,6 +286,22 @@ export function checkedKoreaServingRuntimeObservation(observed,runtimeShas) {
   return observed.runtimeSha;
 }
 
+/** Prepare the data-only successor after the historical checkout proved its
+ * original runtime and all inherited reader bindings. */
+export async function checkoutKoreaPricingRepair({directory,plan,runnerTemp}) {
+  const repair = selectKoreaPricingRepair(plan);
+  if (repair === plan) return;
+  const repairedRoot = path.join(runnerTemp,'korea-runtime-' + repair.runtimeSha);
+  const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
+    maxBuffer:32*1024**2,timeout:180000})).stdout;
+  await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+    '--depth=2','https://github.com/jeep-jim/AvtoCena.git',repair.runtimeSha]);
+  await git(['worktree','add','--quiet','--detach',repairedRoot,repair.runtimeSha]);
+  await verifyKoreaPricingRepairCheckout(args => git(['-C',repairedRoot,...args]));
+  await execute('npm',['ci','--no-audit','--no-fund'],{cwd:repairedRoot,env:{PATH:systemPath},
+    maxBuffer:2*1024**2,timeout:300000});
+}
+
 export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   const {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan,greenServingPlan} = await readKoreaPlans(root);
   const servingCodePlan=inheritedServingCodePlan??publishedServingCodePlan;
@@ -326,22 +342,6 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   for (const cwd of [directory,...(preparation?.directories ?? [])])
     if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
   return {directory,plan,codePlan,preparation};
-}
-
-/** Prepare the data-only successor after the historical checkout proved its
- * original runtime and all inherited reader bindings. */
-export async function checkoutKoreaPricingRepair({directory,plan,runnerTemp}) {
-  const repair = selectKoreaPricingRepair(plan);
-  if (repair === plan) return;
-  const repairedRoot = path.join(runnerTemp,'korea-runtime-' + repair.runtimeSha);
-  const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
-    maxBuffer:32*1024**2,timeout:180000})).stdout;
-  await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-    '--depth=2','https://github.com/jeep-jim/AvtoCena.git',repair.runtimeSha]);
-  await git(['worktree','add','--quiet','--detach',repairedRoot,repair.runtimeSha]);
-  await verifyKoreaPricingRepairCheckout(args => git(['-C',repairedRoot,...args]));
-  await execute('npm',['ci','--no-audit','--no-fund'],{cwd:repairedRoot,env:{PATH:systemPath},
-    maxBuffer:2*1024**2,timeout:300000});
 }
 
 export async function sealKoreaFile(filename) {
