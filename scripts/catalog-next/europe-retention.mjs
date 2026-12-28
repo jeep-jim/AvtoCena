@@ -136,7 +136,15 @@ export async function maintainEuropeRetention({state,lease,storage,collectGenera
         const pinned=await (completionPins?readCompletionPinnedGenerations:readPinnedGenerations)();
         need(accepted.found&&accepted.value.revision>=witness.publication.accepted.value.revision,'state_older');
         const protectedState=protectedEuropeReferences({accepted,intent,pinned});
-        need(!protectedState.generationIds.includes(item.reference.generationId),'protected');
+        const generationId=item.reference.generationId;
+        if(protectedState.generationIds.includes(generationId)){
+          report.protection={completionPins,
+            current:accepted.value.current?.generationId===generationId,
+            rollback:accepted.value.rollback?.generationId===generationId,
+            prepared:protectedEuropeReferences({intent}).generationIds.includes(generationId),
+            reader:pinned.some(pin=>(typeof pin==='string'?pin:pin.generationId)===generationId)};
+          throw Error('europe_retention_protected');
+        }
         // State reads and reader-pin observations may take time. Every next
         // delete, receipt or queue CAS requires authority after those reads.
         await state.assertLease(lease);

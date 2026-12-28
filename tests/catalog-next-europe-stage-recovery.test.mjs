@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {createEuropeState} from '../scripts/catalog-next/europe-state.mjs';
 import {createPrivateEuropeGenerationStorage} from '../scripts/catalog-next/europe-private-storage.mjs';
 import {savePrivateEuropeGeneration,restorePrivateEuropeGeneration} from '../scripts/catalog-next/europe-private-generation.mjs';
-import {europeStageRecovery,runEuropeCycleWithReadRecovery} from '../scripts/catalog-next/europe-cycle-recovery.mjs';
+import {acceptsEuropeWebReader,europeStageRecovery,runEuropeCycleWithReadRecovery} from '../scripts/catalog-next/europe-cycle-recovery.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const owner = {runId:'101',attempt:'1',revision:'a'.repeat(40)};
@@ -108,4 +108,13 @@ test('negative host acknowledgement keeps the exact method and excludes private 
     assert.equal(session.sequence,1);
     assert.equal(await session.exited,1);
   }
+});
+
+test('China invoice web is only an exact successor of the complete Europe reader chain', () => {
+  const search='0b4841bcc6ce0642f4617a3fd075040e8cf48b30';
+  const invoice='ece80d7832ce36461d229fd60c7016eb18a77031';
+  assert.equal(acceptsEuropeWebReader([...history,search],invoice),true);
+  assert.equal(acceptsEuropeWebReader([search],invoice),false);
+  assert.equal(acceptsEuropeWebReader(history,invoice),false);
+  assert.equal(acceptsEuropeWebReader([...history,search],'f'.repeat(40)),false);
 });

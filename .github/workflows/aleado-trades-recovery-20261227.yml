@@ -1,0 +1,48 @@
+name: Recover missing Aleado trades slot on 2026-12-27
+on:
+  workflow_run:
+    workflows: ['Japan Aleado independent import']
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  recover:
+    if: >-
+      github.repository_id == '1289722938' && github.run_attempt == '1' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == '2c662771f379685613b855d4179f85a4e71431c3' &&
+      startsWith(github.event.workflow_run.created_at, '2026-12-27T')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Dispatch normal trades workflow once after the verified reader repair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFLIGHT_RUN_ID: ${{ github.event.workflow_run.id }}
+          PREFLIGHT_SHA: ${{ github.event.workflow_run.head_sha }}
+          PREFLIGHT_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+        run: |
+          set -euo pipefail
+          [[ $(TZ=Asia/Krasnoyarsk date +%F) == 2026-12-27 ]] || exit 0
+          [[ "$PREFLIGHT_RUN_ID" =~ ^[0-9]+$ && "$PREFLIGHT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PREFLIGHT_CREATED_AT" =~ ^2026-12-27T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+          reader=$(gh api "repos/jeep-jim/AvtoCena/contents/.github/workflows/aleado-japan-cycle.yml?ref=$PREFLIGHT_SHA" --jq .sha)
+          [[ "$reader" == 'ed7e364f4f8796bce909e3b1dbbbec184667f902' ]]
+          gh api "repos/jeep-jim/AvtoCena/actions/runs/$PREFLIGHT_RUN_ID/jobs" | jq -e '
+            any(.jobs[]; .name=="transport" and .conclusion=="success" and any(.steps[];
+              .name=="Validate live Japan pricing settings before activating the selected section" and .conclusion=="success"))' >/dev/null
+          api=repos/jeep-jim/AvtoCena/actions/workflows/aleado-japan-cycle.yml
+          gh api "$api/runs?branch=main&per_page=50" >runs.json
+          jq -e '.workflow_runs | type=="array"' runs.json >/dev/null
+          if jq -e --arg start "$PREFLIGHT_CREATED_AT" 'any(.workflow_runs[]; .created_at >= $start and .event!="push" and .event!="pull_request")' runs.json >/dev/null; then
+            echo 'The repaired reader already has an import attempt'
+            exit 0
+          fi
+          if jq -e 'any(.workflow_runs[]; .created_at >= "2026-12-26T22:00:00Z" and .event!="push" and .event!="pull_request" and (.status!="completed" or .conclusion=="success"))' runs.json >/dev/null; then
+            echo 'A scheduled or manual import already exists'
+            exit 0
+          fi
+          gh api --method POST "$api/dispatches" -f ref=main -f 'inputs[section]=trades'

@@ -48,9 +48,9 @@ test("legacy scheduled triggers remain limited to Georgia and Korea", () => {
 });
 test("Retired Japan collector stays absent and cleanup keeps its retention protections", () => {
  assert.equal(fs.existsSync(path.join(root,'proauctions-collect-publish.yml')),false);
- const cleanup=text('catalog-storage-cleanup.yml');
- assert.match(cleanup,/cron: "0 4 \* \* \*"/);
- assert.match(cleanup,/catalog-storage-maintenance\.mjs/);
+ const cleanup=text('reg-daily-retention.yml');
+ assert.match(cleanup,/cron: '0 4 \* \* \*'/);
+ assert.match(cleanup,/reg-clean-catalog\.mjs/);
  assert.equal(writesCatalogMarkets(cleanup),false);
  for(const workflow of [text('catalog-market-refresh.yml'),cleanup]){
   const days=[...workflow.matchAll(/retention-days:\s*(\d+)/g)].map(m=>Number(m[1]));
@@ -100,4 +100,14 @@ test("Japan marker pushes continue accumulation while explicit dispatch remains 
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /\.github\/market-runs\/japan/);
   assert.match(workflow, /^\s+reset_cursor: \$\{\{ github\.event_name == 'workflow_dispatch' \}\}$/m);
+});
+
+test('scheduled jobs cannot use retired cloud storage credentials or registry',()=>{
+ for(const name of fs.readdirSync(root).filter(n=>/\.ya?ml$/.test(n))){
+   const source=text(name);
+   if(hasSchedule(source))assert.doesNotMatch(source,/secrets\.YC_|cr\.yandex|iam\.api\.cloud\.yandex/i,name);
+ }
+ for(const name of ['deploy-yandex.yml','container-registry-cleanup.yml','catalog-overview-read-model.yml','catalog-storage-cleanup.yml']){
+   assert.equal(fs.existsSync(path.join(root,name)),false);
+ }
 });

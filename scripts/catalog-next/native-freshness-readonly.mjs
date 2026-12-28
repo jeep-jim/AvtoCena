@@ -2,7 +2,6 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {createChinaStateStorage} from './china-state.mjs';
 import {createKoreaState} from './korea-state.mjs';
 import {createUaeState} from './uae-state.mjs';
 import {createEuropeState} from './europe-state.mjs';
@@ -33,7 +32,7 @@ export function createNativeFreshnessReadGuard({fetcher=fetch,clock=Date.now}={}
   const base=HEALTH_STORAGE.origin+'/'+HEALTH_STORAGE.bucket,prefix=base+'/'+HEALTH_STORAGE.prefix;
   const allowed=new Set([base+'?acl=',base+'?policy=']);
   const add=key=>{allowed.add(prefix+key);allowed.add(prefix+key+'?acl=');};
-  for(const market of NATIVE_MARKETS)for(const name of ['accepted','intent','lease'])add(`catalog/market-rebuild/v1/${market}/${name}.json`);
+  for(const market of NATIVE_MARKETS.filter(m=>m!=='china'))for(const name of ['accepted','intent','lease'])add(`catalog/market-rebuild/v1/${market}/${name}.json`);
   add(HEALTH_STORAGE.controls);add(DETAIL_REFRESH.checkpointKey);
   let georgiaRoot=null,gets=0,responseBytes=0,rejectedRequests=0;
   return Object.freeze({
@@ -69,13 +68,31 @@ export function createNativeFreshnessReadGuard({fetcher=fetch,clock=Date.now}={}
   });
 }
 
+// The Europe collector consumes the paid feed flag directly. Legacy open
+// parsers do not authorize or block this read-only observation.
+function servingObservationSwitches(saved,marketId,sourceId){
+  const market=saved?.markets?.[marketId],source=saved?.sources?.[sourceId];
+  need(saved?.version===1&&typeof market?.enabled==='boolean'&&typeof source?.enabled==='boolean','controls_unknown');
+  for(const row of [market,source])for(const field of ['enabledAt','disabledAt'])
+    need(row[field]==null||Number.isFinite(Date.parse(row[field])),'controls_unknown');
+  return {markets:{[marketId]:{...market}},sources:{[sourceId]:{...source}}};
+}
+
+export function europeObservationSwitches(saved){
+  return servingObservationSwitches(saved,'europe','mobilede_feed');
+}
+
+export function aleadoObservationSwitches(saved){
+  return servingObservationSwitches(saved,'japan','aleado_japan_feed');
+}
+
 export function createNativeFreshnessReader({environment=process.env,fetcher=fetch,clock=Date.now}={}){
   const guard=createNativeFreshnessReadGuard({fetcher,clock});
   const config={environment,fetcher:guard.fetch,clock},stores=new Map(),readers=new Map();
   function storage(market){
     if(!stores.has(market)){
-      need(NATIVE_MARKETS.includes(market),'market');
-      const value=market==='china'?createChinaStateStorage(config):market==='korea'?createKoreaRegStorage(config)
+      need(market!=='china'&&NATIVE_MARKETS.includes(market),'market');
+      const value=market==='korea'?createKoreaRegStorage(config)
         :market==='uae'?createUaeRegStorage(config):market==='europe'?createEuropeRegStorage(config)
         :createParserMarketRegStorage({...config,market});
       stores.set(market,value);
@@ -86,8 +103,7 @@ export function createNativeFreshnessReader({environment=process.env,fetcher=fet
     if(!readers.has(market)){
       const value=storage(market);await value.assertPrivateBucket();
       const readonly=Object.freeze({market,read:key=>value.read(key),write:denyWrite});
-      const read=market==='china'?name=>value.read(name)
-        :(market==='korea'?createKoreaState({storage:readonly}):market==='uae'?createUaeState({storage:readonly})
+      const read=(market==='korea'?createKoreaState({storage:readonly}):market==='uae'?createUaeState({storage:readonly})
           :market==='europe'?createEuropeState({storage:readonly}):parserMarketStateModel(market).createState({storage:readonly})).read;
       readers.set(market,read);
     }
@@ -100,7 +116,8 @@ export function createNativeFreshnessReader({environment=process.env,fetcher=fet
       const controls={version:1,markets:{},sources:{}};
       for(const market of [...NATIVE_MARKETS,'japan']){
         try{
-          const checked=marketSwitches(saved,market);
+          const checked=market==='europe'?europeObservationSwitches(saved)
+            :market==='japan'?aleadoObservationSwitches(saved):marketSwitches(saved,market);
           Object.assign(controls.markets,checked.markets);
           Object.assign(controls.sources,checked.sources);
         }catch{

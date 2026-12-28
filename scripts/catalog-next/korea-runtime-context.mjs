@@ -5,6 +5,7 @@ import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {calculationVersion} from '../catalog-calculation-version.mjs';
+import {KOREA_PRICING_REPAIR} from './korea-pricing-runtime-repair.mjs';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {MANAGEMENT_CONTEXT_PATH,MANAGEMENT_CONTEXT_LIMIT,projectManagementKnowledge,optionalManagementRuntimeFiles} from './runtime-management-context.mjs';
 
@@ -180,7 +181,8 @@ export async function materializeKoreaRuntimeContext({runtimeRoot, runtimeSha, e
   const managementRuntimeFiles = await optionalManagementRuntimeFiles(git,runtimeSha);
   const managementEnabled = managementRuntimeFiles.length > 0;
   const runtimeInputs = [];
-  for (const file of [...runtimeFiles.filter(file => managementEnabled || !file.endsWith('/management-knowledge.ts')),...managementRuntimeFiles]) {
+  const repairedInputs = runtimeSha === KOREA_PRICING_REPAIR.runtimeSha ? ['apps/web/lib/catalog/safe-public-pricing.ts'] : [];
+  for (const file of [...runtimeFiles.filter(file => managementEnabled || !file.endsWith('/management-knowledge.ts')),...managementRuntimeFiles,...repairedInputs]) {
     const bytes = await git(['show', runtimeSha + ':' + file]);
     need(bytes.length > 0 && bytes.length <= MiB, 'runtime_reader_missing');
     runtimeInputs.push({file, sha256: hash(bytes)});

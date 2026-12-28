@@ -1,4 +1,4 @@
-import {acceptsWebReader,catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
+import {acceptsInvoiceWebReader,catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -7,6 +7,7 @@ import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
 import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
+import {KOREA_PRICING_REPAIR, selectKoreaPricingRepair, verifyKoreaPricingRepairCheckout} from './korea-pricing-runtime-repair.mjs';
 import {isJapanNationalProfile,japanNationalBindingReady,JAPAN_NATIONAL_EXACT_SOURCE_PROOF} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityBindingReady,CATALOG_IDENTITY_EXACT_SOURCE_PROOF} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
@@ -281,8 +282,24 @@ export function koreaServingObservationParameters(runtimeShas) {
 export function checkedKoreaServingRuntimeObservation(observed,runtimeShas) {
   koreaServingObservationParameters(runtimeShas);
   need(observed?.version === 1 && observed.kind === 'korea-host-observation-v1'
-    && acceptsWebReader(runtimeShas,observed.runtimeSha),'serving_runtime_observation');
+    && acceptsInvoiceWebReader(runtimeShas,observed.runtimeSha),'serving_runtime_observation');
   return observed.runtimeSha;
+}
+
+/** Prepare the data-only successor after the historical checkout proved its
+ * original runtime and all inherited reader bindings. */
+export async function checkoutKoreaPricingRepair({directory,plan,runnerTemp}) {
+  const repair = selectKoreaPricingRepair(plan);
+  if (repair === plan) return;
+  const repairedRoot = path.join(runnerTemp,'korea-runtime-' + repair.runtimeSha);
+  const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
+    maxBuffer:32*1024**2,timeout:180000})).stdout;
+  await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+    '--depth=2','https://github.com/jeep-jim/AvtoCena.git',repair.runtimeSha]);
+  await git(['worktree','add','--quiet','--detach',repairedRoot,repair.runtimeSha]);
+  await verifyKoreaPricingRepairCheckout(args => git(['-C',repairedRoot,...args]));
+  await execute('npm',['ci','--no-audit','--no-fund'],{cwd:repairedRoot,env:{PATH:systemPath},
+    maxBuffer:2*1024**2,timeout:300000});
 }
 
 export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
@@ -345,6 +362,9 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'korea' && plan.minimumYear === 2015,'arguments');
     if (Object.hasOwn(plan,'preparationBinding')) await verifyManagementPreparationCheckout(runtimeRoot,plan);
+    if (plan.runtimeSha === KOREA_PRICING_REPAIR.runtimeSha)
+      await verifyKoreaPricingRepairCheckout(async args => (await execute('/usr/bin/git',args,
+        {cwd:runtimeRoot,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},maxBuffer:32*1024**2,timeout:30000})).stdout);
     let identity = createKoreaSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:KOREA_SOURCE_SCOPE});
     const directory = path.join(runnerTemp,'korea-work-' + owner.runId + '-' + owner.attempt);
     try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }

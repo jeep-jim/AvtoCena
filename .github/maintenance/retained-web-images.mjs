@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {createChinaStateStorage,createChinaState,protectedChinaGenerations} from '../../scripts/catalog-next/china-state.mjs';
+import {createChinaGenerationGcQueueStorage} from '../../scripts/catalog-next/china-generation-gc-queue.mjs';
+const fetcher=(url,opts={})=>{
+  assert(['GET','HEAD'].includes(opts.method||'GET'));
+  return fetch(url,opts);
+};
+const db=createChinaStateStorage({fetcher,retryTransientReads:true});
+assert((await db.assertPrivateBucket()).verified);
+const state=createChinaState({storage:{read:db.read,compareAndSwap:()=>assert.fail('read only')}});
+const accepted=await state.read('accepted'),intent=await state.read('intent'),lease=await state.read('lease');
+const view=protectedChinaGenerations({accepted,intent});
+const queue=createChinaGenerationGcQueueStorage({fetcher,assertAuthority:()=>assert.fail('read only')});
+await queue.assertPrivateBucket();
+const q=await queue.readQueue();
+console.log('China GC',JSON.stringify({reconciliation:view.reconciliation,status:intent.value?.status,lease:lease.value?.status,queue:q.found?q.value.items.length:0,protected:view.references.map(r=>r.generationId)}));
+assert(accepted.found && intent.found && lease.found && lease.value.status==='released');
+assert(view.reconciliation==='resolved' && !accepted.value.pending);
+const {current,rollback}=accepted.value;
+assert(current?.proof && rollback?.proof);
+assert.equal((await state.read('accepted')).etag,accepted.etag);
+assert.equal((await state.read('intent')).etag,intent.etag);
+assert.equal((await state.read('lease')).etag,lease.etag);
+const images=[current.imageId,rollback.imageId];
+assert(images.every(i=>/^sha256:[0-9a-f]{64}$/.test(i)));
+writeFileSync(process.env.RUNNER_TEMP+'/retained-web-images',images.join(' '),{flag:'wx',mode:0o600});

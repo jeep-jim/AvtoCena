@@ -183,7 +183,7 @@ test("generic recovery retains source-bound combustion offers as explicit prelim
   assert.match(source, /preliminaryCount:\s*offers\.filter\(isPreliminaryPowerPendingCalculation\)/);
 });
 
-test("active and legacy recovery workflows expose only model-year quota and canonical Georgia sources", () => {
+test("remaining recovery workflows expose only model-year quota and canonical Georgia sources", () => {
   assert.equal(fs.existsSync(".github/workflows/catalog-live-daily-working-markets.yml"), false);
   for (const path of [
     ".github/workflows/catalog-live-recovery-6-markets.yml",
@@ -195,11 +195,6 @@ test("active and legacy recovery workflows expose only model-year quota and cano
     assert.doesNotMatch(workflow, /CATALOG_MAX_OFFERS_PER_MODEL: "20"/, `${path} must not expose model-only quota`);
     assert.doesNotMatch(workflow, /CATALOG_AUDIT_MAX_PER_MODEL: "20"/, `${path} must not audit model-only quota`);
   }
-
-  const georgiaV2 = fs.readFileSync(".github/workflows/catalog-live-recovery-georgia-yandex-v2.yml", "utf8");
-  assert.match(georgiaV2, /myauto_georgia_list/);
-  assert.match(georgiaV2, /autopapa_georgia_open/);
-  assert.doesNotMatch(georgiaV2, /auto_georgia_open|www\.auto\.ge/i);
 
   const legacy = fs.readFileSync(".github/workflows/catalog-live-recovery-6-markets.yml", "utf8");
   assert.match(legacy, /sources: "myauto_georgia_list,autopapa_georgia_open"/);

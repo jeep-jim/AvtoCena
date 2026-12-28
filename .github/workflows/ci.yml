@@ -14,6 +14,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
@@ -193,3 +196,7 @@ jobs:
       - name: Fail on production build errors
         if: steps.production_build.outputs.exit_code != '0'
         run: exit 1
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

@@ -11,7 +11,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {collectCompleteGeorgiaQueueSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
 import {collectAutoPapaQueueProviderSource,collectAutoPapaCycleProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
-import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
+import {marketSwitches} from './market-switches.mjs';
 import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
 import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia-myauto-source-ssh.mjs';
@@ -76,8 +76,22 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
   else need(options.body===undefined&&!headers.has('if-none-match')&&!headers.has('x-amz-acl'),'reg_read');
   const started=monotonic();let ended=false;
   const finish=()=>{if(!ended){ended=true;onTiming(area,monotonic()-started);}};
-  let response;try{response=await fetcher(value,{...options,signal:signal?AbortSignal.any([signal,...(options.signal?[options.signal]:[])]):options.signal});}
-  catch(error){finish();throw error;}
+  const requestSignal=signal?AbortSignal.any([signal,...(options.signal?[options.signal]:[])]):options.signal;
+  let response;
+  try{
+   for(let attempt=0;;attempt++){
+    requestSignal?.throwIfAborted();
+    try{response=await fetcher(value,{...options,signal:requestSignal});break;}
+    catch(error){
+     const code=error?.cause?.code??error?.code;
+     if(!['ECONNRESET','EAI_AGAIN','ETIMEDOUT','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(code))throw error;
+     if(options.method!=='GET'||requestSignal?.aborted||!['bucketAcl','bucketPolicy','controlsRead','leaseAcl','leaseBody'].includes(area))throw error;
+     if(attempt>=1)
+      throw Error('georgia_host_source_reg_'+area.toLowerCase()+'_'+code.toLowerCase());
+     await sleep(350,undefined,{signal:requestSignal});
+    }
+   }
+  }catch(error){finish();throw error;}
   if(!response.body){finish();return response;}
   const body={async *[Symbol.asyncIterator](){try{for await(const bytes of response.body)yield bytes;}finally{finish();}},
    async cancel(){try{await response.body.cancel?.();}finally{finish();}}};
@@ -169,7 +183,8 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
     need(ack!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);active();
     let finishLease;
     if(leaseGuard){need(ack&&exact(ack,['checkedAt']),'native_clock');finishLease=await leaseGuard.assertCurrent(ack.checkedAt);active();}
-    const current=validateCollectionControls(await controls.readControls());active();
+    const saved=await controls.readControls();active();
+    let current;try{current=marketSwitches(saved,'georgia');}catch{throw Error('georgia_host_source_invalid_controls');}
     need((sourceId?[sourceId]:selectedIds).every(id=>collectionEnabled(current,id)),'owner_disabled');
     if(finishLease){finishLease();report.cycleLeaseChecks=leaseGuard.checks;}active();
     return {operation:start?start():true};
@@ -199,10 +214,11 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
    return saved;},
    create:createAuthorized,createAuthorized});
  };
+ let setup='bucket';
  try{
-  await controls.assertPrivateBucket();await guard();
+  await controls.assertPrivateBucket();setup='authority';await guard();setup='storage';
   const storage=autopapa?null:wrap(createStorage({market:'georgia',identity,environment,fetcher:restricted}),root,null);
-  if(storage)await storage.assertPrivateBucket();
+  if(storage)await storage.assertPrivateBucket();setup='capture';
   const createProviderStorage=async reference=>{
    need(reference&&selectedIds.includes(reference.sourceId)&&same(reference.identity,identity)
     &&reference.sourceRoot===parserProviderSourceRoot('georgia',identity,reference.sourceId)&&!children.has(reference.sourceId),'provider_scope');
@@ -250,7 +266,9 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
    .map(key=>[key,clone(inventory[key])]));
   Object.assign(report,complete,{passed:true,completed:true,captureComplete:true,marketCoverageComplete:!autopapa,phase:'complete',
    capture:{source:selectedSource,inventory:selectedInventory}});
- }catch(error){const first=fail(error);report.errorCode=georgiaHostSafeError(first);Object.assign(report,diagnostics(first));}
+ }catch(error){const first=fail(error);report.errorCode=georgiaHostSafeError(first);
+  if(setup!=='capture'&&report.errorCode==='georgia_host_source_failed')report.errorCode='georgia_host_source_failed_'+setup;
+  Object.assign(report,diagnostics(first));}
  finally{
   // An already issued nonce request must settle before the result is emitted;
   // queued guards observe the fatal latch and send no further native request.

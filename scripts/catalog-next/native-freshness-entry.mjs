@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createNativeFreshnessReader,NATIVE_MARKETS} from './native-freshness-readonly.mjs';
-import {NATIVE_HEALTH_WORKFLOWS,assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary} from './native-freshness.mjs';
+import {NATIVE_HEALTH_WORKFLOWS,assessNativeFreshness,assessAleadoFreshness,nativeFreshnessReport,nativeFreshnessSummary} from './native-freshness.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const HEALTH_REPORT='catalog-next-native-freshness-report.json';
@@ -70,24 +70,25 @@ export async function readNativeWorkflowHealth(market,{token,fetcher=fetch}={}){
     latestRun:latest[0]??null,activeRuns:latest.filter(row=>row.status!=='completed')};
 }
 
-export async function observeNativeFreshness({identity,reader,readWorkflow,policy,georgiaMode,clock=Date.now}={}){
+export async function observeNativeFreshness({identity,reader,readChina,readAleado,readWorkflow,policy,georgiaMode,clock=Date.now}={}){
   need(identity&&revision(identity.controllerSha)&&typeof identity.runId==='string','identity');
   let controls;try{controls=await reader.controls();}catch{}
   const results=new Array(7),markets=[...NATIVE_MARKETS,'japan'];let next=0;
   // Metadata reads of independent markets cannot block one another's result.
   // Three workers bound concurrency without sharing a writer lease or lane.
   async function worker(){for(;;){const index=next++;if(index>=markets.length)return;const market=markets[index];
-    let snapshot,checkpoint,workflow,coverage;
+    let snapshot,workflow,coverage;
     await Promise.allSettled([
       (async()=>{try{workflow=await readWorkflow(market);}catch{}})(),
       (async()=>{try{
-        if(market==='japan')checkpoint=await reader.japanCheckpoint();
+        if(market==='japan')snapshot=await readAleado();
+        else if(market==='china')snapshot=await readChina();
         else{snapshot=await reader.state(market);if(market==='georgia'&&snapshot.accepted.value?.current){
           try{coverage=await reader.georgiaCoverage(snapshot.accepted.value.current);}catch{}
         }}
       }catch{}})(),
     ]);
-    results[index]=market==='japan'?assessJapanDetailFreshness({checkpoint,controls,policy,workflow,now:clock()})
+    results[index]=market==='japan'?assessAleadoFreshness({observation:snapshot,controls,policy,workflow,now:clock()})
       :assessNativeFreshness({market,snapshot,controls,policy,georgiaMode,workflow,coverage,now:clock()});
   }}
   await Promise.all([worker(),worker(),worker()]);
@@ -123,10 +124,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
       need([undefined,'provider-preserving'].includes(georgia.sourceMode),'georgia_source_mode');
       const reader=createNativeFreshnessReader();
       const report=await observeNativeFreshness({identity,reader,policy,georgiaMode:georgia.sourceMode,
+        readChina:async()=>JSON.parse(await fs.readFile(path.join(process.env.RUNNER_TEMP,'china-active.json'),'utf8')),
+        readAleado:async()=>JSON.parse(await fs.readFile(path.join(process.env.RUNNER_TEMP,'aleado-active.json'),'utf8')),
         readWorkflow:market=>readNativeWorkflowHealth(market,{token:process.env.GH_TOKEN})});
       await fs.writeFile(path.join(ROOT,HEALTH_REPORT),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
       if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,nativeFreshnessSummary(report));
-      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,failures:report.failures,unknowns:report.unknowns})+'\n');
+      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,markets:report.markets.filter(m=>m.market!=='japan').map(m=>({market:m.market,generation:m.accepted?.generationId,rows:m.accepted?.rows,webHealthy:m.publication?.webHealthy,observed:m.accepted?.sourceObservedAt,due:m.source?.due,next:m.source?.dueAt,lastScheduled:m.workflow?.lastScheduledAt,reason:m.reason})),failures:report.failures,unknowns:report.unknowns})+'\n');
       process.exitCode=report.exitCode;
     }
   }catch{

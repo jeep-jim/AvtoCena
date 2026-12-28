@@ -2,13 +2,20 @@ name: Japan Aleado independent import
 on:
   schedule:
     - cron: '0 22 * * *'
+    # Delayed or skipped daily schedules get two independent opportunities.
+    # The receipt under aleado-reg-pricing prevents another accepted import.
+    - cron: '43 0,4 * * *'
     - cron: '0 18 14,28-31 * *'
+    # Catch up missing sold receipts only, without consuming a trades slot.
+    - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
       section:
         type: choice
         required: true
         options: [trades, sold]
+  pull_request:
+    paths: ['.github/workflows/aleado-japan-cycle.yml', 'tests/aleado-trades-slot.py', 'tests/aleado-ssh-once.py', 'scripts/operations/aleado-ssh-once.sh']
   push:
     branches: [main]
     paths: ['.github/workflows/aleado-japan-cycle.yml']
@@ -20,6 +27,24 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  contracts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - run: |
+          python3 -I -B tests/aleado-trades-slot.py
+          python3 -I -B tests/aleado-ssh-once.py
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   transport:
     if: github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
@@ -29,8 +54,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout: |
+            docs/operations/regcloud-staging-known-hosts
+            .github/workflows/aleado-japan-cycle.yml
+            tests/aleado-trades-slot.py
+            scripts/operations/aleado-ssh-once.sh
           sparse-checkout-cone-mode: false
+      - run: python3 -I tests/aleado-trades-slot.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: aeac41c5a617c3c48217f7a9032628754070774f
@@ -63,6 +93,7 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           mode=${INPUT_SECTION:-trades}
+          if [[ "$SCHEDULE" == "23 6 * * *" ]]; then mode=sold; fi
           if [[ "$SCHEDULE" == "0 18 "* ]]; then
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
@@ -89,7 +120,30 @@ jobs:
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           os.umask(0o077)
           mode='SELECT_MODE'
-          sha='aeac41c5a617c3c48217f7a9032628754070774f'
+          # Keep the pricing checkout pinned. The live web image has a separate identity.
+          sha,=[e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA=')]
+          def reviewed_web_reader(release_sha):
+           return release_sha in (
+            'aeac41c5a617c3c48217f7a9032628754070774f',
+            'ece80d7832ce36461d229fd60c7016eb18a77031',
+            'e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3',
+            '491eebd917b45a9beb5cde6694d7b4f870fc30ea',
+            # Production receipts verify these exact Aleado readers.
+            '58b9f63171b221e52104981a0bb839db1f784260',
+            'cc34bda98c52cc922a8ac9f48625d53c34655fd8',
+            '758a17a9032348772ae8b12b82efb301177f2769',
+            '36a04a9611c4389a112ba30e25991dcf8e37acbf',
+            'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
+            '61c95691298392332cf16987bd7a3d09f3595689',
+            'f9b2af5f42fe98c222592dcd06eec601e203e534',
+            'eef58928b89550c8a9e935441e91538d3191971f',
+            '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
+            '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
+            'b074442b85a9a7efcd00d7d21daf8617d810e58d',
+            '318a46d56d2589db8210427aa581473da73370a5',
+            'd082325924a10f159f6aae3a3c0c58ef813e5d6c',
+           )
+          assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
@@ -114,6 +168,24 @@ jobs:
           assert shutil.disk_usage(root).free>32*1024**3
           ref=next((root/'encyclopedia').glob('reference-cbf0a28c7346b8fbb5ecd679e4bfaa7d05210a60e2a0067653b3a4bc9c52d2af.sqlite'))
           assert not ref.is_symlink() and hashlib.sha256(ref.read_bytes()).hexdigest()==ref.stem.split('-')[1]
+          def trades_already_published(receipt, now):
+           if receipt.is_symlink():
+            raise ValueError('invalid Aleado section receipt')
+           if not receipt.exists():
+            return False
+           if not receipt.is_file() or receipt.stat().st_size>4096:
+            raise ValueError('invalid Aleado section receipt')
+           times=json.loads(receipt.read_text())
+           if not isinstance(times,dict):
+            raise ValueError('invalid Aleado section receipt')
+           if 'trades' not in times:
+            return False
+           last=times['trades']
+           if type(last) is not int or not 0<last<=now:
+            raise ValueError('invalid Aleado trades publication time')
+           # The daily slot opens at 22:00 UTC (05:00 in Krasnoyarsk).
+           return (last-22*3600)//86400==(now-22*3600)//86400
+
           supplier={'__name__':'aleado'}
           exec(decode('PREPARE_PY'),supplier)
           supplier['check_owner']=guard
@@ -122,6 +194,27 @@ jobs:
            assert (root/'aleado.cred').is_file()
            assert rates()
            print('aleado_preflight_ok',flush=True)
+           sys.exit(0)
+          def sold_already_published(receipt,now):
+           import datetime as dt
+           if receipt.is_symlink():raise ValueError('invalid sold receipt')
+           if not receipt.exists():return False
+           if not receipt.is_file() or receipt.stat().st_size>4096:raise ValueError('invalid sold receipt')
+           times=json.loads(receipt.read_text())
+           if not isinstance(times,dict):raise ValueError('invalid sold receipt')
+           if 'sold' not in times:return False
+           last=times['sold']
+           if type(last) is not int or not 0<last<=now:raise ValueError('invalid sold time')
+           local=dt.datetime.fromtimestamp(now,dt.timezone(dt.timedelta(hours=7)))
+           first=local.replace(day=1,hour=1,minute=0,second=0,microsecond=0)
+           if local<first:slot=(first-dt.timedelta(days=1)).replace(day=15)
+           else:slot=first.replace(day=15) if local>=first.replace(day=15) else first
+           return last>=int(slot.timestamp())
+          if 'EVENT_KIND'=='schedule' and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
+           print('ALEADO_SOLD_NOT_DUE',flush=True)
+           sys.exit(0)
+          if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
+           print('ALEADO_TRADES_NOT_DUE',flush=True)
            sys.exit(0)
           for attempt in range(3):
            try:
@@ -322,4 +415,5 @@ jobs:
           compile(data,'cycle','exec')
           p.write_bytes(data)
           PACK
-          ssh -i "$key_file" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          bash "$GITHUB_WORKSPACE/scripts/operations/aleado-ssh-once.sh" root@151.248.113.177 \
+            "$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" "$key_file" "$RUNNER_TEMP/check.py"

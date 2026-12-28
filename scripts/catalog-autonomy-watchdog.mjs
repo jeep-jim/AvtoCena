@@ -44,11 +44,11 @@ for(const [market,workflow] of Object.entries(MARKET_WORKFLOWS)){
    if(!transientOperationFailure(log.slice(-4*1024*1024))){retryable=false;break;}
   }
   if(storageInputBytes!==null){
-   const [objects,cleanupRuns]=await Promise.all([storage.listBucketObjects(''),api('actions/workflows/catalog-storage-cleanup.yml/runs?branch=main&per_page=5')]);
+   const [objects,cleanupRuns]=await Promise.all([storage.listBucketObjects(''),api('actions/workflows/reg-daily-retention.yml/runs?branch=main&per_page=5')]);
    const pressure=storagePressureRecovery({currentBytes:objects.reduce((n,row)=>n+Math.max(0,Number(row.size)||0),0),inputBytes:storageInputBytes,cleanupRunning:cleanupRuns.workflow_runs.some(r=>['queued','in_progress','waiting','pending','requested'].includes(r.status)),recovery:dispatch});
    Object.assign(decision,pressure);
    if(pressure.action==='retry'){Object.assign(decision,retryState,{action:'dispatch'});}
-   else if(pressure.action==='cleanup'){await api('actions/workflows/catalog-storage-cleanup.yml/dispatches','POST',{ref:'main'});decision.action='cleanup_dispatched';}
+   else if(pressure.action==='cleanup'){decision.action='none';decision.reason='await_reg_daily_retention';}
    else decision.action='none';
   }
   else if(retryable){Object.assign(decision,retryState,{action:'dispatch'});}

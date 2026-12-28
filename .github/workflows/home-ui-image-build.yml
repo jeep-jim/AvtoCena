@@ -25,6 +25,9 @@ jobs:
           path: controller
           persist-credentials: false
           fetch-depth: 2
+      - uses: ./controller/scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -58,3 +61,7 @@ jobs:
           path: ${{ runner.temp }}/home-ui-image-catalog-a059/receipt.json
           if-no-files-found: error
           retention-days: 7
+      - uses: ./controller/scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

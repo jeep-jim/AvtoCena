@@ -1,3 +1,4 @@
+import {compatibleSource,invoicePlan,newPricing,verifyInvoiceCheckout} from './china-pricing-transition.mjs';
 import {verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -35,6 +36,16 @@ export function selectChinaPreparationSource({plan, sourceSelection}) {
       && plan.source.receiptSha256 === 'ba1475890fdee71c5a4a16b3461e3f7e03ae62bda6d6a20fb3175d75eb494edb', 'source_plan');
     return Object.freeze({kind: 'initial-saved-source', owner: Object.freeze(ownerCopy(plan.source.owner)),
       receiptSha256: plan.source.receiptSha256});
+  }
+  if (sourceSelection?.kind === 'live-generation') {
+    const g=sourceSelection.generation;
+    need(process.env.GITHUB_JOB==='prepare' && process.env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/catalog-next-china-daily.yml@refs/heads/main'
+      && JSON.stringify(g)===Buffer.from(process.env.CHINA_LIVE_SOURCE??'','base64url').toString()
+      && compatibleSource(g,plan)
+      && [g.receiptSha256,g.sourceDescriptorSha256,g.generationManifestSha256].every(x=>/^[0-9a-f]{64}$/.test(x))
+      && /^[0-9a-f]{40}$/.test(g.owner.revision) && /^gen_china_\d+_\d+$/.test(g.generationId)
+      && g.generationId==='gen_china_'+g.owner.runId+'_'+g.owner.attempt,'live_reference');
+    return Object.freeze({kind:'live-generation',generation:g});
   }
   need(sourceSelection && Object.keys(sourceSelection).sort().join(',') === 'generation,kind'
     && sourceSelection.kind === 'accepted-generation', 'source_selection');
@@ -94,8 +105,10 @@ export async function restoreChinaPreparationSource({plan, sourceSelection, stor
 }
 
 function runtimeProof(runtimeRoot, plan) {
-  if (Object.hasOwn(plan,'preparationBinding')) return verifyManagementPreparationCheckout(runtimeRoot,plan);
+
   const git = args => execFileSync('git', ['--no-optional-locks', ...args], {cwd: runtimeRoot, encoding: 'utf8', maxBuffer: 32 * 1024 ** 2, stdio: ['ignore', 'pipe', 'pipe']});
+  if (plan.runtimeSha===newPricing) return verifyInvoiceCheckout(git,plan);
+  if (Object.hasOwn(plan,'preparationBinding')) return verifyManagementPreparationCheckout(runtimeRoot,plan);
   need(/^[a-f0-9]{40}$/.test(plan.runtimeSha ?? '') && /^[a-f0-9]{40}$/.test(plan.runtimeTree ?? '') &&
     plan.retainedRuntime === '56d6b94fea70457e0ce2b0820596da9972846b90', 'runtime_plan');
   need(git(['rev-parse', 'HEAD']).trim() === plan.runtimeSha && git(['rev-parse', 'HEAD^{tree}']).trim() === plan.runtimeTree, 'runtime_identity');
@@ -209,8 +222,8 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       runtimeSha: plan.runtimeSha, encyclopedia: plan.encyclopedia, outputDirectory: path.join(scratch, 'context')}));
     need(context.receipt.encyclopedia.indexSha256 === '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c', 'encyclopedia_installed_bytes');
     report.contextReceiptSha256 = context.receiptSha256;
-    const sourceOwner = selection.kind === 'accepted-generation' ? ownerCopy(selection.generation.owner) : selection.owner;
-    const sourceStorage = selection.kind === 'accepted-generation'
+    const sourceOwner = selection.kind !== 'initial-saved-source' ? ownerCopy(selection.generation.owner) : selection.owner;
+    const sourceStorage = selection.kind !== 'initial-saved-source'
       ? await capabilitiesForRun.generationStorage(sourceOwner)
       : await capabilitiesForRun.initialSourceStorage(sourceOwner);
     const savedSourceDirectory = path.join(scratch, 'saved-source');
@@ -245,7 +258,7 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       try {
         if(journalReader)await onProgress({phase:'china_journal_62_verified'});
         let checkpointStorage;
-        if (useChangeCheckpoint && !journalReader && selection.kind === 'accepted-generation') {
+        if (useChangeCheckpoint && !journalReader && selection.kind !== 'initial-saved-source') {
           const {privateChangeSlots} = await import('./china-change-checkpoint.mjs');
           try { checkpointStorage = privateChangeSlots(); }
           catch { await onProgress({phase:'china_change_cache_bypassed'}); }

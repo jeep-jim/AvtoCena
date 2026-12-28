@@ -119,6 +119,35 @@ class EuropeDataHostTests(unittest.TestCase):
         replacement['supersededBootstrap']=copy.deepcopy(old['generation'])
         return old,old_payloads,previous,replacement,payloads
 
+    def test_confirmed_web_readers_require_the_exact_serving_chain(self):
+        history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
+                 host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
+                 host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
+                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_INITIAL_RUNTIME,host.JAPAN_NATIONAL_RUNTIME,
+                 host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME,host.JAPAN_LIFECYCLE_RUNTIME,host.JAPAN_FIRST_RESULTS_RUNTIME,
+                 host.JAPAN_ACCEPTED_RUNTIME,host.JAPAN_RECOVERY_RUNTIME,host.CATALOG_SEARCH_RUNTIME]
+        runtimes = ('f9b2af5f42fe98c222592dcd06eec601e203e534',
+                    'eef58928b89550c8a9e935441e91538d3191971f',
+                    '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
+                    '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
+                    'b074442b85a9a7efcd00d7d21daf8617d810e58d',
+                    '318a46d56d2589db8210427aa581473da73370a5',
+                    'd082325924a10f159f6aae3a3c0c58ef813e5d6c')
+        for runtime in runtimes:
+            with self.subTest(runtime=runtime):
+                self.runtime['release'] = runtime
+                with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+                    self.session().observe({'runtimeSha': history[0]})
+                with self.assertRaisesRegex(RuntimeError, 'observe_input'):
+                    self.session().observe({'runtimeShas': list(reversed(history))})
+                observed = self.session().observe({'runtimeShas': history})
+                self.assertEqual(observed['runtimeSha'], runtime)
+                self.assertIsNone(observed['pointer'])
+        self.runtime['release'] = 'f' * 40
+        with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+            self.session().observe({'runtimeShas': history})
+        self.assertFalse(self.root.exists())
+
     def test_dormant_replacement_preserves_source_files_and_never_advertises_rejected_rollback(self):
         old,old_payloads,previous,plan,payloads=self.supersession()
         session=self.prepare(plan,payloads)
@@ -283,6 +312,33 @@ class EuropeDataHostTests(unittest.TestCase):
         self.assertEqual(pointer['current'],request['plan']['generation'])
         self.assertEqual(pointer['rollback'],previous)
         self.assertTrue(all((session.destination/name).read_bytes()==raw for name,raw in payloads.items()))
+
+    def test_verified_web_resumes_unchanged_europe_stage_after_serving_change(self):
+        history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
+                 host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
+                 host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
+                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_INITIAL_RUNTIME,host.JAPAN_NATIONAL_RUNTIME,
+                 host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME,host.JAPAN_LIFECYCLE_RUNTIME,host.JAPAN_FIRST_RESULTS_RUNTIME,
+                 host.JAPAN_ACCEPTED_RUNTIME,host.JAPAN_RECOVERY_RUNTIME,host.CATALOG_SEARCH_RUNTIME]
+        self.runtime['release']='aeac41c5a617c3c48217f7a9032628754070774f'
+        previous={'generationId':'gen_europe_100_1','manifestSha256':'e'*64}
+        plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
+        initial=self.session();initial.init(plan)
+        self.upload(initial,'GENERATION.json',payloads['GENERATION.json']);initial.close()
+        self.runtime['release']='61c95691298392332cf16987bd7a3d09f3595689'
+        with self.assertRaisesRegex(RuntimeError,'runtime_changed'):
+            self.session().observe({'runtimeSha': history[0]})
+        resume=self.session()
+        next_plan=dict(plan,runtimeSha=self.runtime['release'])
+        with self.assertRaisesRegex(RuntimeError,'observe_input'):
+            resume.resume(dict(plan=next_plan,preparedRuntimeSha=history[0],runtimeShas=list(reversed(history))))
+        result=resume.resume(dict(plan=next_plan,preparedRuntimeSha=history[0],runtimeShas=history))
+        self.assertEqual(result['received'],{'GENERATION.json':len(payloads['GENERATION.json'])})
+        self.assertEqual(host.read_pointer()[0]['current'],previous)
+        for name,raw in payloads.items():
+            if name not in result['received']:self.upload(resume,name,raw)
+        resume.finish();resume.publish()
+        self.assertEqual(host.read_pointer()[0]['rollback'],previous)
 
     def test_recovery_refuses_foreign_or_reversed_history_and_changed_journal_without_touching_staging(self):
         request,payloads,previous,first=self.interrupted_live_stage()

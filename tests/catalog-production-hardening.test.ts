@@ -4,7 +4,7 @@ import test from "node:test";
 import { dubizzleListPageCandidates, parseDubizzleAlgoliaHit, parseDubizzleLabelBoundDetailFields } from "../apps/web/lib/catalog/dubizzle-exact-source";
 
 const workflow = fs.readFileSync(new URL("../.github/workflows/catalog-v2-production.yml", import.meta.url), "utf8");
-const cleanupWorkflow = fs.readFileSync(new URL("../.github/workflows/catalog-storage-cleanup.yml", import.meta.url), "utf8");
+const cleanupWorkflow = fs.readFileSync(new URL("../.github/workflows/reg-daily-retention.yml", import.meta.url), "utf8");
 const prestigeRepairWorkflow = fs.readFileSync(new URL("../.github/workflows/catalog-v6-prestige-repair.yml", import.meta.url), "utf8");
 const audit = fs.readFileSync(new URL("../scripts/catalog-audit-vehicle-knowledge.mjs", import.meta.url), "utf8");
 const postPersistAudit = fs.readFileSync(new URL("../scripts/catalog-live-postpersist-audit.mjs", import.meta.url), "utf8");
@@ -307,13 +307,13 @@ test("daily cleanup keeps a bounded six-hour grace while preserving both live ma
   assert.match(cleanup, /plannedDeletes > MAX_DELETES/);
   assert.match(cleanupWorkflow, /^\s*schedule:\s*$/m);
   assert.doesNotMatch(cleanupWorkflow, /cron: "40 2 \* \* \*"/);
-  assert.match(cleanupWorkflow, /catalog-storage-maintenance\.mjs/);
-  assert.match(cleanupWorkflow, /cron: "0 4 \* \* \*"/);
+  assert.match(cleanupWorkflow, /reg-clean-catalog\.mjs/);
+  assert.match(cleanupWorkflow, /cron: '0 4 \* \* \*'/);
   assert.match(cleanup, /version: 5/);
-  assert.match(cleanupWorkflow, /CATALOG_STORAGE_CLEANUP_DRY_RUN: "false"/);
-  assert.match(cleanupWorkflow, /CATALOG_STORAGE_KEEP_GENERATIONS: "2"/);
-  assert.match(cleanupWorkflow, /CATALOG_STORAGE_EMERGENCY: "false"/);
-  assert.match(cleanupWorkflow, /CATALOG_STORAGE_CLEANUP_GRACE_MS: "21600000"/);
+  assert.match(cleanupWorkflow, /mode:'plan',maxDeletes:20000/);
+  assert.match(cleanupWorkflow, /report.plan.selectedObjects<=20000/);
+  assert.match(cleanupWorkflow, /mode:'apply',maxDeletes:20000,expectedPlanDigest:report.plan.selectionDigest/);
+  assert.match(cleanupWorkflow, /reg-retention-plan\.test\.mjs/);
   assert.match(cleanupWorkflow, /group: catalog-object-storage-cleanup/);
   assert.doesNotMatch(cleanupWorkflow, /group: catalog-live-daily-working-markets/);
   assert.match(cleanup, /const MIN_GRACE_MS = EMERGENCY \? 0 : 6 \* 60 \* 60 \* 1_000/);
@@ -438,13 +438,16 @@ test("Dubizzle refuses semantic inference when Car Overview labels are absent", 
   assert.deepEqual(fields, {});
 });
 
-test("customs engine uses the calendar-2026 coefficient columns rather than the next-year columns", () => {
+test("customs engine keeps separate archived 2026 and default 2027 coefficient columns", () => {
+  const nextYear = customs.slice(customs.indexOf("const EV_2027"));
+  assert.match(nextYear, /\[58\.84, 44\.05, 77\.48\]/);
+  assert.match(nextYear, /\[228, 144\.14, 207\.37\]/);
   assert.match(customs, /\[58\.84, 40\.04, 70\.44\]/);
   assert.match(customs, /\[139\.75, 45, 74\.64\]/);
   assert.match(customs, /\[117\.68, 112\.52, 170\.36\]/);
   assert.match(customs, /\[228, 131\.04, 188\.52\]/);
-  assert.doesNotMatch(customs, /\[58\.84, 44\.05, 77\.48\]/);
-  assert.doesNotMatch(customs, /\[228, 144\.14, 207\.37\]/);
+  assert.doesNotMatch(customs.split("const EV_2027")[0], /\[58\.84, 44\.05, 77\.48\]/);
+  assert.doesNotMatch(customs.split("const EV_2027")[0], /\[228, 144\.14, 207\.37\]/);
 });
 
 test("production control document fixes the CRM readiness gate", () => {

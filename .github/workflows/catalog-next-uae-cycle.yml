@@ -2,7 +2,9 @@ name: Refresh independent UAE catalog
 on:
   push:
     branches: [main]
-    paths: [.github/market-runs/catalog-next-uae-cycle.json]
+    paths:
+      - .github/market-runs/catalog-next-uae-cycle.json
+      - .github/market-runs/uae-management-pricing-52146659834.json
   schedule:
     # Check elapsed 48 hours. An hourly clock avoids day-of-month resets and
     # a delayed prior run accidentally turning the cadence into three days.
@@ -42,6 +44,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -81,3 +86,7 @@ jobs:
           path: catalog-next-uae-cycle-report.json
           if-no-files-found: ignore
           retention-days: 14
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

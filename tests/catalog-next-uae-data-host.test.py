@@ -119,6 +119,31 @@ class UaeDataHostTests(unittest.TestCase):
         replacement['supersededBootstrap']=copy.deepcopy(old['generation'])
         return old,old_payloads,previous,replacement,payloads
 
+    def test_confirmed_web_readers_require_the_exact_serving_chain(self):
+        history = list(host.UAE_REVIEWED_JAPAN_FIRST_RESULTS_SERVING_CHAIN) + [
+            host.JAPAN_ACCEPTED_RUNTIME, host.JAPAN_RECOVERY_RUNTIME, host.CATALOG_SEARCH_RUNTIME]
+        runtimes = ('f9b2af5f42fe98c222592dcd06eec601e203e534',
+                    'eef58928b89550c8a9e935441e91538d3191971f',
+                    '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
+                    '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
+                    'b074442b85a9a7efcd00d7d21daf8617d810e58d',
+                    '318a46d56d2589db8210427aa581473da73370a5',
+                    'd082325924a10f159f6aae3a3c0c58ef813e5d6c')
+        for runtime in runtimes:
+            with self.subTest(runtime=runtime):
+                self.runtime['release'] = runtime
+                with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+                    self.session().observe({'runtimeSha': history[0]})
+                with self.assertRaisesRegex(RuntimeError, 'observe_input'):
+                    self.session().observe({'runtimeShas': list(reversed(history))})
+                observed = self.session().observe({'runtimeShas': history})
+                self.assertEqual(observed['runtimeSha'], runtime)
+                self.assertIsNone(observed['pointer'])
+        self.runtime['release'] = 'f' * 40
+        with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+            self.session().observe({'runtimeShas': history})
+        self.assertFalse(self.root.exists())
+
     def test_dormant_replacement_preserves_source_files_and_never_advertises_rejected_rollback(self):
         old,old_payloads,previous,plan,payloads=self.supersession()
         session=self.prepare(plan,payloads)

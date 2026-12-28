@@ -61,7 +61,7 @@ test("manual parity audit checks all six live markets without an automatic deplo
   assert.match(postDeployWorkflow, /if \[\[ "\$market" == japan \]\]; then sample_size=5; fi/);
   assert.match(postDeployWorkflow, /jq -e '\.total > 0 and \(\.items \| length\) > 0'/);
   assert.match(postDeployWorkflow, /cars\?market=\$market/);
-  assert.match(postDeployWorkflow, /context:\"deploy\/yandex\"/);
+  assert.match(postDeployWorkflow, /context:\"deploy\/catalog\"/);
   assert.match(postDeployWorkflow, /six-market catalog parity failed/);
 });
 

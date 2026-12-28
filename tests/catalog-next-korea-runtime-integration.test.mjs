@@ -73,6 +73,26 @@ test('packed local source restores all reports into a real 40-row Korea generati
   const fxReceipt={version:1,market:'korea',runId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',pricingAsOf,observedAt:pricingAsOf,
     rates:Object.fromEntries(quotes.map(quote=>[quote.currency,quote]))};
   const fxBatch=rates.importCatalogFxBatch({receipt:fxReceipt,receiptSha256:digest(fxReceipt)},digest(fxReceipt));
+  if (process.env.KOREA_TEST_PRICING_REPAIR === '1') {
+    const {safePublicPricing}=await fromRuntime('apps/web/lib/catalog/safe-public-pricing.ts');
+    const {freezeKoreaPriceBatch}=await fromRuntime('scripts/catalog-next/korea-pricing-worker-prices.mjs');
+    const offer={id:'0'.repeat(24), market:'korea', sourceId:'encar_direct', sourceOfferId:'41000099',
+      status:'active', make:'Hyundai', model:'Avante', sourceTitle:'Hyundai Avante Hybrid',
+      year:2023, fuel:'petrol', powertrainKind:'combustion', updatedAt:pricingAsOf,
+      sourcePrice:null, sourceCurrency:'KRW', catalogPricingMode:'seller', photoUrls:[]};
+    const safe=safePublicPricing(offer);
+    assert.equal(safe.catalogPricingMode,'seller');
+    assert.equal(safe.powertrainKind,'other_hybrid');
+    assert.equal(safe.calculationSnapshot.currencyRate,undefined);
+    const [prepared]=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(
+      editorial,()=>freezeKoreaPriceBatch([offer],fxBatch)));
+    assert.equal(prepared.priceState,'unpriced');
+    assert.equal(prepared.full.totalRub,null);
+    assert.equal(prepared.full.calculationSnapshot.currencyRate,undefined);
+    const malformed={...offer,calculationSnapshot:{currencyRate:{}}};
+    await assert.rejects(rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(
+      editorial,()=>freezeKoreaPriceBatch([malformed],fxBatch))),/korea_pricing_unsealed_rate/);
+  }
   let requests=0,writes=0,visitorReads=0,visitor=false;
   t.mock.method(globalThis,'fetch',async()=>{requests++;assert.fail('No live provider or FX request is allowed');});
   const storage=data.getJsonStorage(),readJson=storage.readJson.bind(storage);

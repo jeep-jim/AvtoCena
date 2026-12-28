@@ -1,0 +1,28 @@
+name: Morning capacity report
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/operations-morning-1228.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: morning-capacity-report
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'jeep-jim/AvtoCena' && github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 12
+    steps:
+      - name: Verify persisted VTB history after a fresh China offer request
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          set -euo pipefail
+          aws --ca-bundle /etc/ssl/certs/ca-certificates.crt --endpoint-url https://s3.regru.cloud s3api get-object --bucket avtocena-staging-8120751 --key migration-staging/full-20261011/markets/rates/vtb-online-cny.json "$RUNNER_TEMP/history.json" >/dev/null
+          jq -e '.version==1 and (.quotes|length)>0 and .quotes[0].rateSource=="vtb_online" and .quotes[0].effectiveRate>0' "$RUNNER_TEMP/history.json"
+          jq -c '"HOST " + ({entries:(.quotes|length), latest:(.quotes[0]|{effectiveRate,previousEffectiveRate,rateDate,collected})}|tostring)' -r "$RUNNER_TEMP/history.json"

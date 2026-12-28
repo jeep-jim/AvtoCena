@@ -21,10 +21,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - id: detect
         run: |
           node --test tests/check-web-domains.test.mjs
           echo "domains=$(node scripts/check-web-domains.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   verify:
     needs: scope
     strategy:
@@ -40,8 +47,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
       - run: npm ci
       - run: node scripts/check-web-domains.mjs "${{ matrix.domain }}"
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
+          slot: ${{ strategy.job-index }}

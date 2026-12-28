@@ -163,6 +163,8 @@ test('fresh current, rollback, prepared intent, reader pin or expired lease prev
     };
     const result = await x.maintain();
     assert.equal(result.completed,false); assert.match(result.errorCode,/protected|lease_expired/);
+    assert.deepEqual(result.protection,mode==='lease' ? undefined : {completionPins:false,
+      current:mode==='current',rollback:mode==='rollback',prepared:mode==='prepared',reader:mode==='pin'});
     assert.equal(x.events.filter(event => event.op === 'remove_started').length,0);
     assert.ok(x.markers.every(key => x.f.objects.has(key))); assert.equal(result.pending,1); x.f.assertForeign();
   });

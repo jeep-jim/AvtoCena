@@ -7,8 +7,8 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
-import {createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
-import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
+import {europeObservationSwitches,aleadoObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
+import {assessNativeFreshness,assessAleadoFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
 import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
   HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
 import {DETAIL_REFRESH,parseDetailRefreshCheckpoint} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
@@ -24,7 +24,7 @@ const absent=()=>({found:false,etag:null,sha256:null,value:null});
 const observation=value=>({found:true,etag:'"'+hash(bytes(value))+'"',sha256:hash(bytes(value)),value});
 const owner={runId:'101',attempt:'1',revision:SHA};
 function controls(){const value=defaultCollectionControls();
-  for(const id of ['encar_feed','ajes_japan_feed','mobilede_feed'])value.sources[id]={enabled:true,enabledAt:null,disabledAt:null,changedBy:null};
+  for(const id of ['encar_feed','ajes_japan_feed','aleado_japan_feed','mobilede_feed'])value.sources[id]={enabled:true,enabledAt:null,disabledAt:null,changedBy:null};
   return value;
 }
 function workflow(market,extra={}){return {path:'.github/workflows/'+NATIVE_HEALTH_WORKFLOWS[market].file,state:'active',
@@ -73,11 +73,18 @@ test('the existing trigger interval permits a normal due cycle to start',()=>{
   assert.equal(result.status,'due');assert.equal(result.failure,false);
 });
 test('China follows the native 21:00 Krasnoyarsk window, not a replacement 24-hour age rule',()=>{
-  const source=NOW-DAY+5*60000,state=chinaSnapshot(source);
+  const source=NOW-DAY+5*60000,state={webHealthy:true,generationId:'gen_china_101_1',sourceObservedAt:iso(source),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW};
+  assert.equal(assess('china',{snapshot:chinaSnapshot()}).status,'unknown');
   const result=assess('china',{snapshot:state});
   assert.equal(result.status,'due');assert.equal(result.source.dueAt,iso(NOW));
   assert.ok(result.source.ageMs<DAY);
   assert.equal(assess('china',{snapshot:state,now:NOW-30000}).status,'not_due');
+  const unavailable=assess('china',{snapshot:{...state,webHealthy:false}});
+  assert.equal(unavailable.reason,'web_health_unconfirmed');
+  assert.equal(unavailable.accepted.generationId,state.generationId);
+  const late=assess('china',{snapshot:state,now:NOW-30000,workflow:workflow('china',{lastScheduledAt:iso(NOW-7*HOUR)})});
+  assert.equal(late.status,'schedule_missing');
+  assert.match(nativeFreshnessSummary(nativeFreshnessReport([late],{checkedAt:iso(NOW)})),/china .*within_interval .*schedule_missing/);
 });
 test('a failed ordinary run after due is actionable; an older failure is not a fresh failure',()=>{
   const failed=workflow('korea',{latestRun:{id:'123',status:'completed',conclusion:'failure',event:'schedule',startedAt:iso(NOW-30000)}});
@@ -230,12 +237,15 @@ test('real private readers observe canonical native states with only exact GETs 
   const fake=transport(objectFixture()),before=[...fake.objects].map(([key,data])=>[key,hash(data)]);
   const reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,
+    readChina:async()=>({webHealthy:true,generationId:'gen_china_102_1',sourceObservedAt:iso(NOW),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW+DAY}),
+    readAleado:async()=>aleadoObservation(NOW),
     readWorkflow:async market=>workflow(market)});
   assert.equal(report.markets.find(row=>row.market==='korea').status,'not_due');
-  assert.equal(report.markets.find(row=>row.market==='china').status,'due');
+  assert.equal(report.markets.find(row=>row.market==='china').status,'not_due');
+  assert.ok(!fake.calls.some(row=>row.url.includes('/china/')||row.url.includes(DETAIL_REFRESH.checkpointKey)));
   assert.equal(report.markets.find(row=>row.market==='georgia').status,'unknown');
-  assert.equal(report.markets.find(row=>row.market==='japan').status,'not_due');
-  assert.ok(fake.calls.length>40);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
+  assert.equal(report.markets.find(row=>row.market==='japan').sections.sold.status,'accepted');
+  assert.ok(fake.calls.length>=30);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
   assert.deepEqual([...fake.objects].map(([key,data])=>[key,hash(data)]),before);
   assert.deepEqual(report.mutations,{storageWrites:0,providerRequests:0,hostRequests:0,workflowDispatches:0});
   assert.doesNotMatch(JSON.stringify(report),/synthetic-secret|publicationNonce|test-owner|sourceRoot|etag|holder/);
@@ -254,6 +264,7 @@ test('malformed native state and loss of private ACL produce unknown observation
   const fake=transport(objects),reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   await assert.rejects(reader.state('korea'));
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,readWorkflow:async market=>workflow(market)});
+  assert.equal(report.markets.find(row=>row.market==='china').status,'unknown');
   assert.equal(report.markets.find(row=>row.market==='korea').status,'unknown');assert.ok(report.unknowns.includes('korea'));
   const denied=createNativeFreshnessReader({environment,clock:()=>NOW,fetcher:async()=>new Response('<foreign-owner/>')});
   await assert.rejects(denied.state('uae'));
@@ -416,11 +427,17 @@ test('an unchanged old marker preserves an ordinary trusted observer code push a
     await fs.writeFile(eventPath,JSON.stringify({...event,...changes}));await assert.rejects(verify(),/native_freshness_push_event/);
   }
 }));
-test('observer workflow has its own lane and no release, host, provider or Actions write capability',async()=>{
+test('observer workflow has its own lane and a fixed China observation and no release, provider or Actions write capability',async()=>{
   const workflow=await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml',import.meta.url),'utf8');
   assert.match(workflow,/actions: read/);assert.match(workflow,/group: catalog-next-native-freshness-observer/);
-  assert.doesNotMatch(workflow,/SSH|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
+  assert.match(workflow,/timeout 90 bash scripts\/operations\/observe-reg-catalog\.sh china /);
+  assert.equal(workflow.match(/secrets.REGCLOUD_SSH_KEY/g).length,1);
+  assert.doesNotMatch(workflow,/python3 .* publish|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
+  assert.doesNotMatch(workflow,/Refresh existing Japan detail cache/);
+  const aleado=workflow.split('\n').filter(line=>line.includes('observe-reg-catalog.sh aleado '));
+  assert.equal(aleado.length,1);
+  assert.match(aleado[0],/timeout 90 bash .*observe-reg-catalog\.sh aleado .*aleado-active\.json\.tmp/);
   assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
 });
@@ -468,4 +485,110 @@ test('missing triggers stay visible independently of source age and unknown work
   assert.equal(late.scheduleMissing,true);
   assert.equal(late.source.due,true);
   assert.equal(assess('korea',{workflow:null}).scheduleMissing,null);
+});
+
+test('Europe observation reads actual paid feed controls and never infers a missing flag',()=>{
+  const v={version:1,markets:{europe:{enabled:true}},sources:{mobilede_feed:{enabled:false}}};
+  assert.equal(europeObservationSwitches(v).sources.mobilede_feed.enabled,false);
+  v.sources.mobilede_feed.enabled=true;
+  assert.equal(europeObservationSwitches(v).sources.mobilede_feed.enabled,true);
+  delete v.sources.mobilede_feed;
+  assert.throws(()=>europeObservationSwitches(v),/controls_unknown/);
+});
+
+test('China mount observation bounds connection retry and preserves host authentication', async () => {
+  const workflow = await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml', import.meta.url), 'utf8');
+  const helper = await fs.readFile(new URL('../scripts/operations/observe-reg-catalog.sh', import.meta.url), 'utf8');
+  const commands = workflow.split('\n').filter(line => line.includes('timeout 90 bash scripts/operations/observe-reg-catalog.sh china '));
+  assert.equal(commands.length, 1);
+  assert.match(commands[0], /"\$GITHUB_WORKSPACE\/docs\/operations\/regcloud-staging-known-hosts"/);
+  assert.match(helper, /-o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3/);
+  assert.match(helper, /-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=\$known_hosts"/);
+  assert.match(helper, /china\) program=scripts\/catalog-next\/china-live\.py; command='timeout 75 python3 -I - observe'/);
+  assert.match(helper, /aleado\) program=scripts\/catalog-next\/aleado-live-observe\.py; command='timeout 75 python3 -I -'/);
+  assert.doesNotMatch(helper, /python3 .* publish|workflow_dispatch|curl|actions: write/);
+});
+
+
+function aleadoObservation(now, {trades=now,sold=now}={}) {
+  return {kind:'aleado-live-observation-v1',status:'observed',provider:'aleado',releaseSha:SHA,
+    sections:{
+      trades:{publishedAt:trades===null?null:Math.floor(trades/1000),rows:2681},
+      sold:{publishedAt:sold===null?null:Math.floor(sold/1000),rows:630747},
+    }};
+}
+
+test('Aleado reads both public sections independently and ignores the old source switch',()=>{
+  const now=Date.parse('2026-12-27T14:56:00Z'),owner=controls();
+  owner.sources.ajes_japan_feed.enabled=false;
+  const observation=aleadoObservation(now,{sold:Date.parse('2026-12-25T12:00:00Z')});
+  const input={observation,controls:owner,workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};
+  const result=assessAleadoFreshness(input);
+  assert.equal(result.status,'not_due');
+  assert.equal(result.sections.trades.rows,2681);
+  assert.equal(result.sections.sold.rows,630747);
+  assert.equal(result.sections.sold.status,'accepted');
+  assert.match(nativeFreshnessSummary(nativeFreshnessReport([result],{checkedAt:iso(now)})),/Japan Aleado public sections/);
+  owner.sources.aleado_japan_feed.enabled=false;
+  assert.equal(assessAleadoFreshness(input).status,'paused');
+});
+
+test('Aleado protects the reserved daily slots and never treats absent receipts as fresh',()=>{
+  const now=Date.parse('2026-12-27T08:42:00Z');
+  const scheduled=workflow('japan',{lastScheduledAt:iso(now-HOUR)});
+  const older=aleadoObservation(now,{trades:Date.parse('2026-12-26T20:00:00Z')});
+  const input={observation:older,controls:controls(),workflow:scheduled,now};
+  assert.equal(assessAleadoFreshness(input).sections.trades.status,'awaiting_slot');
+  assert.equal(assessAleadoFreshness({...input,now:now+60000}).sections.trades.status,'overdue');
+  assert.equal(assessAleadoFreshness({...input,observation:aleadoObservation(now,{sold:null})}).reason,'aleado_section_receipt_unavailable');
+  assert.equal(assessAleadoFreshness({...input,observation:{...older,provider:'aj'}}).observationComplete,false);
+  assert.equal(assessAleadoFreshness({...input,observation:{kind:older.kind,status:'busy'}}).reason,'aleado_import_lock_held');
+});
+
+test('Aleado sold section uses Krasnoyarsk month rollover and its own duration',()=>{
+  const now=Date.parse('2026-12-31T22:00:00Z');
+  const input={controls:controls(),workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};
+  const sold=Date.parse('2026-12-27T10:00:00Z');
+  const stale=assessAleadoFreshness({...input,observation:aleadoObservation(now,{sold})});
+  assert.equal(stale.sections.trades.status,'accepted');
+  assert.equal(stale.sections.sold.status,'overdue');
+  assert.equal(stale.failure,true);
+});
+
+
+test('Aleado observation projects only the installed source switch and never falls back to the controller schema',()=>{
+  const saved={version:1,markets:{japan:{enabled:true}},sources:{
+    aleado_japan_feed:{enabled:true},ajes_japan_feed:{enabled:'invalid'},
+  }};
+  assert.deepEqual(aleadoObservationSwitches(saved),{
+    markets:{japan:{enabled:true}},sources:{aleado_japan_feed:{enabled:true}},
+  });
+  saved.sources.aleado_japan_feed.enabled=false;
+  assert.equal(aleadoObservationSwitches(saved).sources.aleado_japan_feed.enabled,false);
+  delete saved.sources.aleado_japan_feed;
+  assert.throws(()=>aleadoObservationSwitches(saved),/controls_unknown/);
+});
+
+test('hourly schedule gaps stay visible and escalate at the deadline or full run window',()=>{
+  const check=(gap,age)=>assess('korea',{snapshot:snapshot('korea',NOW-age*HOUR),
+    workflow:workflow('korea',{lastScheduledAt:iso(NOW-gap*HOUR)})});
+  const early=check(3,12);
+  assert.equal(early.scheduleMissing,true);
+  assert.equal(early.failure,false);
+  assert.equal(check(6,12).failure,true);
+  assert.equal(check(3,47).failure,true);
+  assert.equal(check(3,49).status,'overdue');
+});
+
+test('only verified zero MyAuto carry-over in AutoPapa-only mode has no age to check',()=>{
+ const coverage={mode:'provider_preserving',marketCoverageComplete:false,providers:[
+  {sourceId:'autopapa_georgia_open',status:'captured_complete',sourceObservedAt:iso(NOW-HOUR),sourceCount:100},
+  {sourceId:'myauto_georgia_list',status:'retained_previous',sourceObservedAt:null,sourceCount:0}]};
+ const read=()=>assess('georgia',{georgiaMode:'provider-preserving',coverage});
+ assert.equal(read().sourceCoverage.providers[1].freshness,'empty_retained');
+ assert.equal(read().sourceCoverage.marketCoverageComplete,false);
+ assert.equal(read().observationComplete,true);
+ assert.equal(assess('georgia',{coverage,georgiaMode:'complete'}).observationComplete,false);
+ coverage.providers[1].sourceCount=1;
+ assert.equal(read().observationComplete,false);
 });

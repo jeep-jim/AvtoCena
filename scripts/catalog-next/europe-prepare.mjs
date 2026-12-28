@@ -1,4 +1,4 @@
-import {acceptsWebReader,catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
+import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -35,7 +35,7 @@ import {createEuropeSourceDiskCapture} from './europe-source-disk.mjs';
 import {saveEuropeSourceArchive} from './europe-source-archive.mjs';
 import {validateEuropeCompleteSourceReference,restoreEuropeCompleteSource} from './europe-source-reuse.mjs';
 import {safeEuropeImmutableDiagnostic} from './europe-immutable-write.mjs';
-import {isEuropeSourceReadFailureCode} from './europe-cycle-recovery.mjs';
+import {acceptsEuropeWebReader,isEuropeSourceReadFailureCode} from './europe-cycle-recovery.mjs';
 import {materializeEuropeRuntimeContext,createEuropeRuntimeReader} from './europe-runtime-context.mjs';
 import {managementArchiveInputs} from './runtime-management-context.mjs';
 import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs';
@@ -185,7 +185,7 @@ export function europeServingObservationParameters(runtimeShas) {
 export function checkedEuropeServingRuntimeObservation(observed,runtimeShas) {
   europeServingObservationParameters(runtimeShas);
   need(observed?.version === 1 && observed.kind === 'europe-host-observation-v1'
-    && acceptsWebReader(runtimeShas,observed.runtimeSha),'serving_runtime_observation');
+    && acceptsEuropeWebReader(runtimeShas,observed.runtimeSha),'serving_runtime_observation');
   return observed.runtimeSha;
 }
 

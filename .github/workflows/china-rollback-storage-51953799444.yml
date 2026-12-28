@@ -1,0 +1,137 @@
+name: Verify China rollback generation in REG Object Storage
+on:
+  pull_request:
+    paths: ['.github/workflows/china-rollback-storage-51953799444.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/china-rollback-storage-51953799444.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 11f923fd915a4b37f632c680f1de8d5c5c18ec40
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-private-generation.test.mjs
+  restore:
+    needs: contracts
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 11f923fd915a4b37f632c680f1de8d5c5c18ec40
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - name: Restore and verify the exact previous China generation on the runner
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          node --import tsx --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {mkdtemp, readFile, rm, statfs, writeFile} from 'node:fs/promises';
+          import path from 'node:path';
+          import {DatabaseSync} from 'node:sqlite';
+          import {createPrivateChinaGenerationStorage} from './scripts/catalog-next/generation-storage.mjs';
+          import {restorePrivateChinaGeneration} from './scripts/catalog-next/private-generation.mjs';
+
+          const expected = {
+            owner: {runId: '51953799444', attempt: '1', revision: 'd40aab33bbff564b798df2cabfe436b1f4d275eb'},
+            generationId: 'gen_china_51953799444_1',
+            manifestSha256: '4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f',
+            receiptSha256: '78916e881eeeb6008e0497bbdb47389e658ddbef359f6b13ec302b526ba5c5ff',
+            sourceDescriptorSha256: '8e105dc73cd11b0a235863000c05f7c2968b88404870b51477a2f0017a051a19',
+            runtimeSha: 'c867fbba0115baa8b4013ad40999cc782713e62e',
+            sourceObservedAt: '2026-12-26T13:46:32.002Z',
+            rows: 226773,
+          };
+          const names = ['GENERATION.json', 'SOURCE.json', 'details.sqlite', 'query.sqlite',
+            'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson'];
+          const temp = process.env.RUNNER_TEMP;
+          let dir;
+          let phase = 'runner_space';
+          let reads = 0;
+          const report = {kind: 'china-rollback-storage-verification-v1',
+            generationId: expected.generationId, completed: false};
+          try {
+            const disk = await statfs(temp);
+            assert.ok(disk.bsize * disk.bavail > 12_000_000_000);
+            dir = await mkdtemp(path.join(temp, 'china-rollback-'));
+            phase = 'storage_restore';
+            const transport = createPrivateChinaGenerationStorage({
+              owner: expected.owner,
+              fetcher: async (url, options) => {
+                assert.equal(options?.method, 'GET');
+                assert.equal(new URL(url).origin, process.env.YC_OBJECT_STORAGE_ENDPOINT);
+                reads++;
+                return fetch(url, {...options, redirect: 'error'});
+              },
+            });
+            const {receipt, paths} = await restorePrivateChinaGeneration({
+              storage: {assertPrivateBucket: transport.assertPrivateBucket, getBinary: transport.getBinary},
+              owner: expected.owner,
+              expectedReceiptSha256: expected.receiptSha256,
+              outputDirectory: path.join(dir, 'generation'),
+              names,
+            });
+            phase = 'identity';
+            assert.equal(receipt.binding.sourceDescriptorSha256, expected.sourceDescriptorSha256);
+            assert.equal(receipt.binding.generationManifestSha256, expected.manifestSha256);
+            const manifest = JSON.parse(await readFile(paths['GENERATION.json'], 'utf8'));
+            assert.equal(manifest.market, 'china');
+            assert.equal(manifest.prepared, true);
+            assert.equal(manifest.generationId, expected.generationId);
+            assert.equal(manifest.runtimeSha, expected.runtimeSha);
+            assert.equal(manifest.source.sourceObservedAt, expected.sourceObservedAt);
+            assert.equal(manifest.rows, expected.rows);
+            phase = 'sqlite';
+            for (const name of ['details.sqlite', 'query.sqlite']) {
+              const database = new DatabaseSync(paths[name], {readOnly: true});
+              try {
+                assert.equal(database.prepare('PRAGMA quick_check(1)').get()?.quick_check, 'ok');
+              } finally {
+                database.close();
+              }
+            }
+            Object.assign(report, {completed: true, filesVerified: names.length, sqliteVerified: 2,
+              rows: manifest.rows, sourceObservedAt: expected.sourceObservedAt,
+              manifestSha256: expected.manifestSha256, receiptSha256: expected.receiptSha256});
+          } catch (error) {
+            const allowed = /^(?:china_generation_storage_|china_private_generation_)[a-z_]+$/;
+            report.failure = allowed.test(error?.message) ? error.message : phase;
+            process.exitCode = 1;
+          } finally {
+            if (dir) await rm(dir, {recursive: true, force: true});
+            report.storageReads = reads;
+            report.storageWrites = 0;
+            report.finishedAt = new Date().toISOString();
+            await writeFile(path.join(temp, 'china-rollback-storage-report.json'), JSON.stringify(report) + '\n', {flag: 'wx'});
+            console.log(JSON.stringify(report));
+          }
+          NODE
+      - name: Retain the bounded verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: china-rollback-storage-51953799444
+          path: ${{ runner.temp }}/china-rollback-storage-report.json
+          if-no-files-found: error
+          retention-days: 7

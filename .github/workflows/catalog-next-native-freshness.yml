@@ -4,9 +4,13 @@ on:
     branches: [main]
     paths:
       - .github/workflows/catalog-next-native-freshness.yml
+      - scripts/catalog-next/aleado-live-observe.py
+      - scripts/operations/observe-reg-catalog.sh
       - scripts/catalog-next/native-freshness.mjs
       - scripts/catalog-next/native-freshness-readonly.mjs
       - scripts/catalog-next/native-freshness-entry.mjs
+      - tests/aleado-live-observe.py
+      - tests/observe-reg-catalog-ssh.py
       - tests/catalog-next-native-freshness.test.mjs
       - .github/market-runs/catalog-next-native-freshness.json
   schedule:
@@ -20,7 +24,7 @@ on:
       - Refresh independent EUROPE catalog
       - Refresh independent Green catalog
       - Refresh independent Georgia catalog
-      - Refresh existing Japan detail cache with daily sweeps and bounded resumes
+      - Japan Aleado independent import
     types: [completed]
     branches: [main]
 permissions:
@@ -51,8 +55,33 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify observer and read-only boundary before credentials
         run: |
+          python3 -I -B tests/aleado-live-observe.py
+          python3 -I -B tests/observe-reg-catalog-ssh.py
           node --import tsx scripts/catalog-next/native-freshness-entry.mjs --verify
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-native-freshness.test.mjs
+      - name: Read verified active China and Aleado catalogs
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          out="$RUNNER_TEMP/china-active.json"
+          rm -f "$out"
+          # Apply one time limit to the read and any retry after key exchange fails.
+          if timeout 90 bash scripts/operations/observe-reg-catalog.sh china "$key_file" "$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 > "$out.tmp"; then
+            tail -1 "$out.tmp" > "$out"
+          else
+            echo "::warning::China active generation unavailable"
+          fi
+          if timeout 90 bash scripts/operations/observe-reg-catalog.sh aleado "$key_file" "$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 > "$RUNNER_TEMP/aleado-active.json.tmp"; then
+            mv "$RUNNER_TEMP/aleado-active.json.tmp" "$RUNNER_TEMP/aleado-active.json"
+          else
+            echo "::warning::Aleado active generation unavailable"
+          fi
       - name: Observe accepted sources and ordinary workflow state
         env:
           GH_TOKEN: ${{ github.token }}

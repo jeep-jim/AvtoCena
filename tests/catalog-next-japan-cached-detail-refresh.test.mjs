@@ -563,9 +563,10 @@ test('actual marker verifier accepts only the exact parent marker push, never bu
   } finally { await fs.rm(root, {recursive: true, force: true}); }
 });
 
-test('workflow separates offline checks and credentials, fixed marker, hourly resume and no runtime rebuild', async () => {
+test('workflow separates offline checks and credentials, fixed marker, legacy schedule disabled and no runtime rebuild', async () => {
   const source = await fs.readFile(new URL('../.github/workflows/japan-cached-detail-refresh.yml', import.meta.url), 'utf8');
-  assert(source.includes("cron: '" + I.schedule + "'")); assert(source.includes(I.markerPath));
+  assert.doesNotMatch(source,/^\s*schedule:|^\s*-\s*cron:/m);
+  assert.match(source,/^  workflow_dispatch:/m); assert(source.includes(I.markerPath));
   assert(source.indexOf('--verify') < source.indexOf('REGCLOUD_S3_ACCESS_KEY_ID:'));
   assert(source.includes('controller_sha:')); assert(!/X-Real-IP|X-Forwarded-For|npm run build|docker build|dispatch.*release/.test(source));
 });

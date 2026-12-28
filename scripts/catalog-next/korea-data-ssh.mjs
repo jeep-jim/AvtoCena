@@ -52,7 +52,7 @@ export class KoreaDataSshSession {
     need(bytes === undefined || method === 'upload' && Buffer.isBuffer(bytes) && bytes.length <= CHUNK,'upload');
     const id = ++this.sequence;
     const result = new Promise((resolve,reject) => {
-      const timer = setTimeout(() => this.abort(Error('korea_ssh_timeout')),method === 'finish' ? 30 * 60000 : 120000);
+      const timer = setTimeout(() => this.abort(Error('korea_ssh_timeout')),method === 'finish' ? 30 * 60000 : ['verify','verify_reference'].includes(method) ? 8 * 60000 : method === 'observe' ? 3 * 60000 : 120000);
       this.pending = {id,resolve,reject,timer};
     });
     result.catch(() => {});
@@ -99,13 +99,36 @@ export async function openKoreaDataSsh({root,directory,privateKey = process.env.
   const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap);
   const args = ['-F','/dev/null','-T','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',
     '-o','ForwardAgent=no','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=' + known,
-    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10',
+    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10','-o','ConnectionAttempts=2',
     '-o','ClearAllForwardings=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=3',
     'root@151.248.113.177',command];
-  const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
-  const session = new KoreaDataSshSession(child);
-  const timer = setTimeout(() => session.abort(Error('korea_ssh_start_timeout')),30000);
-  try { await session.write(program); await session.ready; return session; }
-  catch (error) { session.abort(error); throw error; }
-  finally { clearTimeout(timer); await fs.rm(key,{force:true}); }
+  try {
+    for(let attempt=1; ;attempt++){
+      const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
+      const session = new KoreaDataSshSession(child);
+      const timer = setTimeout(() => session.abort(Error('korea_ssh_start_timeout')),30000);
+      let denied=false;
+      const guard=part=>{if(/permission denied|host key|bad permissions|invalid format|identification has changed/i.test(String(part)))denied=true;};
+      child.stderr.on('data',guard);
+      try {
+        await session.write(program);
+        await session.ready;
+        return session;
+      } catch(error) {
+        session.abort(error);
+        // No RPC may be replayed. Only reconnect before a ready frame and before any command.
+        if(attempt>=3 || session.isReady || session.sequence!==0 || session.buffer ||
+           !['korea_ssh_closed','korea_ssh_input','korea_ssh_write','korea_ssh_start_timeout'].includes(error?.message)) throw error;
+        let deadline;
+        try {
+          const stopped=await Promise.race([session.exited.then(()=>true),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),3000);})]);
+          if(!stopped || denied || session.isReady || session.buffer) throw error;
+        } finally {clearTimeout(deadline);}
+        await new Promise(resolve=>setTimeout(resolve,attempt*2000));
+      } finally {
+        clearTimeout(timer);
+        child.stderr.removeListener('data',guard);
+      }
+    }
+  } finally { await fs.rm(key,{force:true}); }
 }

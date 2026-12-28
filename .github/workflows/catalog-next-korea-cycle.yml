@@ -42,6 +42,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
@@ -58,6 +61,8 @@ jobs:
         run: |
           KOREA_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
+          KOREA_REPAIRED_RUNTIME_SHA=$(node --input-type=module -e 'import {KOREA_PRICING_REPAIR} from "./scripts/catalog-next/korea-pricing-runtime-repair.mjs"; console.log(KOREA_PRICING_REPAIR.runtimeSha)')
+          KOREA_TEST_PRICING_REPAIR=1 KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_REPAIRED_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
       - name: Resume pending Korea publication or refresh data when due
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -79,3 +84,7 @@ jobs:
           path: catalog-next-korea-cycle-report.json
           if-no-files-found: ignore
           retention-days: 14
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

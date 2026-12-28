@@ -11,10 +11,6 @@ on:
       - 'tests/browser/green-budget*'
       - 'tests/browser/green-dealer-layout.mjs'
       - '.github/workflows/verify-green-budget.yml'
-  workflow_run:
-    workflows: ['Deploy to Yandex Cloud']
-    types: [completed]
-    branches: [main]
   push:
     branches: [fix/green-budget-20260924, main]
     paths:

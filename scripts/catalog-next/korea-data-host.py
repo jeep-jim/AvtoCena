@@ -182,6 +182,16 @@ def backend():
     return int(matches[0])
 
 def http_json(port, target):
+    # The first read of a newly published index may still be warming up.
+    # Only repeat the loopback GET. Invalid data and HTTP status fail immediately.
+    if target in ('/api/catalog/search?market=korea&page=1&pageSize=1', '/api/health'):
+        try:
+            return read_local_json(port, target)
+        except (TimeoutError, ConnectionResetError, http.client.RemoteDisconnected):
+            pass
+    return read_local_json(port, target)
+
+def read_local_json(port, target):
     connection = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
     try:
         connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
@@ -374,7 +384,19 @@ class Session:
         # Only extend the complete, independently validated multi-reader chain.
         # Single-SHA sessions and every install/pointer check stay exact.
         if 'runtimeShas' in params and allowed[-1] == CATALOG_SEARCH_RUNTIME:
-            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b','6803798325288437d32528a270b2e59447167043','f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27','0debcf853fd69fefdec39ebf44119ea0d46aebd2','ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25','57c99d70b295b7ffbc48c7538fe6d80022f4bb98','d42c030372026089c2e6a7340abf07444a718c0b','72f9fed03f38821986f5b1d23c452a219c3504d5','81fa8745ad6dfe54a2e2b3423669a3afe911bd77','8b06e19f168bf4d869b00de9a28a9173d54a16bf','87390daea4d7a6bdc7c67db791bcdfdf783b0d97','3c4f712ead60d0b62789a7cb9ba4f9ff4f33adfc','aeac41c5a617c3c48217f7a9032628754070774f')
+            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b','6803798325288437d32528a270b2e59447167043','f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27','0debcf853fd69fefdec39ebf44119ea0d46aebd2','ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25','57c99d70b295b7ffbc48c7538fe6d80022f4bb98','d42c030372026089c2e6a7340abf07444a718c0b','72f9fed03f38821986f5b1d23c452a219c3504d5','81fa8745ad6dfe54a2e2b3423669a3afe911bd77','8b06e19f168bf4d869b00de9a28a9173d54a16bf','87390daea4d7a6bdc7c67db791bcdfdf783b0d97','3c4f712ead60d0b62789a7cb9ba4f9ff4f33adfc','aeac41c5a617c3c48217f7a9032628754070774f','ece80d7832ce36461d229fd60c7016eb18a77031', 'e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3','491eebd917b45a9beb5cde6694d7b4f870fc30ea',
+                       '58b9f63171b221e52104981a0bb839db1f784260', 'cc34bda98c52cc922a8ac9f48625d53c34655fd8',
+                       '758a17a9032348772ae8b12b82efb301177f2769',
+                       '36a04a9611c4389a112ba30e25991dcf8e37acbf',
+                       'a96c7914679b4256b33f5b3474be6b85bf2cbea3',
+                       '61c95691298392332cf16987bd7a3d09f3595689',
+                       'f9b2af5f42fe98c222592dcd06eec601e203e534',
+                       'eef58928b89550c8a9e935441e91538d3191971f',
+                       '583fe72e081b42f4358b4c6a2e95bac7f0b5ac11',
+                       '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
+                       'b074442b85a9a7efcd00d7d21daf8617d810e58d',
+                       '318a46d56d2589db8210427aa581473da73370a5',
+                       'd082325924a10f159f6aae3a3c0c58ef813e5d6c',)
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
