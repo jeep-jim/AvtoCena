@@ -40,35 +40,12 @@ jobs:
            used={i['Image'] for i in json.loads(cmd('docker','inspect',*cmd('docker','ps','-aq').split()))}
            return [i for i in json.loads(cmd('docker','image','inspect',*set(cmd('docker','images','-q').split()))) if i['Id'] not in used]
           print('HOST free',shutil.disk_usage('/').free)
-          import fcntl
-          lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-          for short,tag in {"d7567a1e1ccf":"avtocena-china-runtime:d6a64a4166812becb5c979a062b5aa39feb78329-542bf21ca5cd","adaa1adf6365":"avtocena-china-runtime:21abbc5081cfda6175d237fd3a3b11c0d6b7194b-0203648788bb","8ac0b6b54546":"avtocena-china-runtime:7a1f1d79f08a40b98fb4332130d19e6789c6fc0c-da56a90a1178","64021809ae9c":"avtocena-china-runtime:67722031d6ca953d2b5c214172a3bafa2304e88f-09f2c223091b"}.items():
-           for i in inventory():
-            if i['Id'][7:19]==short and i['RepoTags']==[tag] and i['Created']<'2026-12-21' and cmd('docker','image','inspect','--format','{{.Id}}',tag)==i['Id']:
-             print('HOST removed',short,cmd('docker','image','rm','--no-prune',tag).count('Deleted:'))
-          lock.close()
-          print('HOST after',shutil.disk_usage('/').free)
           for i in inventory():
            print('HOST',i['Id'][7:19],i['Created'][:16], [t for t in i['RepoTags'] or [] if t.startswith('avtocena-china-runtime:')])
           print('HOST running',cmd('docker','ps','--format','{{.Names}}').splitlines())
           
-          for name in cmd('docker','ps','--format','{{.Names}}').splitlines():
-           if 'japan' in name:
-            print('HOST quote',cmd('docker','exec',name,'node','-e',r"""
-          (async()=>{const get=(p,o)=>fetch('https://jq.profinance.ru/html/htmlquotes/'+p,{...o,headers:{'User-Agent':'Mozilla/5.0 (compatible; AvtoCena/1.0; +https://avtocena.com)'},signal:AbortSignal.timeout(9000)});
-          let s=await get('site.jsp'),h=await s.text(),sid=h.match(/qtable\.htm\?SID=([a-zA-Z0-9]{1,64})&/)?.[1];console.log(s.status,h.length,!!sid);
-          if(sid){let q=await get('q',{method:'POST',body:'1;SID='+sid+';LP=;NCHL=;NCHPL=;SP=;S=USDRUB;\n'}),t=await q.text();console.log(q.status,t.length,t.match(/(?:TICK|S|LP|T)=[\w.:+\/-]+;/g)?.slice(0,12))}})().catch(e=>console.log(e.name,e.cause?.code))
-          """))
-          PY
-      - name: Check recent cycles
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import subprocess as sp,json
-          def get(p):return json.loads(sp.check_output(['gh','api','repos/jeep-jim/AvtoCena/'+p]))
-          for f in ['catalog-next-native-freshness','uae-management-readback-52175757324','dealer-exchange-rate','aleado-japan-cycle']+['catalog-next-'+m+'-cycle' for m in ['green','georgia','europe','uae','korea']]:
-           rows=get('actions/workflows/'+f+'.yml/runs?per_page=8')['workflow_runs']
-           print('RUN',f,rows[0]['id'],[(x['created_at'][8:16],x['conclusion'] or x['status']) for x in rows][:6])
+          for host in ['jq.profinance.ru','www.profinance.ru']:
+           for http in ['--http1.1','--http2']:
+            r=sp.run(['curl','-4',http,'-sS','--max-time','9','-A','Mozilla/5.0','-w','%{response_code} %{size_download}','-o','/dev/null','https://'+host+('/html/htmlquotes/site.jsp' if host.startswith('jq.') else '/chart/usdrub/')],capture_output=True,text=True)
+            print('HOST',host,http,r.returncode,r.stdout)
           PY
