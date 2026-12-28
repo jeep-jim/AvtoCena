@@ -1,0 +1,45 @@
+name: Public filter timings
+on:
+  push:
+    branches: [review/filters-isolated-1228]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 19
+    steps:
+      - run: |
+          pip install --quiet playwright==1.52.0
+          python -u - <<'PY'
+          import asyncio,shutil
+          from playwright.async_api import async_playwright
+          async def bench(ctx,m,d):
+            p=await ctx.new_page()
+            p.set_default_timeout(20000)
+            market='japan' if m in ('trades','green') else m
+            url=('dealers/dealer_topavto?selection=1&market='+market+'&' if d else 'cars/'+('green' if m=='green' else market)+'?')+('stock='+m+'&' if m in ('trades','green') else '')+'city=novokuznetsk'
+            try:
+              r=await p.goto('https://avtocena.com/'+url,wait_until='domcontentloaded',timeout=32000)
+              print('LOAD',m,d,r.status)
+              await p.wait_for_function("()=>document.querySelector('.ac-filter-more-button:enabled')")
+              opts=p.locator('.ac-catalog-filter-panel .ac-power-limit:visible')
+              for i in ([2,2,1,0] if await opts.count()==3 else [1,0]):
+                old=p.url
+                el=opts.nth(i)
+                await el.scroll_into_view_if_needed()
+                await p.wait_for_timeout(1200)
+                await p.evaluate("()=>{window.t0=performance.now()}")
+                await el.evaluate('(el)=>el.querySelector("input").click()')
+                await p.wait_for_function("""old=>location.href!==old&&document.querySelector('[data-catalog-filter-pending="false"]')&&(document.querySelector('.ac-catalog-page .ac-catalog-card')||document.querySelector('[data-catalog-market-count="0"]'))&&document.querySelector('.ac-catalog-page [data-catalog-market-count], .ac-catalog-page [data-catalog-count-precision=exact]')""",arg=old)
+                print('MEASURE',m,d,await p.evaluate("""()=>[Math.round(performance.now()-t0),document.querySelector('.ac-catalog-page [data-catalog-market-count]')?.dataset.catalogMarketCount||document.querySelector('.ac-catalog-page [data-catalog-count-precision=exact]')?.textContent,location.search]"""))
+            except Exception as e:print('ERR',m,d,str(e)[:65])
+            finally:await p.close()
+          async def main():
+            async with async_playwright() as pw:
+              b=await pw.chromium.launch(executable_path=shutil.which('google-chrome'))
+              ctx=await b.new_context(viewport={'width':1440,'height':950})
+              for m in ['china','japan','trades','korea','uae','europe','georgia','green']:
+                for d in [0,1]:await bench(ctx,m,d)
+              await b.close()
+          asyncio.run(main())
+          PY
