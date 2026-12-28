@@ -16,25 +16,13 @@ jobs:
     environment: regcloud-staging
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Remove four verified unused legacy image tags and check quote transport
+      - name: Verify persisted VTB history after a fresh China offer request
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
         run: |
           set -euo pipefail
-          umask 077
-          known=docs/operations/regcloud-staging-known-hosts
-          printf '%s  %s\n' fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c "$known" | sha256sum --check --status
-          key_file=$(mktemp)
-          trap 'rm -f -- "$key_file"' EXIT
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
-          unset SSH_PRIVATE_KEY
-          timeout 160 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import subprocess as sp,os,time,shutil,json,re,datetime
-          print('HOST disk',shutil.disk_usage('/'))
-          print('HOST running',sp.check_output(['docker','ps','--format','{{.Names}}'],text=True).splitlines())
-          print('HOST available',next(l.strip() for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))
-          PY
+          aws --endpoint-url https://s3.regru.cloud s3api get-object --bucket avtocena-staging-8120751 --key migration-staging/full-20261011/markets/rates/vtb-online-cny.json "$RUNNER_TEMP/history.json" >/dev/null
+          jq -e '.version==1 and (.quotes|length)>0 and .quotes[0].rateSource=="vtb_online" and .quotes[0].effectiveRate>0' "$RUNNER_TEMP/history.json"
+          jq -c '"HOST " + ({entries:(.quotes|length), latest:(.quotes[0]|{effectiveRate,previousEffectiveRate,rateDate,collected})}|tostring)' -r "$RUNNER_TEMP/history.json"
