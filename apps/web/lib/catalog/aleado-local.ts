@@ -1,3 +1,5 @@
+import {filterName,compactName} from './filter-display';
+import {cityName} from '../location/city-url';
 import {canonicalCatalogBrand} from './brands';
 import {DatabaseSync} from 'node:sqlite';
 import {aleadoId,aleadoIdentity} from './aleado-identity';
@@ -59,6 +61,16 @@ export function aleadoDirectory(p:URLSearchParams,kind:'makes'|'models'|'chassis
    const canonical=canonicalCatalogBrand(v).toUpperCase();
    return [v,canonical,v.replace(/-/g,' '),canonical.replace(/-/g,' ')];
   }))];
+  if(key==='model'&&names.length){
+   const make=p.get('make')||'';
+   const keyOf=(v:string)=>compactName(filterName(make,v));
+   const wanted=new Set(names.map(keyOf));
+   const variants=withIndex(db=>db.prepare('SELECT DISTINCT model FROM lots WHERE '+where.join(' AND ')).all(...args));
+   for(const row of variants){
+    const model=String(row.model);
+    if(wanted.has(keyOf(model))&&!names.includes(model))names.push(model);
+   }
+  }
   if(names.length){
    where.push(key+' IN ('+names.map(()=>'?').join(',')+')');
    args.push(...names);

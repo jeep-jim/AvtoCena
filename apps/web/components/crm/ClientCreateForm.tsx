@@ -1,4 +1,5 @@
 "use client";
+import {spacedPrice} from "../../lib/catalog/filter-display";
 import {PhoneInput} from "@/components/leads/PhoneInput";
 import {normalizeRuPhone} from "@/lib/ru-phone";
 
@@ -74,7 +75,7 @@ export function ClientCreateForm({apiBase="/api/crm/clients",clientBase="/crm/cl
         <div className="crm-contact-row col-span-2"><PhoneInput className="min-w-0" value={form.phone} onChange={value => update("phone", value)} />
         <input value={form.telegram} onChange={(event) => update("telegram", event.target.value)} placeholder="Telegram" aria-label="Telegram" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold" /><input aria-label="MAX" value={form.max} onChange={e=>update("max",e.target.value)} placeholder="MAX" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold" /></div>
         <input value={form.city} onChange={(event) => update("city", event.target.value)} placeholder="Город" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold" />
-        <input value={form.budgetRub} onChange={(event) => update("budgetRub", event.target.value)} placeholder="Бюджет, ₽" inputMode="numeric" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold" />
+        <input value={spacedPrice(form.budgetRub)} onChange={(event) => update("budgetRub", event.target.value.replace(/[^0-9]/g, ""))} placeholder="Бюджет, ₽" inputMode="numeric" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold" />
         <input value={form.car} onChange={(event) => update("car", event.target.value)} placeholder="Интересующий автомобиль" className="soft-input rounded-2xl px-4 py-4 text-sm font-bold col-span-2" />
         <textarea value={form.comment} onChange={(event) => update("comment", event.target.value)} placeholder="Комментарий" rows={4} className="soft-input resize-none rounded-2xl px-4 py-4 text-sm font-bold col-span-2" />
       </div>

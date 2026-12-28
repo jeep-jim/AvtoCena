@@ -1,4 +1,5 @@
 "use client";
+import {filterSelection,spacedPrice} from "../../lib/catalog/filter-display";
 import {cityParam} from '../../lib/location/city-url';
 import {inventoryScope,inventoryOptions,useMarketInventory} from './MarketFilterInventory';
 import {CatalogChassisSelect} from "./CatalogChassisSelect";
@@ -179,7 +180,7 @@ function draftFromInitial(initial: Record<string, string>): FilterDraft {
     color: initial.color || "",
     stock: initial.stock || "",
     chassis:initial.chassis||"",frameNumber:initial.frameNumber||"",lotNumber:initial.lotNumber||"",
-    make: catalogBrandSelections(initial.make || initial.brand || '').join(','), model: initial.model || "", market: initial.market || "", bodyType: initial.bodyType || "", transmission: initial.transmission || "",
+    make: catalogBrandSelections(initial.make || initial.brand || '').join(','), model: filterSelection(initial.make||initial.brand||"",initial.model||""), market: initial.market || "", bodyType: initial.bodyType || "", transmission: initial.transmission || "",
     yearFrom: initial.yearFrom || "", yearTo: initial.yearTo || "", budgetFrom: initial.budgetFrom || "", budget: (initial.budget || initial.budgetTo) || "",
     mileageFrom: initial.mileageFrom || "", mileageTo: initial.mileageTo || "", engineFrom: initial.engineFrom || "", engineTo: initial.engineTo || "",
     auctionGrade: initial.market === "japan" ? auctionGradeSelections(initial.auctionGrade).join("|") : "",
@@ -264,6 +265,18 @@ function DualRange({ title, fromName, toName, fromValue, toValue, min, max, step
 
   const isEngine = fromName === "engineFrom";
   const digits = (value: string) => isEngine ? value.slice(0, 20) : String(value || "").replace(/[^0-9]/g, "").slice(0, 10);
+  const display=(s:string)=>fromName==="budgetFrom"?spacedPrice(s):s;
+  const edit=(el:HTMLInputElement,set:(s:string)=>void)=>{
+    const value=digits(el.value);
+    if(fromName==="budgetFrom"){
+      const count=digits(el.value.slice(0,el.selectionStart??el.value.length)).length;
+      el.value=display(value);
+      let pos=0,n=0;
+      while(n<count&&pos<el.value.length)if(el.value[pos++]!==" ")n++;
+      el.setSelectionRange(pos,pos);
+    }
+    set(value);
+  };
   const normalize = (value: string) => {
     const raw = digits(value);
     if (!raw) return "";
@@ -315,8 +328,8 @@ function DualRange({ title, fromName, toName, fromValue, toValue, min, max, step
       {fromValue || toValue ? <button type="button" onClick={clear} className="ac-range-clear flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-base font-black text-[var(--ac-muted)]" aria-label={`Сбросить ${title}`}>×</button> : null}
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2">
-      <label className="ac-range-input-wrap"><span>От</span><div className="ac-range-input-box"><input inputMode={isEngine ? "decimal" : "numeric"} autoComplete="off" title={isEngine ? "Например: 1,5 л или 1498 см³" : undefined} value={fromText} onChange={(event) => setFromText(digits(event.target.value))} onBlur={() => commit("from")} onKeyDown={keyHandler("from")} placeholder="Не важно" aria-label={`${title}: от`} />{unit ? <small>{unit.trim()}</small> : null}</div></label>
-      <label className="ac-range-input-wrap"><span>До</span><div className="ac-range-input-box"><input inputMode={isEngine ? "decimal" : "numeric"} autoComplete="off" title={isEngine ? "Например: 1,5 л или 1498 см³" : undefined} value={toText} onChange={(event) => setToText(digits(event.target.value))} onBlur={() => commit("to")} onKeyDown={keyHandler("to")} placeholder="Не важно" aria-label={`${title}: до`} />{unit ? <small>{unit.trim()}</small> : null}</div></label>
+      <label className="ac-range-input-wrap"><span>От</span><div className="ac-range-input-box"><input inputMode={isEngine ? "decimal" : "numeric"} autoComplete="off" title={isEngine ? "Например: 1,5 л или 1498 см³" : undefined} value={display(fromText)} onChange={(event) => edit(event.currentTarget,setFromText)} onBlur={() => commit("from")} onKeyDown={keyHandler("from")} placeholder="Не важно" aria-label={`${title}: от`} />{unit ? <small>{unit.trim()}</small> : null}</div></label>
+      <label className="ac-range-input-wrap"><span>До</span><div className="ac-range-input-box"><input inputMode={isEngine ? "decimal" : "numeric"} autoComplete="off" title={isEngine ? "Например: 1,5 л или 1498 см³" : undefined} value={display(toText)} onChange={(event) => edit(event.currentTarget,setToText)} onBlur={() => commit("to")} onKeyDown={keyHandler("to")} placeholder="Не важно" aria-label={`${title}: до`} />{unit ? <small>{unit.trim()}</small> : null}</div></label>
     </div>
     <div className="mt-2.5 flex flex-wrap gap-1.5" aria-label={`Быстрый выбор: ${title}`}>{presets.map((preset) => <button key={preset.label} type="button" onClick={() => applyPreset(preset.from, preset.to)} className="ac-range-preset rounded-full px-2.5 py-1.5 text-[10px] font-black">{preset.label}</button>)}</div>
     <input type="hidden" name={fromName} value={fromValue} /><input type="hidden" name={toName} value={toValue} />

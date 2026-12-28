@@ -1,3 +1,4 @@
+import {filterSelection} from './filter-display';
 import {cityParam} from '../location/city-url';
 import {catalogBrandSelections} from './brands';
 import {normalizeCatalogFilterValue} from './catalog-filter-query';
@@ -74,6 +75,6 @@ export function catalogSearchHeading(params: Record<string, string | string[] | 
  const first = (v?: string | string[]) => Array.isArray(v) ? v[0] || '' : v || '';
  const market = first(params.market);
  const country = Object.hasOwn(CATALOG_COUNTRIES, market) ? CATALOG_COUNTRIES[market] : '';
- const name = [catalogBrandSelections(first(params.make) || first(params.brand)).join(', '), first(params.model)].filter(Boolean).join(' ').replace(/[<>"\u0000-\u001f]/g, '').slice(0, 160).trim();
+ const name = [catalogBrandSelections(first(params.make) || first(params.brand)).join(', '), filterSelection(first(params.make)||first(params.brand),first(params.model)).split('|').join(', ')].filter(Boolean).join(' ').replace(/[<>"\u0000-\u001f]/g, '').slice(0, 160).trim();
  return name ? `${name}${country ? ` из ${country}` : ''}` : country ? `Авто из ${country} под заказ` : 'Каталог автомобилей';
 }
