@@ -40,52 +40,21 @@ jobs:
           def cpu():
            t=list(map(int,open('/proc/stat').readline().split()[1:9]))
            return sum(t),t[3]+t[4]
-          a,b=cpu()
-          print("HOST",time.strftime('%F %T'),shutil.disk_usage('/'),os.cpu_count(),os.getloadavg())
-          print("HOST",open('/proc/meminfo').read().splitlines()[:3],run('df','-i','/').splitlines()[-1])
-          print("HOST",run('docker','system','df').replace('\n',';'))
-          print("HOST",run('docker','ps','-a','--format','{{.Names}} {{.Status}}').splitlines()[:18])
-          print("HOST",run('journalctl','--disk-usage'),run('systemctl','--failed','--no-legend').splitlines()[:5])
-          print("HOST",run('ls','/var/log/sysstat').splitlines(),shutil.which('sar'),run('ls','/var/log/atop').splitlines())
-          print('HOST timers',[l[:120] for l in run('systemctl','list-timers','--all','--no-legend').splitlines() if 'avtocena' in l][:10])
-          print('HOST health',run('curl','-fsS','--resolve','avtocena.com:443:127.0.0.1','--max-time','8','https://avtocena.com/api/health')[:166])
-          c,d=cpu()
-          print('HOST cpu busy',round(100*(1-(d-b)/max(1,c-a)),1))
-          for path in ['/var/lib','/var/log','/var/cache','/opt','/tmp','/var/backups']:
+          for day in ['27','28']:
+           raw=run('sadf','-j','-s','00:00:00','-e','23:59:59','/var/log/sysstat/sa'+day,'--','-u','-r','-q')
+           if not raw:continue
+           rows=json.loads(raw)['sysstat']['hosts'][0]['statistics']
+           print('HOST count',day,len(rows))
+           for row in rows:
+            if not 'cpu-load' in row or not 'memory' in row:continue
+            cpu=row['cpu-load'][0];mem=row['memory'];ts=row['timestamp']
+            print('SAR',ts['date'],ts['time'],ts.get('interval'),round(100-cpu['idle']-cpu.get('iowait',0),2),cpu.get('iowait'),mem.get('avail'),row.get('queue',{}).get('ldavg-1'))
+          for path in ['/opt/avtocena','/var/lib/avtocena-china-verified','/var/lib/avtocena-aleado']:
            try:
-            items=run('nice','-n','19','du','-x','-B1','--max-depth=1','--exclude=docker','--exclude=containerd',path).splitlines()
-            print('HOST',path,sorted([(int(l.split()[0]),l.split()[1] if path!='/tmp' or 'avtocena' in l else 'temp') for l in items if int(l.split()[0])>100000000],reverse=True)[:12])
-           except Exception:print('HOST timeout',path)
-          PY
-      - name: Aggregate load records
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import os,subprocess as sp,json,collections,zipfile,io,datetime
-          def api(path):
-           return sp.check_output(['gh','api','repos/jeep-jim/AvtoCena/actions/'+path],timeout=25)
-          runs=[]
-          for page in range(1,6):
-           a=json.loads(api('runs?per_page=100&page='+str(page)))['workflow_runs']
-           runs+=a
-           if len(a)<100 or a[-1]['created_at']<'2026-12-26T18':break
-          print('RUN',len(runs),runs[-1]['created_at'])
-          by=collections.defaultdict(list)
-          for r in runs:
-           if r['created_at']>='2026-12-27T15' or r['status']!='completed':
-            by[r['path'].split('/')[-1]].append([r['id'],r['created_at'][5:16],r['conclusion'] or r['status']])
-          for k,v in by.items():
-           if any(x[2]!='success' and x[2]!='skipped' for x in v) or any(w in k for w in ['cycle','history','daily','schedule','clean','controller','aleado','retention','refresh']):print('RUN',k,len(v),v[:2],collections.Counter(x[2] for x in v))
-          for page in range(1,6):
-           a=json.loads(api('artifacts?per_page=100&page='+str(page)))['artifacts']
-           for x in a:
-            if x['name'].startswith('build-load-') and not x['expired'] and x['size_in_bytes']<60000:
-             try:
-              z=zipfile.ZipFile(io.BytesIO(api('artifacts/'+str(x['id'])+'/zip')))
-              d=json.loads(z.read('build-load.json'))
-              if d.get('complete'):print('METER',x['created_at'][:16],json.dumps(d))
-             except Exception:print('BAD',x['id'])
-           if len(a)<100 or a[-1]['created_at']<'2026-12-27T00':break
+            lines=run('nice','-n','19','du','-x','-B1','--max-depth=2',path).splitlines()
+            print('HOST',sorted([(int(l.split()[0]),l.split()[1][:90]) for l in lines if int(l.split()[0])>1e9],reverse=True)[:14])
+           except Exception:pass
+          print('HOST disk',shutil.disk_usage('/'))
+          print('HOST docker',run('docker','system','df','-v').split('Containers space')[0][:2400].replace('\n',';'))
+          print('HOST oom',run('journalctl','-k','--since','2026-12-27','-g','Out of memory|Killed process','-q').count('Killed process'))
           PY
