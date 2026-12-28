@@ -1,3 +1,4 @@
+import {resolvedLot,effectiveFuelSql,type FuelRules,fuelKey} from './aleado-fuel';
 import {matchesCatalogModel} from './model-filter';
 import {filterName} from './filter-display';
 import {inventorySpellings} from './model-discovery-spelling';
@@ -64,7 +65,7 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
 }
 
 // Filter and count against one immutable snapshot. Never expose the private rows as API JSON.
-export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new Date(),memoryPower=false){
+export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new Date(),memoryPower=false,rules?:FuelRules){
  if(params.market!=='japan'||!['','trades','auction'].includes(params.stock||''))throw Error('aleado_market');
  const trades=params.stock==='trades';
  const q=ajesCatalogQuery(params);
@@ -88,7 +89,14 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  if(filter.hideSanctioned)where.push('allowed=1');
  if(q.auctionGrade)select('grade',auctionGradeSelections(q.auctionGrade));
  if(params.bodyType||params.body)select('body',filterSelections(params.bodyType||params.body));
- if(params.fuel)select('fuel',filterSelections(params.fuel.replaceAll('electrified','hybrid|electric')));
+ let fuelColumn=effectiveFuelSql;
+ if(params.fuel&&rules?.size){
+  const makes=[...new Set([...rules.keys()].map(key=>key.split('|')[0]))];
+  args.push(JSON.stringify(makes));
+  (db as DatabaseSync&{function(name:string,opts:{deterministic:boolean},fn:(...args:unknown[])=>string|null):void}).function('ac_confirmed_fuel',{deterministic:true},(make,model,year,chassis,cc)=>rules.get(fuelKey(make,model,year,chassis,cc))??null);
+  fuelColumn="COALESCE(CASE WHEN make IN (SELECT value FROM json_each(?)) THEN ac_confirmed_fuel(make,model,year,chassis,cc) END,"+effectiveFuelSql+")";
+ }
+ if(params.fuel)select(fuelColumn,filterSelections(params.fuel.replaceAll('electrified','hybrid|electric')));
  if(q.frameNumber)throw Error('aleado_frame_unavailable');
  const makes=q.make?.split(/[,|]/).map(v=>v.trim().toUpperCase())||[];
  const selectedMakes=[...new Set(makes.flatMap(v=>{
@@ -152,7 +160,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
    db.prepare("SELECT 1 FROM sqlite_master WHERE name='aleado_delivery' AND type='table'").get()){
   const city=filter.priceCity?quoteCityDelivery(filter.priceCity,'japan'):null;
   const read=db.prepare('SELECT offer FROM lots WHERE id=?');
-  const card=(id:string)=>JSON.parse(String(read.get(id)!.offer)) as VehicleOffer;
+  const card=(id:string)=>resolvedLot(JSON.parse(String(read.get(id)!.offer)) as VehicleOffer,rules);
   const sql='SELECT id,price,(SELECT basis FROM aleado_delivery d WHERE d.id=lots.id) AS basis'+from+order;
   let total=0;
   for(const row of db.prepare(sql).iterate(...args)){
@@ -179,11 +187,11 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
   const keys=db.prepare('SELECT id'+from+order+' LIMIT ? OFFSET ?').all(...args,size,offset);
   const read=db.prepare('SELECT offer FROM lots WHERE id=?');
   const rows=keys.map(key=>read.get(String(key.id))!);
-  return {total,items:rows.map(r=>JSON.parse(String(r.offer)) as VehicleOffer)};
+  return {total,items:rows.map(r=>resolvedLot(JSON.parse(String(r.offer)) as VehicleOffer,rules))};
  }
  let total=0;
  for(const r of db.prepare('SELECT offer'+from+order).iterate(...args)){
-  const offer=JSON.parse(String(r.offer)) as VehicleOffer;
+  const offer=resolvedLot(JSON.parse(String(r.offer)) as VehicleOffer,rules);
   if(!filter.matches(offer))continue;
   if(total>=offset&&items.length<size)items.push(offer);
   total++;

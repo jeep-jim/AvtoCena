@@ -1,3 +1,6 @@
+import {learnedFuel,type FuelRules} from './aleado-fuel';
+import {readManagementKnowledge} from './management-knowledge';
+import {withFactoryFuel} from './aleado-fuel';
 import {matchesCatalogModel} from './model-filter';
 import {statSync} from 'node:fs';
 import {filterName,compactName} from './filter-display';
@@ -66,7 +69,7 @@ export function aleadoDetail(id:string,now=new Date()):VehicleOffer|null{
  return withIndex(db=>{
   const row=db.prepare("SELECT offer FROM lots WHERE id=? AND (section='sold' OR (section='trades' AND day>=? AND (expiry IS NULL OR expiry>?)))").get(id,today,now.getTime());
   if(!row)return null;
-  const offer=JSON.parse(String(row.offer));
+  const offer=withFactoryFuel(JSON.parse(String(row.offer)));
   if(offer.id!==id||!aleadoIdentity(offer))throw Error('aleado_identity');
   return offer;
  });
@@ -74,17 +77,17 @@ export function aleadoDetail(id:string,now=new Date()):VehicleOffer|null{
 // Only cache immutable completed lots. Keep upcoming expiry checks live.
 let generation='';
 const pages=new Map<string,ReturnType<typeof aleadoPage>>();
-function soldPage(db:DatabaseSync,params:Record<string,string>){
+function soldPage(db:DatabaseSync,params:Record<string,string>,rules:FuelRules,revision:string){
 
  const native=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='aleado_power160'").get();
  if(!native)warmPower(generation);
  const fast=!native&&ready===generation&&params.powerTo==='160'&&!params.powerFrom;
  if(fast)(db as DatabaseSync&{function(name:string,options:{deterministic:boolean},fn:(id:number)=>number):void}).function('ac_power160',{deterministic:true},(id)=>flags[Number(id)]??0);
- if(params.stock==='trades'||params.salePeriod||params.page!=='1')return aleadoPage(db,params,new Date(),fast);
- const key=JSON.stringify(Object.entries(params).sort(([a],[b])=>a.localeCompare(b)));
+ if(params.stock==='trades'||params.salePeriod||params.page!=='1')return aleadoPage(db,params,new Date(),fast,rules);
+ const key=revision+JSON.stringify(Object.entries(params).sort(([a],[b])=>a.localeCompare(b)));
  const cached=pages.get(key);
  if(cached)return structuredClone(cached);
- const result=aleadoPage(db,params,new Date(),fast);
+ const result=aleadoPage(db,params,new Date(),fast,rules);
  if(pages.size>=32)pages.delete(pages.keys().next().value!);
  pages.set(key,structuredClone(result));
  return result;
@@ -93,7 +96,9 @@ export async function aleadoSelection(params:Record<string,string|string[]|undef
  const query=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));
  const step=preview?6:24;
  const page=preview?1:Number(query.page||1);
- const result=withIndex(db=>soldPage(db,{...query,market:'japan',page:String(page),pageSize:String(step)}));
+ const knowledge=await readManagementKnowledge();
+ const rules=learnedFuel(knowledge);
+ const result=withIndex(db=>soldPage(db,{...query,market:'japan',page:String(page),pageSize:String(step)},rules,knowledge.revision));
  const records=result.items.slice(0,step).map(o=>{
   if(!aleadoIdentity(o))throw Error('aleado_identity');
   return o;
