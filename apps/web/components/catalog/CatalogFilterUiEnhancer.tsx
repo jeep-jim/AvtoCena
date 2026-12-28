@@ -88,6 +88,15 @@ function closeRangeMenus(except?: HTMLElement) {
   });
 }
 
+function raiseFilter(menu:HTMLElement){
+ const box=menu.closest<HTMLElement>('.ac-mobile-filter-sheet > .ac-hide-scrollbar');
+ const trigger=menu.parentElement;
+ if(!box||!trigger)return;
+ requestAnimationFrame(()=>{
+  if(!menu.isConnected)return;
+  box.scrollTop+=trigger.getBoundingClientRect().top-box.getBoundingClientRect().top-6;
+ });
+}
 function positionRangeMenu(menu: HTMLElement) {
   const sheet = menu.closest<HTMLElement>(".ac-mobile-filter-sheet, .ac-catalog-sidebar");
   if (!sheet) {
@@ -181,7 +190,10 @@ function ensureRangeFieldMenu(box: HTMLElement, title: string) {
       closeRangeMenus(menu);
       menu.classList.toggle("is-open", willOpen);
       toggle?.setAttribute("aria-expanded", willOpen ? "true" : "false");
-      if (willOpen) positionRangeMenu(menu);
+      if(willOpen){
+        if(menu.closest('.ac-mobile-filter-sheet'))raiseFilter(menu);
+        else positionRangeMenu(menu);
+      }
     });
   }
 }
@@ -397,7 +409,7 @@ export function CatalogFilterUiEnhancer() {
       if (!menuFrame && window.matchMedia("(min-width: 1024px)").matches && document.querySelector(".ac-catalog-sidebar .ac-filter-dropdown")) {
         menuFrame = window.requestAnimationFrame(positionDesktopMenus);
       }
-      if (target instanceof Element && target.closest(".ac-mobile-filter-sheet, .ac-catalog-sidebar") && !target.closest(".ac-range-value-menu")) closeRangeMenus();
+      if (target instanceof Element && target.closest(".ac-mobile-filter-sheet, .ac-catalog-sidebar") && !target.closest(".ac-range-value-menu,.ac-mobile-filter-sheet")) closeRangeMenus();
     };
     const closeOnViewportChange = () => {closeRangeMenus();positionDesktopMenus();};
     document.addEventListener("scroll", closeOnSheetScroll, { capture: true, passive: true });
@@ -407,6 +419,9 @@ export function CatalogFilterUiEnhancer() {
     decorateCatalogCounts();
     refresh();
     const observer = new MutationObserver((records) => {
+      for(const record of records)for(const el of record.addedNodes){
+        if(el instanceof HTMLElement&&el.matches('.ac-filter-dropdown'))raiseFilter(el);
+      }
       // Observe mounts, but ignore unrelated card/image/loading mutations.
       if (records.some(record => {
         const target = record.target instanceof Element ? record.target : record.target.parentElement;

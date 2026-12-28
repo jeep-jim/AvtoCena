@@ -6,6 +6,10 @@ import {ajesResultFilter} from '../../apps/web/lib/catalog/ajes-result-filter';
 type Price = (offers:VehicleOffer[])=>Promise<VehicleOffer[]>;
 // Only invoked on a private, disposable database. A failed batch rolls back the whole operation.
 export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:string){
+ const power=ajesResultFilter({market:'japan',powerTo:'160'});
+ const indexed=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='aleado_power160'").get();
+ const include=indexed?db.prepare('INSERT OR IGNORE INTO aleado_power160 VALUES(?)'):null;
+ const exclude=indexed?db.prepare('DELETE FROM aleado_power160 WHERE id=?'):null;
  const hasPrice=ajesResultFilter({market:'japan',hasPrice:'yes'});
  const page=db.prepare("SELECT rowid AS seq,id,offer FROM lots NOT INDEXED WHERE rowid>? AND section='sold' ORDER BY rowid LIMIT 128");
  const save=db.prepare("UPDATE lots SET offer=?,price=? WHERE section='sold' AND id=?");
@@ -38,6 +42,7 @@ export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:stri
      delivery.run(o.id,compact?JSON.stringify(basis):null);
      priced++;
     }
+    if(indexed)(power.matchesPower(o)?include:exclude)?.run(o.id);
     save.run(JSON.stringify(o),rub,o.id);
     after=Number(rows[i].seq);seen++;
    }

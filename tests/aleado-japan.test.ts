@@ -305,3 +305,21 @@ test('dealer selection keeps all Honda aliases, inclusive RP3 budget and city sl
   assert.equal(ajesResultFilter({...p,city:'novokuznetsk'}).priceCity,'Новокузнецк');
  }finally{db.close()}
 });
+
+test('FIT family, explicit Shuttle, power threshold and both index paths agree',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const rows=['FIT','FIT SHUTTLE','FIT HYBRID','FITNESS'].map((model,i)=>({...aleadoOffer({...sold,model,lot:String(600+i)},now),powerHp:i===2?161:160}));
+  buildAleadoIndex(db,[...rows,aleadoOffer(trades,now)]);
+  const p={market:'japan',model:'FIT',make:'Honda'};
+  const query=(extra:Record<string,string>,fast=false)=>aleadoPage(db,{...p,...extra},new Date(now),fast).total;
+  assert.equal(query({}),3);
+  assert.equal(query({make:''}),3);
+  assert.equal(query({model:'FIT SHUTTLE'}),1);
+  assert.equal(query({powerTo:'160'}),2);
+  db.exec('DROP TABLE aleado_power160');
+  assert.equal(query({powerTo:'160'}),2);
+  (db as DatabaseSync&{function(name:string,fn:(id:number)=>number):void}).function('ac_power160',id=>Number(Number(id)!==3));
+  assert.equal(query({powerTo:'160'},true),2);
+ }finally{db.close()}
+});

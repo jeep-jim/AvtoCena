@@ -275,7 +275,20 @@ export function VehicleModelSearch({
     // variants. The merge above already removes normalized-equal duplicates.
     return contextual&&!searchQuery.trim()?groupFilterModels(merged):merged;
   },[scope,inventoryKey,loadedKey,marketSearch,sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
-  const candidates=useMemo(()=>uniqueOptions(ungrouped),[ungrouped]);
+  const candidates=useMemo(()=>{
+    const rows=uniqueOptions(ungrouped);
+    if(!contextual)return rows;
+    const names=new Set(rows.map(row=>row.make.toLowerCase()+'|'+compact(row.model)));
+    const needle=compact(searchQuery);
+    return rows.filter(row=>{
+      const words=row.model.split(/\s+/);
+      for(let i=1;i<words.length;i++){
+        const base=compact(words.slice(0,i).join(' '));
+        if(base.length>=2&&(!needle||base.startsWith(needle))&&names.has(row.make.toLowerCase()+'|'+base))return false;
+      }
+      return true;
+    });
+  },[ungrouped,contextual,searchQuery]);
   const items=useMemo(()=>{
     if(!/^mercedes[ -]?benz$/i.test(make.trim()))return candidates;
     const letters=new Set<string>();
@@ -487,13 +500,13 @@ export function VehicleModelSearch({
   const options=<>
 
 
-      <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2">
-        <span className="text-sm font-bold">Модель автомобиля</span>
+      {mobile&&<div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2">
+        {mobile&&<span className="text-sm font-bold">Модель автомобиля</span>}
         {multiple ? <button type="button" aria-label="Закрыть список моделей" title="Свернуть список моделей" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ac-muted)]" onPointerDown={event=>event.preventDefault()} onClick={collapseModels}><CatalogChevron /></button> : <button type="button" aria-label="Закрыть список моделей" className="min-h-11 rounded-xl px-3 text-sm font-bold" onPointerDown={event=>event.preventDefault()} onClick={applyTypedModel}>Готово ×</button>}
-      </div>
+      </div>}
       {mobile&&<input ref={dialogInput} autoFocus type="search" aria-label="Поиск модели" value={query} autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder="Начните вводить модель" className="my-2 h-12 w-full shrink-0 rounded-xl bg-[var(--ac-surface-2)] px-3 text-base font-bold outline-none" onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();applyTypedModel();}}}/>}
       {mobile&&multiple&&selectedModels.length>0&&<div className="ac-hide-scrollbar flex shrink-0 gap-2 overflow-x-auto pb-2"><button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{onValueChange?.("");setQuery("");}} className="shrink-0 rounded-full px-3 py-2 text-xs font-bold">Очистить</button>{selectedModels.map(model=><button key={model} type="button" aria-label={`Убрать модель ${model}`} onPointerDown={event=>event.preventDefault()} onClick={()=>onValueChange?.(selectedModels.filter(value=>value!==model).join("|"))} className="shrink-0 rounded-full bg-[var(--ac-surface-2)] px-3 py-2 text-xs font-bold">{model} ×</button>)}</div>}
-      {multiple && !mobile && <><p className="px-3 py-2 text-xs text-[var(--ac-muted)]">Выберите модели или введите название и нажмите «Применить»</p><button type="button" className="ac-filter-option min-h-11 w-full rounded-xl text-sm font-bold" onClick={() => { onValueChange?.(""); setQuery(""); }}>Любая модель</button></>}
+      {multiple && !mobile && <><button type="button" className="ac-filter-option min-h-11 w-full rounded-xl text-sm font-bold" onClick={() => { onValueChange?.(""); setQuery(""); }}>Любая модель</button></>}
       <div className={`ac-model-options ac-hide-scrollbar min-h-0 overflow-y-auto overscroll-contain ${mobile?"flex-1":"max-h-[min(18rem,35dvh)]"}`}>
         {!canSearch ? <div className="px-3 py-4 text-sm font-bold text-[var(--ac-muted)]">Введите минимум 2 символа модели</div> : null}
         {canSearch && searching && !items.length ? <div className="px-3 py-4 text-sm font-bold text-[var(--ac-muted)]">Ищем модель…</div> : null}

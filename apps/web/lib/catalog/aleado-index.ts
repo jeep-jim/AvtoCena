@@ -1,3 +1,4 @@
+import {matchesCatalogModel} from './model-filter';
 import {filterName} from './filter-display';
 import {inventorySpellings} from './model-discovery-spelling';
 import {modelSearchName} from './model-search-name';
@@ -26,6 +27,9 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
     make TEXT,model TEXT,drive TEXT,chassis TEXT,lot TEXT,year INTEGER,mileage INTEGER,
     cc INTEGER,gear TEXT,grade TEXT,price INTEGER,body TEXT,fuel TEXT,allowed INTEGER,offer TEXT NOT NULL)`);
   const insert=db.prepare('INSERT INTO lots VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  db.exec('CREATE TABLE aleado_power160(id TEXT PRIMARY KEY) WITHOUT ROWID');
+  const includePower=db.prepare('INSERT INTO aleado_power160 VALUES(?)');
+  const power=ajesResultFilter({market:'japan',powerTo:'160'});
   const exportFilter=ajesResultFilter({market:'japan',hideSanctioned:'1'});
   let sales=0,trades=0,codes=0;
   for(const o of rows){
@@ -37,6 +41,7 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
     o.make.toUpperCase(),o.model.toUpperCase(),o.drive??null,code,o.lotNumber??null,o.year,
     o.mileageKm??null,o.engineCc??null,o.transmission??null,auctionGradeLabel(o.auctionGrade)??null,o.sourcePrice,
     catalogBodyType(o)??null,o.fuel??null,Number(exportFilter.matchesSanctions(o)),JSON.stringify(o));
+   if(power.matchesPower(o))includePower.run(o.id);
    if(sold)sales++;else trades++;
    if(code)codes++;
   }
@@ -59,7 +64,7 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
 }
 
 // Filter and count against one immutable snapshot. Never expose the private rows as API JSON.
-export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new Date()){
+export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new Date(),memoryPower=false){
  if(params.market!=='japan'||!['','trades','auction'].includes(params.stock||''))throw Error('aleado_market');
  const trades=params.stock==='trades';
  const q=ajesCatalogQuery(params);
@@ -77,6 +82,9 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
   const range=auctionSaleRange(q.salePeriod,now);
   if(range){where.push('day>=? AND day<?');args.push(range.from,range.toExclusive)}
  }
+ const indexedPower=memoryPower||params.powerTo==='160'&&!params.powerFrom&&
+   !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='aleado_power160'").get();
+ if(indexedPower)where.push(memoryPower?'ac_power160(rowid)=1':'id IN (SELECT id FROM aleado_power160)');
  if(filter.hideSanctioned)where.push('allowed=1');
  if(q.auctionGrade)select('grade',auctionGradeSelections(q.auctionGrade));
  if(params.bodyType||params.body)select('body',filterSelections(params.bodyType||params.body));
@@ -91,6 +99,12 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  if(q.model){
   const requested=q.model.toUpperCase().split('|');
   const names=new Set(requested);
+  if(makes.length!==1){
+   const sql="SELECT DISTINCT make,model FROM lots WHERE section=?"+(selectedMakes.length?" AND make IN ("+selectedMakes.map(()=>'?').join(',')+")":"");
+   for(const row of db.prepare(sql).all(trades?'trades':'sold',...selectedMakes)){
+    if(requested.some(name=>matchesCatalogModel(row.model,name,row.make)))names.add(String(row.model));
+   }
+  }
   if(makes.length===1){
    const families=requested.map(value=>seriesMatcher(makes[0],value));
    if(requested.length){
@@ -100,7 +114,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
     const sql='SELECT DISTINCT model FROM lots WHERE section=? AND make IN ('+selectedMakes.map(()=>'?').join(',')+')';
     for(const row of db.prepare(sql).all(trades?'trades':'sold',...selectedMakes)){
      const model=String(row.model);
-     if(literals.has(compact(model))||families.some(match=>match?.(model))||
+     if(literals.has(compact(model))||requested.some(name=>matchesCatalogModel(model,name,makes[0]))||families.some(match=>match?.(model))||
         (ru&&inventorySpellings(model).some(alias=>literals.has(compact(alias)))))names.add(model);
     }
    }
@@ -134,7 +148,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const order=' ORDER BY '+[...terms,'id'].join(',');
  // Keep the full predicates on the lots table. Only ordered identifiers,
  // totals and the compact delivery ledger cross SQLite until a card is visible.
- if(pricedSales&&!params.color&&!filter.powerFilter&&params.hasPrice!=='no'&&
+ if(pricedSales&&!params.color&&(!filter.powerFilter||indexedPower)&&params.hasPrice!=='no'&&
    db.prepare("SELECT 1 FROM sqlite_master WHERE name='aleado_delivery' AND type='table'").get()){
   const city=filter.priceCity?quoteCityDelivery(filter.priceCity,'japan'):null;
   const read=db.prepare('SELECT offer FROM lots WHERE id=?');
@@ -159,7 +173,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
   }
   return {total,items};
  }
- const residual=Boolean(params.color||filter.powerFilter||filter.priceFilter);
+ const residual=Boolean(params.color||(filter.powerFilter&&!indexedPower)||filter.priceFilter);
  if(!residual){
   const total=Number(db.prepare('SELECT count(*) AS n'+from).get(...args)?.n);
   const keys=db.prepare('SELECT id'+from+order+' LIMIT ? OFFSET ?').all(...args,size,offset);

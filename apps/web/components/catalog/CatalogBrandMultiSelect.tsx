@@ -1,4 +1,5 @@
 "use client";
+import {createPortal} from "react-dom";
 import {CatalogChevron as Chevron} from "./CatalogChevron";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -83,6 +84,8 @@ export function CatalogBrandMultiSelect({
   onChange: (value: string) => void;
   className?: string;
 }) {
+  const overlay=useRef<HTMLDivElement>(null);
+  const [phone,setPhone]=useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [stats, setStats] = useState<BrandStats>(EMPTY_STATS);
@@ -113,7 +116,18 @@ export function CatalogBrandMultiSelect({
 
   useEffect(() => {
     if (!open) return;
+    const resize=()=>{
+      setPhone(window.innerWidth<1024);
+      if(overlay.current){
+       overlay.current.style.top=(window.visualViewport?.offsetTop||0)+'px';
+       overlay.current.style.height=(window.visualViewport?.height||window.innerHeight)+'px';
+      }
+    };
+    resize();
+    window.visualViewport?.addEventListener('resize',resize);
+    window.visualViewport?.addEventListener('scroll',resize);
     const outside = (event: PointerEvent) => {
+      if(overlay.current?.contains(event.target as Node))return;
       if (!root.current?.contains(event.target as Node)) {
         setOpen(false);
         setQuery("");
@@ -128,6 +142,8 @@ export function CatalogBrandMultiSelect({
     document.addEventListener("pointerdown", outside);
     window.addEventListener("keydown", escape);
     return () => {
+      window.visualViewport?.removeEventListener('resize',resize);
+      window.visualViewport?.removeEventListener('scroll',resize);
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("keydown", escape);
     };
@@ -153,7 +169,6 @@ export function CatalogBrandMultiSelect({
   }, [options, query, selected, stats.counts,statsUnavailable,statsLoaded,japaneseAuctions,contextQuery]);
 
   const choose = (make: string) => {
-    setOpen(false);
     setQuery("");
     onChange(!make ? "" : (selected.some(item=>item.toLowerCase()===make.toLowerCase()) ? selected.filter(item => item.toLowerCase() !== make.toLowerCase()) : [...selected, make]).join(","));
   };
@@ -164,17 +179,12 @@ export function CatalogBrandMultiSelect({
       ? selected[0]
       : `Выбрано марок: ${selected.length}`;
 
-  return <div ref={root} className={`relative min-w-0 ${open ? "z-[245]" : "z-0"} ${className}`}>
-    <input type="hidden" name="make" value={selected.join(',')} />
-    <button type="button" onClick={() => setOpen((current) => !current)} className="ac-filter-control flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black" aria-expanded={open} aria-label="Выбрать марки автомобилей">
-      <span className="flex min-w-0 items-center gap-2"><span className="truncate">{triggerLabel}</span></span><Chevron open={open} />
-    </button>
-    {open ? <div data-japan-source-directory-state={japaneseAuctions?(statsLoading?'loading':statsUnavailable?'unavailable':statsLoaded?'ready':'loading'):undefined} className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2">
-      <p className="px-3 py-2 text-xs text-[var(--ac-muted)]">Можно выбрать несколько марок</p>
+  const menu=<div data-japan-source-directory-state={japaneseAuctions?(statsLoading?'loading':statsUnavailable?'unavailable':statsLoaded?'ready':'loading'):undefined} className={phone?"flex h-full min-h-0 flex-col rounded-2xl bg-[var(--ac-surface)] p-3 text-[var(--ac-text)]":"ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"}>
+      {phone&&<button type="button" className="min-h-11 text-right font-bold" onClick={()=>{setOpen(false);setQuery("")}}>Марка автомобиля　×</button>}
       <div className="mb-1.5">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти марку" className="ac-filter-search h-10 w-full rounded-xl px-3 text-sm font-bold outline-none" />
+        <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти марку" className="ac-filter-search h-10 w-full rounded-xl px-3 text-sm font-bold outline-none" />
       </div>
-      <div className="ac-brand-options ac-hide-scrollbar max-h-72 space-y-1 overflow-y-auto">
+      <div className={`ac-brand-options ac-hide-scrollbar space-y-1 overflow-y-auto overscroll-contain ${phone?"min-h-0 flex-1":"max-h-64"}`}>
         {selected.length ? <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => choose("")} className="ac-filter-option mb-1 flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-black"><span>Любая марка</span><span className="text-[var(--ac-muted)]">×</span></button> : null}
         {brands.map((option) => {
           const active = selected.some(make => make.toLocaleLowerCase("ru-RU") === option.value.toLocaleLowerCase("ru-RU"));
@@ -191,6 +201,12 @@ export function CatalogBrandMultiSelect({
         {!brands.length&&japaneseAuctions&&statsLoading?<div className="px-3 py-5 text-center text-sm font-bold text-[var(--ac-muted)]">Загружаем марки…</div>:null}
         {!brands.length&&(!japaneseAuctions||!statsLoading&&!statsUnavailable) ? <div className="px-3 py-5 text-center text-sm font-bold text-[var(--ac-muted)]">Марка не найдена</div> : null}
       </div>
-    </div> : null}
+    <button type="button" className="mt-2 min-h-11 w-full shrink-0 rounded-xl bg-red-500 font-bold text-white" onClick={()=>{setOpen(false);setQuery("")}}>Применить</button></div>;
+  return <div ref={root} className={`relative min-w-0 ${open ? "z-[245]" : "z-0"} ${className}`}>
+    <input type="hidden" name="make" value={selected.join(',')} />
+    <button type="button" onClick={() => {setPhone(window.innerWidth<1024);setOpen(current=>!current)}} className="ac-filter-control flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black" aria-expanded={open} aria-label="Выбрать марки автомобилей">
+      <span className="flex min-w-0 items-center gap-2"><span className="truncate">{triggerLabel}</span></span><Chevron open={open} />
+    </button>
+    {open&&(phone?createPortal(<div ref={overlay} role="dialog" aria-modal="true" aria-label="Выбор марки" className="fixed inset-x-0 top-0 z-[25000] h-dvh bg-black/65 p-2" onClick={e=>e.stopPropagation()}>{menu}</div>,document.body):menu)}
   </div>;
 }

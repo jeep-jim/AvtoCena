@@ -141,8 +141,8 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   const title=multiple&&selected.length?selected.map(v=>options.find(o=>o.value===v)?.label||v).join(", "):active?.label||placeholder;
   return <div ref={root} className={`relative min-w-0 ${open ? "z-[220]" : "z-0"} ${className}`}>
     <input type="hidden" name={name} value={value} />
-    <button type="button" onClick={() => setOpen((current) => !current)} className={`${name === "auctionGrade" && value ? `ac-japan-badge ${auctionGradeColorClass(value)}` : "ac-filter-control"} flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black`} aria-label={title} aria-expanded={open}><span className="flex min-w-0 items-center gap-2 truncate">{name==="market"&&value&&selected.length===1&&<span aria-hidden="true"><CatalogMarketFlag market={value} className="h-4 w-6 shrink-0"/></span>}{!(name==="market"&&value&&selected.length===1)&&<CatalogFilterIcon name={name}/>}<span className="truncate">{!value?({bodyType:"Кузов",transmission:"КПП",fuel:"Топливо",drive:"Привод"}[name]||title):title}</span></span><Chevron open={open} /></button>
-    {open ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"><div className="ac-hide-scrollbar max-h-64 overflow-y-auto">{options.map((item) => <button key={item.value || "any"} type="button" onClick={() => choose(item.value)} aria-label={item.label} aria-pressed={chosen(item.value)} className={`ac-filter-option flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold ${chosen(item.value) ? "is-active" : ""}`}><span className="flex items-center gap-2">{name==="market"&&item.value&&<span aria-hidden="true"><CatalogMarketFlag market={item.value} className="h-4 w-6 shrink-0"/></span>}{item.label}</span>{chosen(item.value) ? <span>✓</span> : null}</button>)}</div></div> : null}
+    <button type="button" onClick={() => setOpen((current) => !current)} className={`${name === "auctionGrade" && value ? `ac-japan-badge ${auctionGradeColorClass(value)}` : "ac-filter-control"} flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black`} aria-label={title} aria-expanded={open}><span className="flex min-w-0 items-center gap-2 truncate">{name==="market"&&value&&selected.length===1&&<span aria-hidden="true"><CatalogMarketFlag market={value==="trades"||value==="green"?"japan":value} className="h-4 w-6 shrink-0"/></span>}{!(name==="market"&&value&&selected.length===1)&&<CatalogFilterIcon name={name}/>}<span className="truncate">{!value?({bodyType:"Кузов",transmission:"КПП",fuel:"Топливо",drive:"Привод"}[name]||title):title}</span></span><Chevron open={open} /></button>
+    {open ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"><div className="ac-filter-choices ac-hide-scrollbar max-h-64 overflow-y-auto">{options.map((item) => <button key={item.value || "any"} type="button" onClick={() => choose(item.value)} aria-label={item.label} aria-pressed={chosen(item.value)} className={`ac-filter-option flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold ${chosen(item.value) ? "is-active" : ""}`}><span className="flex items-center gap-2">{name==="market"&&item.value&&<span aria-hidden="true"><CatalogMarketFlag market={item.value==="trades"||item.value==="green"?"japan":item.value} className="h-4 w-6 shrink-0"/></span>}{item.label}</span>{chosen(item.value) ? <span>✓</span> : null}</button>)}</div></div> : null}
   </div>;
 }
 
@@ -489,8 +489,20 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     startTransition(()=>router.replace(target,{scroll:false}));
   },[initial,selectedCity,draft,sortKey,sortDirection,router]);
 
+  const panel=useRef<HTMLFormElement>(null);
+  const [choosing,setChoosing]=useState(false);
+  useLayoutEffect(()=>{
+    const form=panel.current;
+    if(!form)return;
+    const sync=()=>setChoosing(Boolean(form.querySelector('.ac-filter-dropdown')));
+    const observer=new MutationObserver(sync);
+    observer.observe(form,{childList:true,subtree:true});
+    sync();
+    return ()=>observer.disconnect();
+  },[]);
   useEffect(() => {
-    // Apply the current selection without a second confirmation on mobile.
+    // Commit a group of choices together when its menu closes.
+    if(choosing&&!mobileOpen)return;
     const nextInitial = draftFromInitial(initial);
     const initialSorting = initialSort(initial.sort || "");
     const serverQuery = catalogQuery(nextInitial, initialSorting.key, initialSorting.direction);
@@ -516,9 +528,9 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
       if (onlyAwdChanged) setDrivePreview({formKey,city});
       startTransition(()=>router.push(href, { scroll: false }));
     // Let a chassis/lot/frame number be typed before spending supplier requests.
-    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly || onlyAwdChanged ? 0 : 180);
+    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly || onlyAwdChanged ? 0 : 90);
     return () => window.clearTimeout(timer);
-  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen, onlyAwdChanged]);
+  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen, onlyAwdChanged, choosing]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
@@ -693,8 +705,22 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   };
 
   return <><CatalogFilterUiEnhancer />
+    <style>{`
+      html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) label.ac-filter-control.ac-power-limit{
+       background:transparent!important;box-shadow:none!important;border:1px solid var(--ac-border)!important
+      }
+      html body .ac-filter-dropdown .ac-filter-choices{display:grid!important;gap:6px!important;grid-auto-rows:max-content}
+      html body .ac-filter-choices button.ac-filter-option>span:first-child>span[aria-hidden]{display:inline-flex!important;width:24px!important;min-width:24px!important;justify-content:center}
+      @media(max-width:1023px){
+       html body .ac-mobile-filter-sheet:has(.ac-filter-dropdown,.ac-range-value-menu.is-open){
+        height:96dvh!important;max-height:96dvh!important
+       }
+       html body .ac-mobile-filter-sheet>.ac-hide-scrollbar:has(.ac-filter-dropdown,.ac-range-value-menu.is-open){padding-bottom:78dvh!important;overflow-anchor:none}
+       html body .ac-mobile-filter-sheet .ac-filter-dropdown .ac-filter-choices{max-height:55dvh!important}
+      }
+    `}</style>
     <CatalogFilterPending pending={updating}/>
-    <form data-no-route-loader="true" aria-busy={updating} data-japan-drive-preview={waitingForAwd ? previewAwd ? "awd" : "pending" : undefined} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} className="ac-catalog-filter-panel mt-6 hidden lg:block">
+    <form ref={panel} data-no-route-loader="true" aria-busy={updating} data-japan-drive-preview={waitingForAwd ? previewAwd ? "awd" : "pending" : undefined} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} className="ac-catalog-filter-panel mt-6 hidden lg:block">
       <div className="mb-2.5"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></div>
       <div className="grid grid-cols-3 gap-2.5">
         <SimpleSelect name="market" value={draft.market==="japan"&&["green","trades"].includes(draft.stock)?draft.stock:draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} />
