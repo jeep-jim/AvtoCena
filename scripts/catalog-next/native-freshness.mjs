@@ -122,7 +122,14 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
     if(held||lane.busy)return {...base,status:'busy',reason:'market_operation_active'};
     if(base.source.due&&(base.source.overdueMs>=profile.slotMs||lane.lastRunFailed&&lane.lastRunAt>=time(base.source.dueAt)))
       return {...base,status:'overdue',reason:'accepted_source_past_due',failure:true};
-    if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
+    if(lane.scheduleMissing){
+      // Keep missed cron visible. Escalate immediately near the deadline, on
+      // failed runs, absent history or a gap of a full native run window.
+      const early=workflow.lastScheduledAt!=null && workflow.latestRun?.conclusion==='success'
+        && !base.source.due && time(base.source.dueAt)-now>profile.slotMs
+        && now-time(workflow.lastScheduledAt)<profile.runMs && base.observationComplete;
+      return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:!early};
+    }
     if(market==='georgia'&&!coverage)return {...base,status:'unknown',reason:'source_coverage_unavailable',observationComplete:false};
     return {...base,status:base.source.due?'due':'not_due',reason:base.source.due?'awaiting_normal_cycle':'accepted_source_within_interval'};
    }catch(error){
