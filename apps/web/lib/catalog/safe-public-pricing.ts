@@ -68,7 +68,7 @@ export function safePublicPricing<T extends Record<string, any>>(input: T): T {
     publicVisibleRub: undefined, publicSpecificationVerified: false,
     modificationSelection: undefined, recoveryQualification: undefined,
     catalogPricingMode: 'seller', sellerPriceRub, calculationStatus: 'needs_data',
-    calculationSnapshot: { currencyRate: {...rate}, sourcePriceRub: sellerPriceRub, pricingConfidence: 'unavailable' },
+    calculationSnapshot: { currencyRate: rate == null ? undefined : {...rate}, sourcePriceRub: sellerPriceRub, pricingConfidence: 'unavailable' },
     operational: {...input.operational,
       ...(rejected.has('fuelPowertrain') && input.fuel && input.fuel!=='unknown' ? {fuelDefaultBlocked:true} : {}),
       ...(powerRejected ? {powerSanity: {rejected:true, reason:input.operational?.powerSanity?.reason || (sanity.suspicious ? sanity.reason : 'unverified_power_evidence'), rejectedPowerHp:input.powerHp ?? input.operational?.powerSanity?.rejectedPowerHp ?? null}} : {}),
