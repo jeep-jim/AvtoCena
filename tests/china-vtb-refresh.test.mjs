@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {vtbOnline} from '../apps/web/lib/catalog/china-vtb-online.ts';
+import {vtbOnline,createVtbReader} from '../apps/web/lib/catalog/china-vtb-online.ts';
 test('batch requests share one VTB sell quote, refresh at 30 min and reject stale quotes',async t=>{
  const start=Date.now(), minute=60000;
  let now=start, sell=12.1, at=start;
@@ -21,4 +21,24 @@ test('batch requests share one VTB sell quote, refresh at 30 min and reject stal
  assert.equal((await vtbOnline()).effectiveRate,12.4);
  now+=720*minute; at=start-80*60*minute;
  assert.equal(await vtbOnline(),undefined);
+});
+
+test('cold workers share distinct rates across builds and preserve the last change',async t=>{
+ let state={version:1,quotes:[]},at=Date.now()-10000,sell=12.497;
+ const store={read:async()=>structuredClone(state),update:async f=>state=structuredClone(f(state))};
+ const cold=()=>createVtbReader(store)();
+ t.mock.method(globalThis,'fetch',async()=>Response.json({collected:new Date(at).toISOString(),banks:[{id:'vtb',kinds:{online:{label:'В ВТБ Онлайн, без подписок',at:new Date(at).toISOString(),rates:{CNY:{sell,buy:11}}}}}]}));
+ assert.equal((await cold()).previousEffectiveRate,undefined);
+ at+=1000;sell=12.4;
+ assert.equal((await cold()).previousEffectiveRate,12.497);
+ at+=1000;await Promise.all([cold(),cold()]);
+ assert.equal(state.quotes.length,2);
+ assert.equal((await cold()).previousEffectiveRate,12.497);
+ at+=1000;sell=12.6;
+ assert.equal((await cold()).previousEffectiveRate,12.4);
+ at-=2000;sell=12.2;
+ assert.equal((await cold()).effectiveRate,12.6);
+ globalThis.fetch.mock.mockImplementation(async()=>{throw Error('offline')});
+ assert.equal((await cold()).previousEffectiveRate,12.4);
+ assert.equal(state.quotes.length,3);
 });
