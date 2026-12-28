@@ -2,12 +2,14 @@ import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {createUaeRegStorage} from '../catalog-next/uae-reg-storage.mjs';
 import {createUaeState} from '../catalog-next/uae-state.mjs';
 import {createPrivateUaeGenerationStorage} from '../catalog-next/uae-private-storage.mjs';
 import {restorePrivateUaeGeneration} from '../catalog-next/uae-private-generation.mjs';
+import {restoreUaeSourceArchive} from '../catalog-next/uae-source-archive.mjs';
+import {openUaeSourceDisk} from '../catalog-next/uae-source-disk.mjs';
+import {openUaeSavedSource} from '../catalog-next/uae-intake.mjs';
 
 const currentId='gen_uae_52146659834_1';
 const currentManifest='28819fca79f4fb3af59c7f9de1437054d32fe42fa77d2e930623ab59899e0cea';
@@ -24,44 +26,6 @@ const need=(ok,code)=>{if(!ok)throw Error('uae_repair_readback_'+code);};
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const add=(o,k)=>{o[k]=(o[k]??0)+1;};
 const present=v=>v!==undefined&&v!==null&&v!==''&&v!==0;
-
-function canonical(value) {
-  if(Array.isArray(value))return value.map(canonical);
-  if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
-  return value;
-}
-
-export function exactDuplicateFacts(index,matched) {
-  const ids=new Set(matched.map(fact=>JSON.stringify([fact.modelId,fact.variantId])));
-  let matching=0,removed=0;
-  const models=Object.fromEntries(Object.entries(index.models).map(([key,rows])=>{
-    const seen=new Set();
-    return [key,rows.filter(row=>{
-      if(!ids.has(JSON.stringify([row.modelId,row.variantId])))return true;
-      matching++;
-      const identity=JSON.stringify(canonical(row));
-      if(seen.has(identity)){removed++;return false;}
-      seen.add(identity);
-      return true;
-    })];
-  }));
-  return {index:{...index,models},matching,removed};
-}
-
-export function instrumentAnnualSpecification(source) {
-  const points=[
-    ["function applyAnnualEncyclopediaCalculation<","let uaeTrace:Record<string,unknown>|null=null;\nfunction applyAnnualEncyclopediaCalculation<"],
-    [" if(conflictingVehicleEvidence(offer))return offer;"," if(conflictingVehicleEvidence(offer)){if(uaeTrace)uaeTrace.result='source_evidence_conflict';return offer;}"],
-    [" let candidates=specificTrim?exact.filter(compatible):[];"," if(uaeTrace){\n  const fields=['fuel','powertrainKind','drive','transmission','engineCc','powerHp','powerKw','icePowerKw','engineCode','chassisCode','generation'];\n  uaeTrace.annualRows=annual.length;\n  uaeTrace.exactTrimRows=exact.length;\n  uaeTrace.specificTrim=Boolean(specificTrim);\n  uaeTrace.exactEngineCompatibleRows=exact.filter(v=>compatibleEngineFacts(identity,v)).length;\n  uaeTrace.exactCompatibleRows=exact.filter(compatible).length;\n  uaeTrace.constraintConflicts=fields.filter(f=>exact.some(v=>exists(identity[f])&&exists(v.constraints[f])&&\n    !same(f,identity[f],v.constraints[f])&&!roundedJapanVolume(v,f,v.constraints[f])));\n  uaeTrace.donorPowerUnitConflicts=exact.filter(v=>{\n    const hp=Number(v.constraints.powerHp??v.values.powerHp),kw=Number(v.constraints.powerKw??v.values.powerKw);\n    return hp>0&&kw>0&&Math.abs(hp*0.73549875-kw)>0.5;\n  }).length;\n }\n let candidates=specificTrim?exact.filter(compatible):[];"],
-    [" if(!singleModification(candidates))return refinementBase;"," if(uaeTrace){uaeTrace.candidates=candidates.length;uaeTrace.technicalMatch=technicalMatch;uaeTrace.specificationMatch=specificationMatch;}\n if(!singleModification(candidates)){if(uaeTrace)uaeTrace.result='modification_not_selected';return refinementBase;}"],
-    [" if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind))return refinementBase;"," if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind)){if(uaeTrace)uaeTrace.result='no_admissible_facts';return refinementBase;}\n if(uaeTrace)uaeTrace.result='facts_applied';"]
-  ];
-  for(const [from,to] of points){
-    need(source.split(from).length===2,'trace_source');
-    source=source.replace(from,to);
-  }
-  return source+"\nexport function traceUaeAnnual(offer:any,index:CalculationIndex){\n const report:Record<string,unknown>={result:'identity_not_available'};\n uaeTrace=report;\n try{applyEncyclopediaCalculation(offer,index);return report;}finally{uaeTrace=null;}\n}\n";
-}
 
 export function compareRepairPrices({before,after,trace}) {
   const coverage=db=>db.prepare('SELECT count(*) AS rows, coalesce(sum('+total+'>0),0) AS priced FROM offers').get();
@@ -101,6 +65,48 @@ export function compareRepairPrices({before,after,trace}) {
   return {previous:{...previous},candidate:{...candidate},transitions,lostFields,changedFields,missing,oldEvidence};
 }
 
+
+const rawSpecFields={
+  displacement:new Set(['displacement','enginecapacity','enginecc','enginedisplacement','enginesize','enginevolume']),
+  power:new Set(['bhp','enginepower','horsepower','hp','icepower','kw','power','powerhp','powerkw']),
+  technicalIdentity:new Set(['bodycode','chassiscode','enginecode','enginenumber','modelcode','variantcode','vin']),
+};
+const rawSpecGroups=new Set(['additionaldetails','attributes','details','engine','features','specification','specifications','specs','technical','technicalspecifications','vehicle']);
+const sourceKey=value=>typeof value==='string'?value.toLowerCase().replace(/[^a-z0-9]/g,''):'';
+const hasValue=value=>typeof value==='number'?Number.isFinite(value)&&value>0:
+  typeof value==='string'&&value.trim()!==''&&!/^(?:0|n\/?a|none|null|unknown|[-–—]+)$/i.test(value.trim());
+
+export async function observeRawSpecificationHints(rows,sourceOfferId) {
+  need(typeof sourceOfferId==='string'&&/^\d{1,32}$/.test(sourceOfferId),'raw_offer_identity');
+  let result;
+  for await(const raw of rows){
+    if(String(raw?.inner_id)!==sourceOfferId)continue;
+    need(!result&&raw.data&&String(raw.data.inner_id)===sourceOfferId,'raw_offer_match');
+    const data=raw.data;
+    const fields=Object.fromEntries(Object.keys(rawSpecFields).map(group=>[group,new Set()]));
+    const collect=(label,value)=>{
+      if(!hasValue(value))return;
+      const key=sourceKey(label);
+      for(const [group,known] of Object.entries(rawSpecFields))if(known.has(key))fields[group].add(key);
+    };
+    const visit=(node,depth)=>{
+      if(depth>4||!node||typeof node!=='object')return;
+      if(Array.isArray(node)){for(const item of node)visit(item,depth+1);return;}
+      collect(node.label??node.name??node.key??node.title,node.value??node.text);
+      for(const [key,value] of Object.entries(node)){
+        collect(key,value);
+        if(depth>0||rawSpecGroups.has(sourceKey(key)))visit(value,depth+1);
+      }
+    };
+    visit(data,0);
+    const trimPair=[data.configuration,data.complectation].map(sourceKey);
+    result={matchedRows:1,fieldCounts:Object.fromEntries(Object.entries(fields).map(([group,keys])=>[group,keys.size])),
+      distinctSourceEquipment:Boolean(trimPair[0]&&trimPair[1]&&trimPair[0]!==trimPair[1])};
+  }
+  need(result,'raw_offer_absent');
+  return result;
+}
+
 async function observe() {
   let storageReads=0;
   const storage=createUaeRegStorage({fetcher:(url,options)=>{
@@ -125,15 +131,13 @@ async function observe() {
       // current immutable receipt are checked independently before any SQLite read.
       const complete=expectedReceiptSha256??digest((await scoped.getBinary(scoped.root+'/complete.json')).data);
       const restored=await restorePrivateUaeGeneration({storage:scoped,owner,expectedReceiptSha256:complete,
-        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite','encyclopedia.json']});
+        outputDirectory:path.join(root,name),names:['GENERATION.json','details.sqlite']});
       const binding=restored.receipt.binding;
       const manifest=JSON.parse(await readFile(restored.paths['GENERATION.json'],'utf8'));
       need(binding.generationId===generationId&&binding.generationManifestSha256===manifestSha256&&binding.runtimeSha===runtimeSha
         &&manifest.generationId===generationId&&manifest.prepared===true&&manifest.sourceObservedAt===current.sourceObservedAt
         &&manifest.source?.receiptSha256===current.sourceReceiptSha256&&manifest.source?.sourceRoot===current.sourceRoot,'manifest');
-      const index=JSON.parse(await readFile(restored.paths['encyclopedia.json'],'utf8'));
-      need(index.version===1&&index.models&&digest(JSON.stringify(index.models))===index.digest,'encyclopedia');
-      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete,index};
+      return {path:restored.paths['details.sqlite'],manifest,receiptSha256:complete};
     };
     const [published,prepared]=await Promise.all([
       load({name:'published',...current,expectedReceiptSha256:current.receiptSha256}),
@@ -143,37 +147,29 @@ async function observe() {
     try{
       const b=new DatabaseSync(prepared.path,{readOnly:true});
       try{
-        const runtime=path.join(await realpath(process.env.GITHUB_WORKSPACE),'reviewed-uae-runtime');
-        const head=execFileSync('git',['rev-parse','HEAD'],{cwd:runtime,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
-        need(head===candidateRuntime,'reviewed_runtime');
-        const source=path.join(runtime,'apps/web/lib/encyclopedia/calculation-index.ts');
-        const traced=path.join(path.dirname(source),'calculation-index.uae-observation.ts');
-        await writeFile(traced,instrumentAnnualSpecification(await readFile(source,'utf8')),{mode:0o600,flag:'wx'});
-        let applyEncyclopediaCalculation,traceUaeAnnual;
-        try { ({applyEncyclopediaCalculation,traceUaeAnnual}=await import(pathToFileURL(traced).href)); }
-        finally { await rm(traced,{force:true}); }
-        const traces=[];
+        const affected=[];
         const result=compareRepairPrices({before:a,after:b,trace:({before,after})=>{
-          const proof=before.operational?.encyclopediaCalculation;
-          const fields=['engineCc','powerHp','powerKw','icePowerKw'];
-          const matched=fields.flatMap(k=>proof?.provenance?.[k]??[]);
-          const dedup=exactDuplicateFacts(prepared.index,matched);
-          const originallyMatched=applyEncyclopediaCalculation(structuredClone(after),prepared.index);
-          const withoutDuplicates=applyEncyclopediaCalculation(structuredClone(after),dedup.index);
-          const recovered=input=>fields.filter(k=>present(before[k])&&input[k]===before[k]);
-          const decision=traceUaeAnnual(structuredClone(after),prepared.index);
-          traces.push({decision,matchingFacts:dedup.matching,exactDuplicates:dedup.removed,
-            originalRecoveredFields:recovered(originallyMatched),deduplicatedRecoveredFields:recovered(withoutDuplicates),
-            publishedIndexSame:published.index.digest===prepared.index.digest});
+          need(before.sourceId==='dubicars_uae_exact'&&after.sourceId===before.sourceId
+            &&String(after.sourceOfferId)===String(before.sourceOfferId),'raw_offer_source');
+          affected.push(String(after.sourceOfferId));
         }});
-        need(traces.length===1,'trace_count');
+        need(affected.length===1&&result.transitions.sellerOnly===1,'raw_offer_count');
         const manifestCoverage={published:published.manifest.reconciliation?.pricedRows,
           candidate:prepared.manifest.reconciliation?.pricedRows};
         need(result.previous.rows===28169&&result.candidate.rows===28169
+          &&result.previous.priced===6&&result.candidate.priced===277
           &&manifestCoverage.published===6&&manifestCoverage.candidate===277,'coverage_binding');
+        const archived=await restoreUaeSourceArchive({identity:published.manifest.source.identity,
+          storage:storage.source,outputDirectory:path.join(root,'raw-source'),
+          expectedSourceReceiptSha256:current.sourceReceiptSha256,deadlineAt:Date.now()+180_000});
+        const unsealed=await openUaeSourceDisk({filename:archived.local.filename,expectedSha256:archived.local.sha256});
+        const source=await openUaeSavedSource({identity:unsealed.identity,storage:unsealed.storage});
+        need(source.sourceRoot===current.sourceRoot&&source.receiptSha256===current.sourceReceiptSha256
+          &&source.sourceObservedAt===current.sourceObservedAt,'raw_source_binding');
+        const rawSpecification=await observeRawSpecificationHints(source.rows(),affected[0]);
         const final=await readState();
         need(Object.keys(snapshot).every(k=>snapshot[k].sha256===final[k].sha256&&snapshot[k].etag===final[k].etag),'state_changed');
-        return {...result,traces,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
+        return {...result,rawSpecification,manifestCoverage,status:'observed',currentId,candidateId,candidateManifest,
           candidateReceiptSha256:prepared.receiptSha256,storageReads};
       }finally{b.close();}
     }finally{a.close();}
@@ -185,7 +181,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   let result;
   try{result={kind,...await observe()};}
   catch(error){
-    const reason=/^uae_(?:repair_readback|private|state|reg|storage|generation_storage)_[a-z_0-9]+$/.test(error?.message??'')?error.message:'observation_unavailable';
+    const reason=/^uae_(?:repair_readback|private|state|reg|storage|generation_storage|source_archive|source_disk|source)_[a-z_0-9]+$/.test(error?.message??'')?error.message:'observation_unavailable';
     result={kind,status:'failed',reason};process.exitCode=1;
   }
   const output=JSON.stringify(result)+'\n';

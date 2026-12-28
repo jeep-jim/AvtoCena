@@ -1,4 +1,4 @@
-name: Trace the exact UAE specification decision without changing the catalog
+name: Verify UAE modification hints in the original archived offer
 on:
   push:
     branches: [main]
@@ -24,15 +24,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 6721b3804bb3d0d5d5668678f90fc0f8b518bab3
-          path: reviewed-uae-runtime
-          persist-credentials: false
       - run: npm ci --no-audit --no-fund
-      - name: Verify the aggregate price comparison before credentials
+      - name: Verify pricing comparison and private source matching
         run: node --test tests/uae-management-readback-52175757324.test.mjs
-      - name: Read only the sealed UAE SQLite packages
+      - name: Read only the sealed UAE packages and original feed archive
         env:
           JSON_STORAGE_DRIVER: object
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
