@@ -130,6 +130,31 @@ class ParserDataHostTests(unittest.TestCase):
 
 
 
+    def test_confirmed_web_readers_require_the_exact_serving_chain(self):
+        identity_chain = (host.GEORGIA_CATALOG_IDENTITY_SERVING_CHAIN if MARKET == 'georgia'
+                          else host.GREEN_CATALOG_IDENTITY_SERVING_CHAIN)
+        history = list(identity_chain) + [
+            host.JAPAN_NATIONAL_INITIAL_RUNTIME, host.JAPAN_NATIONAL_RUNTIME,
+            host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME, host.JAPAN_LIFECYCLE_RUNTIME,
+            host.JAPAN_FIRST_RESULTS_RUNTIME, host.JAPAN_ACCEPTED_RUNTIME,
+            host.JAPAN_RECOVERY_RUNTIME, host.CATALOG_SEARCH_RUNTIME]
+        runtimes = ('f9b2af5f42fe98c222592dcd06eec601e203e534',
+                    'eef58928b89550c8a9e935441e91538d3191971f')
+        for runtime in runtimes:
+            with self.subTest(runtime=runtime):
+                self.runtime['release'] = runtime
+                with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+                    self.session().observe({'runtimeSha': history[0]})
+                with self.assertRaisesRegex(RuntimeError, 'observe_input'):
+                    self.session().observe({'runtimeShas': list(reversed(history))})
+                observed = self.session().observe({'runtimeShas': history})
+                self.assertEqual(observed['runtimeSha'], runtime)
+                self.assertIsNone(observed['pointer'])
+        self.runtime['release'] = 'f' * 40
+        with self.assertRaisesRegex(RuntimeError, 'runtime_changed'):
+            self.session().observe({'runtimeShas': history})
+        self.assertFalse(self.root.exists())
+
     def test_atomic_publication_preserves_rollback_and_rejects_late_pointer_change(self):
         old={'generationId':f'gen_{MARKET}_100_1','manifestSha256':'c'*64}
         previous=self.accepted(old)
