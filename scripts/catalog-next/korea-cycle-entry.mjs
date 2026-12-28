@@ -1,5 +1,5 @@
 import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
-import {selectKoreaPricingRepair} from './korea-pricing-runtime-repair.mjs';
+import {koreaPricingRepairSource,selectKoreaPricingRepair} from './korea-pricing-runtime-repair.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -232,9 +232,9 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       await session.close(); session = null;
       const runtimeRoot = path.join(temporary,'korea-runtime-' + pricingPlan.runtimeSha);
       const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
-        // This reviewed archived source is one-time bootstrap input. A normal
-        // 48-hour refresh always collects a new source under its own run.
-        sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
+        // Only the bootstrap or the explicitly pinned pricing repair may reuse
+        // a closed archive. The ordinary 48-hour cycle collects its own source.
+        sourceReference:bootstrap ? plan.bootstrapSourceArchive : koreaPricingRepairSource(pricingPlan,accepted.value.current,Date.now()),
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;

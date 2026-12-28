@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE} from './korea-contract.mjs';
 
 const baseSha = 'a2305966a5144be2aa3410a3826520bc63b785d4';
 const baseTree = '947dad15da4855adca29bf1f51def9a2024992c7';
@@ -14,6 +15,27 @@ export function selectKoreaPricingRepair(plan) {
   if (plan.market !== 'korea' || plan.minimumYear !== 2015 || plan.runtimeSha !== baseSha
     || plan.runtimeTree !== baseTree || Object.hasOwn(plan, 'preparationBinding')) return plan;
   return {...plan, ...KOREA_PRICING_REPAIR};
+}
+
+// The failed run completed and sealed its entire Encar snapshot before pricing.
+const repairSource = Object.freeze({
+  version: 1,
+  kind: 'korea-complete-source-reuse-v1',
+  identity: createKoreaSourceIdentity({
+    runId: '52350669438', attempt: '1', producerSha: '29e18809b0d9ea00878f465aac716e4e8796b689', scope: KOREA_SOURCE_SCOPE,
+  }),
+  archiveReceiptSha256: '4b7bdade25fb45848be2b8f7c12ed69e4b7dc892d58bd76b5e33c838a2d46f3d',
+  pages: 6040,
+  count: 120785,
+});
+
+export function koreaPricingRepairSource(plan, current, now) {
+  if (plan.runtimeSha !== KOREA_PRICING_REPAIR.runtimeSha
+    || plan.runtimeTree !== KOREA_PRICING_REPAIR.runtimeTree
+    || current?.generationId !== 'gen_korea_51973845879_1'
+    || current?.manifestSha256 !== 'a28f696d6f954776de529a326a0f887ad75c7236d7d3cc40b917a7d972d956ff'
+    || !Number.isFinite(now) || now < Date.parse('2026-12-28T19:12:02.211Z') || now >= Date.parse('2026-12-30T17:45:21.000Z')) return undefined;
+  return repairSource;
 }
 
 /** The paid cycle keeps its reviewed reader and formula. This checkout may only
