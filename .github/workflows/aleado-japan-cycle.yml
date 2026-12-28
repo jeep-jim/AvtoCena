@@ -6,6 +6,8 @@ on:
     # The receipt under aleado-reg-pricing prevents another accepted import.
     - cron: '43 0,4 * * *'
     - cron: '0 18 14,28-31 * *'
+    # Catch up missing sold receipts only, without consuming a trades slot.
+    - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
       section:
@@ -88,6 +90,7 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           mode=${INPUT_SECTION:-trades}
+          if [[ "$SCHEDULE" == "23 6 * * *" ]]; then mode=sold; fi
           if [[ "$SCHEDULE" == "0 18 "* ]]; then
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
@@ -181,6 +184,24 @@ jobs:
            assert (root/'aleado.cred').is_file()
            assert rates()
            print('aleado_preflight_ok',flush=True)
+           sys.exit(0)
+          def sold_already_published(receipt,now):
+           import datetime as dt
+           if receipt.is_symlink():raise ValueError('invalid sold receipt')
+           if not receipt.exists():return False
+           if not receipt.is_file() or receipt.stat().st_size>4096:raise ValueError('invalid sold receipt')
+           times=json.loads(receipt.read_text())
+           if not isinstance(times,dict):raise ValueError('invalid sold receipt')
+           if 'sold' not in times:return False
+           last=times['sold']
+           if type(last) is not int or not 0<last<=now:raise ValueError('invalid sold time')
+           local=dt.datetime.fromtimestamp(now,dt.timezone(dt.timedelta(hours=7)))
+           first=local.replace(day=1,hour=1,minute=0,second=0,microsecond=0)
+           if local<first:slot=(first-dt.timedelta(days=1)).replace(day=15)
+           else:slot=first.replace(day=15) if local>=first.replace(day=15) else first
+           return last>=int(slot.timestamp())
+          if 'EVENT_KIND'=='schedule' and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
+           print('ALEADO_SOLD_NOT_DUE',flush=True)
            sys.exit(0)
           if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
            print('ALEADO_TRADES_NOT_DUE',flush=True)
