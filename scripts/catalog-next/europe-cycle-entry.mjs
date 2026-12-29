@@ -14,7 +14,7 @@ import {readEuropePlans,checkoutEuropeRuntime,prepareEuropeGeneration,sealEurope
   europeServingObservationParameters,checkedEuropeServingRuntimeObservation} from './europe-prepare.mjs';
 import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs';
 import {restorePrivateEuropeGeneration} from './europe-private-generation.mjs';
-import {openEuropeDataSsh} from './europe-data-ssh.mjs';
+import {openEuropeDataSsh,safeEuropeSshStartupDiagnostic} from './europe-data-ssh.mjs';
 import {europeStageRecovery,runEuropeCycleWithReadRecovery} from './europe-cycle-recovery.mjs';
 import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 
@@ -256,6 +256,8 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
     report.status = 'failed'; report.errorCode = safe(error);
     if (['init','resume','upload','finish','publish','observe','verify','verify_reference','rollback','close'].includes(error.hostMethod))
       report.hostMethod = error.hostMethod;
+    const sshStartupDiagnostic = safeEuropeSshStartupDiagnostic(error?.startupDiagnostic);
+    if (sshStartupDiagnostic) report.sshStartupDiagnostic = sshStartupDiagnostic;
     const storageDiagnostic = safeEuropeStorageDiagnostic(error?.storageDiagnostic);
     const immutableDiagnostic = safeEuropeImmutableDiagnostic(error?.immutableDiagnostic);
     if (storageDiagnostic) report.storageDiagnostic = storageDiagnostic;

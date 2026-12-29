@@ -9,13 +9,40 @@ const need = (v,c) => { if (!v) throw Error('europe_ssh_' + c); };
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'";
 const methods = new Set(['init','resume','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close']);
 const CHUNK = 4 * 1024 ** 2;
+const STARTUP_ISSUES = new Set(['access_denied','host_identity','invalid_key','connect_timeout','connect_refused',
+  'network_unreachable','peer_closed','unknown']);
+
+function startupIssue(part) {
+  const message=String(part);
+  if (/permission denied/i.test(message)) return 'access_denied';
+  if (/host key|identification has changed/i.test(message)) return 'host_identity';
+  if (/bad permissions|invalid format/i.test(message)) return 'invalid_key';
+  if (/connection timed out|operation timed out/i.test(message)) return 'connect_timeout';
+  if (/connection refused/i.test(message)) return 'connect_refused';
+  if (/network is unreachable|no route to host/i.test(message)) return 'network_unreachable';
+  if (/connection closed|connection reset/i.test(message)) return 'peer_closed';
+  return null;
+}
+
+export function safeEuropeSshStartupDiagnostic(value) {
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== 3
+      || !Number.isInteger(value.attempts) || value.attempts < 1 || value.attempts > 3
+      || !STARTUP_ISSUES.has(value.issue)
+      || !(value.exitCode === null || Number.isInteger(value.exitCode) && value.exitCode >= 0 && value.exitCode <= 255)) return undefined;
+  return {attempts:value.attempts,issue:value.issue,exitCode:value.exitCode};
+}
 
 export class EuropeDataSshSession {
   constructor(child) {
     this.child = child; this.sequence = 0; this.pending = null; this.buffer = ''; this.failure = null;
     this.ready = new Promise((resolve,reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.ready.catch(() => {});
-    this.exited = new Promise(resolve => child.once('close',code => { this.fail(Error('europe_ssh_closed')); resolve(code); }));
+    this.exitCode = null;
+    this.exited = new Promise(resolve => child.once('close',code => {
+      this.exitCode = code;
+      this.fail(Error('europe_ssh_closed'));
+      resolve(code);
+    }));
     child.once('error',() => this.fail(Error('europe_ssh_start')));
     child.stdin.on('error',() => this.fail(Error('europe_ssh_input')));
     child.stderr.on('data',() => {});
@@ -115,8 +142,14 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
       const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
       const session = new EuropeDataSshSession(child);
       const timer = setTimeout(() => session.abort(Error('europe_ssh_start_timeout')),30000);
-      let denied=false;
-      const guard=part=>{if(/permission denied|host key|bad permissions|invalid format|identification has changed/i.test(String(part)))denied=true;};
+      let denied=false,issue='unknown';
+      const guard=part=>{
+        const observed=startupIssue(part);
+        if (['access_denied','host_identity','invalid_key'].includes(observed)) {
+          denied=true;
+          issue=observed;
+        } else if (observed && !denied) issue=observed;
+      };
       child.stderr.on('data',guard);
       try {
         await session.write(program);
@@ -124,13 +157,20 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
         return session;
       } catch(error) {
         session.abort(error);
+        const recordStartupFailure=()=>{
+          if(!session.isReady && session.sequence===0) {
+            const diagnostic=safeEuropeSshStartupDiagnostic({attempts:attempt,issue,exitCode:session.exitCode});
+            if(diagnostic) error.startupDiagnostic=diagnostic;
+          }
+          return error;
+        };
         // No RPC may be replayed. Only reconnect before a ready frame and before any command.
         if(attempt>=3 || session.isReady || session.sequence!==0 || session.buffer ||
-           !['europe_ssh_closed','europe_ssh_input','europe_ssh_write','europe_ssh_start_timeout'].includes(error?.message)) throw error;
+           !['europe_ssh_closed','europe_ssh_input','europe_ssh_write','europe_ssh_start_timeout'].includes(error?.message)) throw recordStartupFailure();
         let deadline;
         try {
           const stopped=await Promise.race([session.exited.then(()=>true),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),3000);})]);
-          if(!stopped || denied || session.isReady || session.buffer) throw error;
+          if(!stopped || denied || session.isReady || session.buffer) throw recordStartupFailure();
         } finally {clearTimeout(deadline);}
         await new Promise(resolve=>setTimeout(resolve,attempt*2000));
       } finally {
