@@ -3,6 +3,7 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {classifySshStartupIssue, safeSshStartupDiagnostic} from '../lib/ssh-startup-diagnostic.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('uae_ssh_' + c); };
@@ -15,7 +16,12 @@ export class UaeDataSshSession {
     this.child = child; this.sequence = 0; this.pending = null; this.buffer = ''; this.failure = null;
     this.ready = new Promise((resolve,reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.ready.catch(() => {});
-    this.exited = new Promise(resolve => child.once('close',code => { this.fail(Error('uae_ssh_closed')); resolve(code); }));
+    this.exitCode = null;
+    this.exited = new Promise(resolve => child.once('close',code => {
+      this.exitCode = code;
+      this.fail(Error('uae_ssh_closed'));
+      resolve(code);
+    }));
     child.once('error',() => this.fail(Error('uae_ssh_start')));
     child.stdin.on('error',() => this.fail(Error('uae_ssh_input')));
     child.stderr.on('data',() => {});
@@ -107,8 +113,14 @@ export async function openUaeDataSsh({root,directory,privateKey = process.env.SS
       const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
       const session = new UaeDataSshSession(child);
       const timer = setTimeout(() => session.abort(Error('uae_ssh_start_timeout')),30000);
-      let denied=false;
-      const guard=part=>{if(/permission denied|host key|bad permissions|invalid format|identification has changed/i.test(String(part)))denied=true;};
+      let denied=false,issue='unknown';
+      const guard=part=>{
+        const observed=classifySshStartupIssue(part);
+        if (['access_denied','host_identity','invalid_key'].includes(observed)) {
+          denied=true;
+          issue=observed;
+        } else if (observed && !denied) issue=observed;
+      };
       child.stderr.on('data',guard);
       try {
         await session.write(program);
@@ -116,13 +128,20 @@ export async function openUaeDataSsh({root,directory,privateKey = process.env.SS
         return session;
       } catch(error) {
         session.abort(error);
+        const recordStartupFailure=()=>{
+          if (!session.isReady && session.sequence===0) {
+            const diagnostic=safeSshStartupDiagnostic({attempts:attempt,issue,exitCode:session.exitCode});
+            if (diagnostic) error.startupDiagnostic=diagnostic;
+          }
+          return error;
+        };
         // No RPC may be replayed. Only reconnect before a ready frame and before any command.
         if(attempt>=3 || session.isReady || session.sequence!==0 || session.buffer ||
-           !['uae_ssh_closed','uae_ssh_input','uae_ssh_write','uae_ssh_start_timeout'].includes(error?.message)) throw error;
+           !['uae_ssh_closed','uae_ssh_input','uae_ssh_write','uae_ssh_start_timeout'].includes(error?.message)) throw recordStartupFailure();
         let deadline;
         try {
           const stopped=await Promise.race([session.exited.then(()=>true),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),3000);})]);
-          if(!stopped || denied || session.isReady || session.buffer) throw error;
+          if(!stopped || denied || session.isReady || session.buffer) throw recordStartupFailure();
         } finally {clearTimeout(deadline);}
         await new Promise(resolve=>setTimeout(resolve,attempt*2000));
       } finally {
