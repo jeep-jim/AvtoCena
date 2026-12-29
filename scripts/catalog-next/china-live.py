@@ -1,18 +1,33 @@
-import subprocess as sp,json,re,sqlite3,pathlib
+import subprocess as sp,json,re,sqlite3,pathlib,os,stat,sys
 from pathlib import Path
 def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
 import fcntl
-change=open('/run/lock/avtocena-runtime-change.lock','a')
-fcntl.flock(change,fcntl.LOCK_EX)
+CHANGE_LOCK='/run/lock/avtocena-runtime-change.lock'
+mode=sys.argv[1]
+
+def observation_lock():
+ fd=os.open(CHANGE_LOCK,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+ lock=os.fdopen(fd,'rb')
+ try:
+  if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):raise ValueError('china_observation_lock_type')
+  fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+  return lock
+ except BaseException:
+  lock.close()
+  raise
+
+if mode=='observe':change=observation_lock()
+else:
+ change=open(CHANGE_LOCK,'a')
+ fcntl.flock(change,fcntl.LOCK_EX)
 port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
 apps=json.loads(docker('inspect',*docker('ps','-q').split()))
 app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
+import base64,gzip,shutil,socket,tempfile,time,hashlib
 conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 old=conf.read_text()
 from datetime import datetime,timezone
 assert __debug__
-mode=sys.argv[1]
 root=Path('/var/lib/avtocena-china-verified')
 assert root.is_dir() and not root.is_symlink() and root.stat().st_uid==0 and not root.stat().st_mode&0o077
 env=dict(e.split('=',1) for e in app['Config']['Env'])
@@ -62,6 +77,19 @@ def source_ref(folder,m):
  ref=source_descriptor(folder,m)
  if mode=='due' and sha=='ece80d7832ce36461d229fd60c7016eb18a77031':ref['invoiceWeb']=sha
  return base64.urlsafe_b64encode(json.dumps(ref,separators=(',',':')).encode()).decode()
+
+def assert_observed_mount(conf,old,port,container_id,image,mount,folder,manifest_sha):
+ if conf.read_text()!=old:raise ValueError('china_observed_mount_changed')
+ actual,=json.loads(docker('inspect',container_id))
+ paths=[m for m in actual['Mounts'] if m['Destination']==mount]
+ ports=actual['NetworkSettings']['Ports']
+ if not (actual['Id']==container_id and actual['Image']==image and actual['State']['Running'] is True
+         and any(binding.get('HostPort')==port for group in ports.values() for binding in group or [])
+         and len(paths)==1 and paths[0]['Type']=='bind' and paths[0]['RW'] is False
+         and paths[0]['Source']==str(folder)
+         and hashlib.sha256((folder/'GENERATION.json').read_bytes()).hexdigest()==manifest_sha):
+  raise ValueError('china_observed_mount_changed')
+
 if mode=='observe':
  source_ref(prev,prior)
  stamp=observed(prior)
@@ -74,6 +102,10 @@ if mode=='observe':
   result=json.loads(sp.check_output(['curl','--max-time','8','-fsS','-H','Host: avtocena.com','http://127.0.0.1:'+port+'/api/health']))
   healthy=result.get('ok') is True and result.get('releaseSha')==sha
  except (sp.CalledProcessError,ValueError,AttributeError):pass
+ # A data publication can keep the same web release while replacing its mount.
+ # Recheck identity under the lock before combining the health reply and manifest.
+ with observation_lock():
+  assert_observed_mount(conf,old,port,app['Id'],image,mount,prev,env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'])
  print(json.dumps(dict(webHealthy=healthy,generationId=prior['generationId'],sourceObservedAt=prior['source']['sourceObservedAt'],
   runtimeSha=prior['runtimeSha'],manifestSha256=env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'],rows=prior['rows'],
   dueAtMs=((window(stamp)+1)*86400+14*3600)*1000)))
