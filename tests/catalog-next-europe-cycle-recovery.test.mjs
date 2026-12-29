@@ -4,10 +4,59 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
+import {EventEmitter} from 'node:events';
+import {PassThrough,Writable} from 'node:stream';
+import {openEuropeDataSsh,safeEuropeSshStartupDiagnostic} from '../scripts/catalog-next/europe-data-ssh.mjs';
 import {canResumeEuropeSourceRead,runEuropeCycleWithReadRecovery} from '../scripts/catalog-next/europe-cycle-recovery.mjs';
 import {createEuropeRegStorage} from '../scripts/catalog-next/europe-reg-storage.mjs';
 import {createEuropeCollectionGuard} from '../scripts/catalog-next/europe-collection-guard.mjs';
 import {prepareEuropeGeneration} from '../scripts/catalog-next/europe-prepare.mjs';
+
+test('startup failures expose only a fixed SSH category, attempt count and exit code',async()=>{
+  const root=fileURLToPath(new URL('../',import.meta.url));
+  const directory=await fs.mkdtemp(path.join(tmpdir(),'europe-ssh-startup-'));
+  let spawns=0, writes=0;
+  try {
+    const connect=openEuropeDataSsh({root,directory,privateKey:'offline fixture only',spawnImpl:()=>{
+      spawns++;
+      const child=new EventEmitter();
+      child.stderr=new PassThrough();
+      child.stdout=new PassThrough();
+      child.kill=()=>{};
+      child.stdin=new Writable({write(bytes,encoding,callback){
+        writes++;
+        callback();
+        queueMicrotask(()=>{
+          child.stderr.write('Permission denied (private stderr detail)\n');
+          child.emit('close',255,null);
+        });
+      }});
+      return child;
+    }});
+    await assert.rejects(connect,error=>{
+      assert.equal(error.message,'europe_ssh_closed');
+      assert.deepEqual(error.startupDiagnostic,{attempts:1,issue:'access_denied',exitCode:255});
+      assert.doesNotMatch(JSON.stringify(error),/private|stderr|detail/);
+      return true;
+    });
+    assert.equal(spawns,1);
+    assert.equal(writes,1);
+    assert.deepEqual(await fs.readdir(directory),[]);
+  } finally {
+    await fs.rm(directory,{recursive:true,force:true});
+  }
+});
+
+test('SSH report refuses out-of-contract categories, counters and added fields',()=>{
+  assert.deepEqual(safeEuropeSshStartupDiagnostic({attempts:3,issue:'connect_timeout',exitCode:null}),
+    {attempts:3,issue:'connect_timeout',exitCode:null});
+  for(const diagnostic of [
+    {attempts:4,issue:'connect_timeout',exitCode:255},
+    {attempts:1,issue:'untrusted message',exitCode:255},
+    {attempts:1,issue:'peer_closed',exitCode:256},
+    {attempts:1,issue:'peer_closed',exitCode:255,stderr:'restricted'},
+  ]) assert.equal(safeEuropeSshStartupDiagnostic(diagnostic),undefined);
+});
 
 function lostRead(overrides = {}) {
   const error = Error('europe_source_request_failed');
