@@ -1,3 +1,4 @@
+import {m1Binding} from './m1-2027-pricing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
@@ -157,7 +158,7 @@ function project(objects,managementEnabled) {
  * No FX is captured here. sourceObservedAt, capturedAt and future pricingAsOf
  * are independent facts. The caller must supply the independently confirmed
  * encyclopedia binding of the installed runtime; no older-release fallback. */
-export async function materializeEuropeRuntimeContext({runtimeRoot, runtimeSha, encyclopedia, outputDirectory, readObject}) {
+export async function materializeEuropeRuntimeContext({runtimeRoot, runtimeSha, m1, encyclopedia, outputDirectory, readObject}) {
   need(REV.test(runtimeSha ?? '') && REV.test(encyclopedia?.bindingReleaseSha ?? '') &&
     SHA.test(encyclopedia?.expectedIndexDigest ?? '') && typeof readObject === 'function', 'arguments');
   need(path.isAbsolute(runtimeRoot) && path.normalize(runtimeRoot) === runtimeRoot &&
@@ -239,8 +240,9 @@ export async function materializeEuropeRuntimeContext({runtimeRoot, runtimeSha, 
       need(hash(await fs.readFile(target)) === hash(body), 'local_readback');
       files.push({file, bytes: body.length, sha256: hash(body)});
     }
+    if(m1) need(JSON.stringify(m1)===JSON.stringify(m1Binding(runtimeSha)),'m1_binding');
     const receipt = {version: 1, kind: 'europe-verified-pricing-context-v1', market: 'europe',
-      runtimeSha, calculationVersion: version, captureStartedAt, capturedAt: new Date().toISOString(),
+      runtimeSha, ...(m1 ? {m1,sourceCalculationVersion:version} : {}), calculationVersion: m1?.calculationVersion ?? version, captureStartedAt, capturedAt: new Date().toISOString(),
       encyclopedia: {bindingReleaseSha: encyclopedia.bindingReleaseSha, digest: encyclopedia.expectedIndexDigest,
         bindingSha256: binding.sha256, indexSha256: index.sha256},
       currencies: [...first.currencies, 'RUB'], runtimeInputs,

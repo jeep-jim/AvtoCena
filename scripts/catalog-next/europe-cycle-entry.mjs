@@ -1,3 +1,4 @@
+import {m1Requested} from './m1-2027-pricing.mjs';
 import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -208,7 +209,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = europeGalleryDecision({event:invocation.event,accepted:accepted.value,intent:intent.value});
-      if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      if (!decision.due && !(decision.reason==='not_due' && m1Requested('europe',invocation,environment))) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;

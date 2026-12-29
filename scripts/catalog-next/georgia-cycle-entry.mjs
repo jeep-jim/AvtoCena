@@ -1,3 +1,4 @@
+import {m1Requested} from './m1-2027-pricing.mjs';
 import {AUTOPAPA_CAPTURE_TRANSPORT_ERRORS} from './georgia-provider-capture.mjs';
 import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
@@ -681,7 +682,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    report.presentationPrepared=result.presentationPrepared;report.presentationStatus=emptyPresentation?'not_applicable_empty_source':'prepared';return result;
   };
   const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,servingRuntimeShas,
-   restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
+   restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',m1Refresh:m1Requested('georgia',invocation,environment),
    ...(replacement?{savedReplacement:replacement}:{}),
    onProgress:value=>onProgress(georgiaCycleProgress(value))});
   await unchanged();

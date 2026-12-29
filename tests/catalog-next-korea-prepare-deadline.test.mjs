@@ -45,6 +45,7 @@ test('prepare forwards its original overall deadline from source reuse through p
     return {identity,summary:{completeSha256:sourceReceiptSha256,count:1},
       local:{filename:path.join(outputDirectory,'SOURCE.json'),sha256:hash(source)}};
   }}});
+  t.mock.module(new URL('../scripts/catalog-next/m1-2027-pricing.mjs',import.meta.url).href,{namedExports:{stageM1:(root,sha)=>{assert.equal(root,runtimeRoot);assert.equal(sha,runtimeSha);return {target:root,proof:{}};},m1Binding:()=>({})}});
   const contextUrl=new URL('../scripts/catalog-next/korea-runtime-context.mjs',import.meta.url);
   t.mock.module(contextUrl.href,{namedExports:{...await import(contextUrl.href),
     createKoreaRuntimeReader:()=>async()=>{throw Error('unexpected_runtime_read');},

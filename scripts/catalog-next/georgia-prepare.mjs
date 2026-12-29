@@ -161,7 +161,7 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
   sourceCollectionSha,sourceObservedAt:source.sourceObservedAt,sourceDescriptorSha256:sourceSeal,
   normalizationInputs,baseline:materialized.baselinePin,baselineSources:materialized.baselineSources,
   completion:normalization,normalizedSnapshotSha256:digest(snapshot),discovery:{...discoverySummary,semanticModelsSha256:digest(semanticModels)}});
- const context=await sealGeorgiaPricingContext({directory:contextDirectory,runtimeRoot,runtimeSha,runtimeTree,
+ const context=await sealGeorgiaPricingContext({directory:contextDirectory,runtimeRoot,runtimeSha,runtimeTree,applyM1:true,
   sourceObservedAt:source.sourceObservedAt,fxBatch,verifiedNormalizedSnapshot:snapshot,sourceCollectionSha,sourceDescriptor,semanticModels,
   georgiaBundledKnowledgeReceiptSha256:materialized.georgiaBundledKnowledgeReceiptSha256});
  await onProgress({phase:'georgia_prices_prepare',sourceRows:source.sourceCount,pricingAsOf:fxBatch.receipt.pricingAsOf});

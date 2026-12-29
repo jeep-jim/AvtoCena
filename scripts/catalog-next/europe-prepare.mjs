@@ -1,3 +1,4 @@
+import {stageM1} from './m1-2027-pricing.mjs';
 import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
@@ -365,12 +366,13 @@ export async function prepareEuropeGeneration({root,runtimeRoot,runnerTemp,plan,
     }
     await assertEnabled(true);
     recoveryScope = 'post_source';
-    const context = await materializeEuropeRuntimeContext({runtimeRoot,runtimeSha:plan.runtimeSha,
+    const calculator = stageM1(runtimeRoot,plan.runtimeSha,directory);
+    const context = await materializeEuropeRuntimeContext({runtimeRoot,runtimeSha:plan.runtimeSha,m1:calculator.proof,
       encyclopedia:plan.encyclopedia,outputDirectory:path.join(directory,'context'),
       readObject:createEuropeRuntimeReader({credentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
         secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})});
     const generationId = `gen_europe_${owner.runId}_${owner.attempt}`,outputDirectory = path.join(directory,'generation');
-    const config = {version:1,runtimeRoot,runtimeSha:plan.runtimeSha,contextDirectory:context.paths.directory,
+    const config = {version:1,runtimeRoot:calculator.target,runtimeSha:plan.runtimeSha,contextDirectory:context.paths.directory,
       contextReceiptSha256:context.receiptSha256,sourceInput:local.filename,sourceInputSha256:local.sha256,
       generationId,outputDirectory};
     const input = Buffer.from(JSON.stringify(config)),filename = path.join(directory,'PRICING_INPUT.json');

@@ -1,3 +1,4 @@
+import {stageM1} from './m1-2027-pricing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -50,7 +51,9 @@ try {
   phase = 'open';
   const {receipt} = await openGreenPricingContext(input);
   need(input.offers.length > 0 || receipt.counts.sourceOffers === 0, 'empty_batch_scope');
-  const load = name => import(pathToFileURL(path.join(input.runtimeRoot,name)).href);
+  const calculator = receipt.m1 ? stageM1(input.runtimeRoot,receipt.runtimeSha,path.dirname(path.dirname(input.directory))) : null;
+  if(calculator) need(JSON.stringify(calculator.proof)===JSON.stringify(receipt.m1),'calculator_binding');
+  const load = name => import(pathToFileURL(path.join(calculator?.target ?? input.runtimeRoot,name)).href);
   freezeClock(receipt.pricingAsOf);
   phase = 'data';
   const data = await load('apps/web/lib/data.ts');

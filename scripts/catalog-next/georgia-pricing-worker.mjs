@@ -1,3 +1,4 @@
+import {stageM1} from './m1-2027-pricing.mjs';
 import {clearDerivedPrices,georgiaManagementInput} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -32,7 +33,9 @@ async function openWorker(input,{persistent=false}={}){
  need(input?.version===1&&process.cwd()===input.directory,'worker_input');phase='open';
  const files=persistent?await createGeorgiaPricingFileGuard({directory:input.directory,runtimeRoot:input.runtimeRoot,runtimePaths:GEORGIA_PRICING_RUNTIME_PATHS}):null;
  const {receipt}=await openGeorgiaPricingContext(input);
- const load=name=>import(pathToFileURL(path.join(input.runtimeRoot,name)).href);freezeClock(receipt.pricingAsOf);
+ const calculator = receipt.m1 ? stageM1(input.runtimeRoot,receipt.runtimeSha,path.dirname(path.dirname(input.directory))) : null;
+  if(calculator) need(JSON.stringify(calculator.proof)===JSON.stringify(receipt.m1),'calculator_binding');
+  const load=name=>import(pathToFileURL(path.join(calculator?.target ?? input.runtimeRoot,name)).href);freezeClock(receipt.pricingAsOf);
  phase='data';const data=await load('apps/web/lib/data.ts');need(data.getDataRoot()===path.join(input.directory,'data'),'data_root');
  const storage=data.getJsonStorage(),readable=new Set([...receipt.files.map(row=>row.file),...receipt.absentPaths]);
  need(storage.driver==='local','storage_driver');
