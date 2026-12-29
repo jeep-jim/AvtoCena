@@ -46,6 +46,19 @@ function orderKeys(row){
     group===2?0:Number(catalogPowerBand(row)==='low'),freshness,String(row.updatedAt||'')];
 }
 
+// The source sometimes puts the diesel badge in the listing title or trim.
+// Keep it as a search term for this ID without sending it to the calculator.
+function europeSearchModelAlias(offer,projection){
+  const base=row=>/^mercedes[ -]benz$/i.test(row.make)&&/^g\s*450$/i.test(row.model)&&row.fuel==='diesel';
+  if(!base(offer)||!base(projection))return undefined;
+  const badge=/^(?:mercedes[ -]benz\s+)?g\s*(\d{2,3})(?:\s*([de])(?=$|[^a-z0-9]))?(?!\d)/i;
+  const trim=offer.trim?.trim()??'';
+  const trimLabel=/^[de](?=$|[^a-z0-9])/i.test(trim)?`${offer.model} ${trim}`:trim;
+  const labels=[offer.sourceTitle,trimLabel].map(value=>badge.exec(value.trim())).filter(Boolean);
+  if(labels.some(([,number,suffix])=>number!=='450'||suffix?.toLowerCase()==='e'))return undefined;
+  return labels.some(([,number,suffix])=>number==='450'&&suffix?.toLowerCase()==='d')?'G 450 d':undefined;
+}
+
 /** Offline preparation uses the exact source/context and the caller's pinned
  * formula adapter. This module never fetches rates, suppliers or shared state. */
 export async function buildEuropeGeneration({source,context,fxBatch,semanticModels,generationId,outputDirectory,
@@ -75,7 +88,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
   const counts={sourceRows:0,admittedRows:0,excludedRows:0,identicalDuplicateRows:0,pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
     paidPriceVerifiedRows:0,sellerStatusVerifiedRows:0,
     missingPhotoRows:0,unknownYearRows:0,missingMakeModelRows:0,exclusions:{},maxCityMapJsonBytes:0};
-  const modelPairs=new Map();
+  const modelPairs=new Map(),searchModelAliases=new Map();
   const pricingContext={context,fxBatch,cities,sourceObservedAt:source.sourceObservedAt};
   const exclude=async(entry,reason)=>{need(typeof reason==='string'&&/^[a-z][a-z0-9_]{1,100}$/.test(reason),'exclusion_reason');
     counts.excludedRows++;counts.exclusions[reason]=(counts.exclusions[reason]??0)+1;
@@ -135,6 +148,11 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         if(!projection.make||!projection.model)counts.missingMakeModelRows++;
         if(!projection.cardImageUrl)counts.missingPhotoRows++;counts.maxCityMapJsonBytes=Math.max(counts.maxCityMapJsonBytes,Buffer.byteLength(mapJson));
         modelPairs.set(JSON.stringify([projection.make,projection.model]),{make:projection.make,model:projection.model});
+        const alias=europeSearchModelAlias(entry.offer,projection);
+        if(alias){
+          searchModelAliases.set(entry.id,alias);
+          modelPairs.set(JSON.stringify([projection.make,alias]),{make:projection.make,model:alias});
+        }
         await dispositions.writeFile(JSON.stringify({id:entry.id,sourceOfferId:entry.sourceOfferId,sourceSha256:entry.sourceSha256,
           decision:'admitted',detailSha256:fullSha,projectionSha256:projectionSha})+'\n');
       }
@@ -176,7 +194,9 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         need(hash(packed)===ledger.patches_sha256,'city_changed');const patches=JSON.parse(packed),base=projection.totalRub?digest(full.calculationSnapshot):null;
         const cityPrices=Object.fromEntries(cityKeys.map(key=>[key,{totalRub:projection.totalRub?patches[key].offer.totalRub:null,
           ledgerSha256:projection.totalRub?digest(['europe-city-ledger-v1',base,digest(patches[key])]):null}]));
-        setOrdinal.run(ordinal,id);yield {projection,keys:semantics.buildRowKeys(projection),canonicalOrdinal:ordinal++,
+        const keys=semantics.buildRowKeys(projection),alias=searchModelAliases.get(id);
+        if(alias)keys.modelTerms=[...new Set([...keys.modelTerms,...semantics.buildRowKeys({...projection,model:alias}).modelTerms])];
+        setOrdinal.run(ordinal,id);yield {projection,keys,canonicalOrdinal:ordinal++,
           detailLocator:{version:1,file:OUTPUTS.details,id,sha256:saved.full_sha256},frozenPrice:{totalRub:projection.totalRub??null,ledgerSha256:base},cityPrices};
       }
     };
