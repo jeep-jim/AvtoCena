@@ -112,6 +112,23 @@ function resolvedView(view) {
   return view;
 }
 
+/** Verify the durable queue and the original retirement witness for each
+ * pending task. This observation needs no lease or write capability. */
+export async function observeChinaGenerationGcQueue({assertPrivateBucket, readQueue, readTask}) {
+  need((await assertPrivateBucket())?.verified === true, 'privacy');
+  const first = observation(await readQueue());
+  const tasks = [];
+  for (const item of first.value?.items ?? []) {
+    if (item.phase === 'pending') {
+      const saved = taskObservation(await readTask(item.id), item.id, item.taskSha256);
+      need(saved.found && same(itemFor(saved.value, saved.data), item), 'task_item');
+    }
+    tasks.push({generationId: item.generationId, phase: item.phase});
+  }
+  need(sameObservation(first, observation(await readQueue())), 'observation_changed');
+  return immutable({queuePresent: first.found, revision: first.value?.revision ?? null, tasks});
+}
+
 /** The index contains only unfinished references; full historical proof lives
  * in one immutable private task per displaced rollback. Before preparation use
  * enqueue-only to preserve the last resolved intent before it is overwritten.
