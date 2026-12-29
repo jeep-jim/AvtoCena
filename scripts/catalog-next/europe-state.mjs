@@ -13,6 +13,10 @@ const same=(a,b)=>europeStateDigest(a)===europeStateDigest(b);
 const time=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)&&Number.isFinite(Date.parse(value));
 const integer=value=>Number.isSafeInteger(value)&&value>=0;
 const copy=value=>structuredClone(value);
+const transientLeaseReadStatuses=new Set([408,425,429,500,502,503,504]);
+const transientLeaseReadCodes=new Set(['TIMEOUT','DEADLINE','ECONNRESET','ETIMEDOUT','EAI_AGAIN',
+  'ECONNREFUSED','ENETUNREACH','EHOSTUNREACH','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET']);
 const owner=value=>object(value)&&ID.test(value.runId??'')&&ID.test(value.attempt??'')&&REV.test(value.revision??'');
 const empty=()=>({found:false,etag:null,sha256:null,value:null});
 function storageReadFailure(cause){
@@ -96,10 +100,21 @@ export function createEuropeState({storage,now=()=>new Date().toISOString()}={})
     validate(name,value);need(europeStateBytes(value).equals(Buffer.from(raw.data)),'canonical_document');
     return observation({found:true,etag:raw.etag,sha256:europeStateDigest(raw.data),value});
   };
-  const write=async(name,previous,value)=>{
+  // One additional bounded read on release only. The transport still owns
+  // its per-read retries and the conditional PUT is never replayed.
+  const releaseRead=async operation=>{
+    try{return await operation();}
+    catch(error){
+      const d=error?.storageDiagnostic;
+      if(error?.message!=='europe_state_read_failed'||d?.area!=='lease'||!['GET','HEAD'].includes(d.method)
+        ||!(transientLeaseReadStatuses.has(d.httpStatus)||transientLeaseReadCodes.has(d.transportCode)))throw error;
+      return operation();
+    }
+  };
+  const write=async(name,previous,value,readBack=read)=>{
     previous=observation(previous);validate(name,value);const bytes=europeStateBytes(value);
     try{await storage.write(EUROPE_STATE_KEYS[name],bytes,previous.found?{ifMatch:previous.etag}:{ifNoneMatch:'*'});}catch{}
-    const result=await read(name);
+    const result=await readBack(name);
     need(result.found&&result.sha256===europeStateDigest(bytes),'write_not_committed');return result;
   };
   const assertLease=async(lease,{allowExpired=false}={})=>{
@@ -122,7 +137,8 @@ export function createEuropeState({storage,now=()=>new Date().toISOString()}={})
     return write('lease',lease,{...lease.value,expiresAt});
   };
   const releaseLease=async({lease})=>{
-    await assertLease(lease,{allowExpired:true});return write('lease',lease,{...lease.value,status:'released',expiresAt:at()});
+    await releaseRead(()=>assertLease(lease,{allowExpired:true}));
+    return write('lease',lease,{...lease.value,status:'released',expiresAt:at()},name=>releaseRead(()=>read(name)));
   };
   const checkedPrevious=async previous=>{
     previous=observation(previous);const actual=await read('accepted');

@@ -280,7 +280,12 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
     error.report = report; throw error;
   } finally {
     if (session) try { await session.close(); } catch { report.hostSessionClosed = false; }
-    if (manager) try { report.leaseReleased = await manager.close(); } catch { report.leaseReleased = false; }
+    if (manager) try { report.leaseReleased = await manager.close(); } catch (error) {
+      report.leaseReleased = false;
+      report.leaseReleaseErrorCode = safe(error);
+      const diagnostic = safeEuropeStorageDiagnostic(error?.storageDiagnostic);
+      if (diagnostic) report.leaseReleaseDiagnostic = diagnostic;
+    }
     report.finishedAt = new Date().toISOString();
     await fs.writeFile(path.join(root,'catalog-next-europe-cycle-report.json'),JSON.stringify(report,null,2) + '\n',{mode:0o600});
     log(report);
