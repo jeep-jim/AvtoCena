@@ -52,6 +52,65 @@ test('a failed fresh lease read preserves only validated storage diagnosis and n
   assert.equal(f.mutations().length,writes);f.assertForeign();
 });
 
+const leaseReadFailure=httpStatus=>Object.assign(Error('private upstream error'),{
+  storageDiagnostic:{method:'GET',area:'lease',httpStatus,attempts:httpStatus===403?1:6},
+});
+
+test('a transient REG read before and after lease release allows exactly one conditional PUT',async()=>{
+  const f=europeStateFixture(),lease=await f.lease();
+  let reads=0;
+  f.hooks.beforeRead=key=>{
+    assert.equal(key,EUROPE_STATE_KEYS.lease);
+    reads++;
+    if(reads===1||reads===3)throw leaseReadFailure(502);
+  };
+  f.hooks.afterWrite=()=>{throw Error('synthetic_ack_lost');};
+  const released=await f.state.releaseLease({lease});
+  assert.equal(reads,4);
+  assert.equal(released.value.status,'released');
+  assert.equal(released.value.epoch,lease.value.epoch);
+  assert.deepEqual(released.value.owner,lease.value.owner);
+  assert.equal(released.value.nonce,lease.value.nonce);
+  assert.deepEqual(f.mutations().map(row=>row.key),[EUROPE_STATE_KEYS.lease,EUROPE_STATE_KEYS.lease]);
+  f.assertForeign();
+});
+
+test('lease release stops on refusal, persistent read failure, or a replacement owner',async()=>{
+  for(const [status,replaced,expectedReads,expected] of [
+    [403,false,1,/read_failed/],
+    [502,false,2,/read_failed/],
+    [502,true,2,/lease_lost/],
+  ]){
+    const f=europeStateFixture(),lease=await f.lease(),writes=f.mutations().length;
+    let reads=0;
+    f.hooks.beforeRead=key=>{
+      reads++;
+      if(replaced&&reads===2){
+        const value={...lease.value,epoch:lease.value.epoch+1,owner:{...lease.value.owner,runId:'102'}};
+        f.objects.set(key,{etag:'"other-owner"',data:europeStateBytes(value)});
+        return;
+      }
+      throw leaseReadFailure(status);
+    };
+    await assert.rejects(f.state.releaseLease({lease}),expected);
+    assert.equal(reads,expectedReads);
+    assert.equal(f.mutations().length,writes);
+    f.assertForeign();
+  }
+});
+
+test('an uncommitted release cannot become success after its bounded readback retry',async()=>{
+  const f=europeStateFixture(),lease=await f.lease();
+  let reads=0;
+  f.hooks.beforeRead=()=>{if(++reads===2)throw leaseReadFailure(502);};
+  f.hooks.beforeWrite=()=>{throw Error('synthetic_write_did_not_arrive');};
+  await assert.rejects(f.state.releaseLease({lease}),/write_not_committed/);
+  assert.equal(reads,3);
+  assert.equal(f.mutations().length,2);
+  assert.equal((await f.state.read('lease')).value.status,'held');
+  f.assertForeign();
+});
+
 test('a missing write readback fails without repeating the write or accepting another generation',async()=>{
   const f=europeStateFixture(),lease=await f.lease();
   const intent=await f.state.reserve({lease,previousAccepted:await f.state.read('accepted'),candidate:europeTestReference(),nonce:'b'.repeat(32)});
