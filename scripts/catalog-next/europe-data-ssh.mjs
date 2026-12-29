@@ -3,35 +3,15 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {classifySshStartupIssue, safeSshStartupDiagnostic as safeEuropeSshStartupDiagnostic} from '../lib/ssh-startup-diagnostic.mjs';
+
+export {safeEuropeSshStartupDiagnostic};
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('europe_ssh_' + c); };
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'";
 const methods = new Set(['init','resume','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close']);
 const CHUNK = 4 * 1024 ** 2;
-const STARTUP_ISSUES = new Set(['access_denied','host_identity','invalid_key','connect_timeout','connect_refused',
-  'network_unreachable','peer_closed','unknown']);
-
-function startupIssue(part) {
-  const message=String(part);
-  if (/permission denied/i.test(message)) return 'access_denied';
-  if (/host key|identification has changed/i.test(message)) return 'host_identity';
-  if (/bad permissions|invalid format/i.test(message)) return 'invalid_key';
-  if (/connection timed out|operation timed out/i.test(message)) return 'connect_timeout';
-  if (/connection refused/i.test(message)) return 'connect_refused';
-  if (/network is unreachable|no route to host/i.test(message)) return 'network_unreachable';
-  if (/connection closed|connection reset/i.test(message)) return 'peer_closed';
-  return null;
-}
-
-export function safeEuropeSshStartupDiagnostic(value) {
-  if (!value || typeof value !== 'object' || Object.keys(value).length !== 3
-      || !Number.isInteger(value.attempts) || value.attempts < 1 || value.attempts > 3
-      || !STARTUP_ISSUES.has(value.issue)
-      || !(value.exitCode === null || Number.isInteger(value.exitCode) && value.exitCode >= 0 && value.exitCode <= 255)) return undefined;
-  return {attempts:value.attempts,issue:value.issue,exitCode:value.exitCode};
-}
-
 export class EuropeDataSshSession {
   constructor(child) {
     this.child = child; this.sequence = 0; this.pending = null; this.buffer = ''; this.failure = null;
@@ -144,7 +124,7 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
       const timer = setTimeout(() => session.abort(Error('europe_ssh_start_timeout')),30000);
       let denied=false,issue='unknown';
       const guard=part=>{
-        const observed=startupIssue(part);
+        const observed=classifySshStartupIssue(part);
         if (['access_denied','host_identity','invalid_key'].includes(observed)) {
           denied=true;
           issue=observed;

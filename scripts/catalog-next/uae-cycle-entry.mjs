@@ -19,6 +19,7 @@ import {readUaePlans,checkoutUaeRuntime,prepareUaeGeneration,sealUaeFile,
 import {createPrivateUaeGenerationStorage} from './uae-private-storage.mjs';
 import {restorePrivateUaeGeneration} from './uae-private-generation.mjs';
 import {openUaeDataSsh} from './uae-data-ssh.mjs';
+import {safeSshStartupDiagnostic} from '../lib/ssh-startup-diagnostic.mjs';
 import {runUaeCycleWithReadRecovery} from './uae-cycle-recovery.mjs';
 import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 
@@ -283,6 +284,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
     return report;
   } catch (error) {
     report.status = 'failed'; report.errorCode = safe(error);
+    const sshStartupDiagnostic = safeSshStartupDiagnostic(error?.startupDiagnostic);
+    if (sshStartupDiagnostic) report.sshStartupDiagnostic = sshStartupDiagnostic;
     const storageDiagnostic = safeUaeStorageDiagnostic(error?.storageDiagnostic);
     const immutableDiagnostic = safeUaeImmutableDiagnostic(error?.immutableDiagnostic);
     if (storageDiagnostic) report.storageDiagnostic = storageDiagnostic;
