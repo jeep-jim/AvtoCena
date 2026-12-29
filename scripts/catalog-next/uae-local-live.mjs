@@ -97,7 +97,8 @@ function joinOfferSegments(root,main) {
 async function freightDetail(get,car,city,generationId,freight,domestic) {
   const {parse}=createRequire(import.meta.url)('next/dist/compiled/node-html-parser');
   let path='/cars/offer/'+car.id+'?'+new URLSearchParams({market:'uae',city,preparedCut:generationId});
-  for(let hop=0;hop<2;hop++){
+  // A Cyrillic city redirect may precede the vehicle slug redirect. Validate every hop.
+  for(let hop=0;hop<3;hop++){
     const response=await get(detailAddress(path,car.id,city,generationId),true);
     const root=response.body&&parse(response.body);
     const redirect=response.location||root?.querySelector('meta#__next-page-redirect')?.getAttribute('content')?.match(/^[01];url=(.+)$/)?.[1];
