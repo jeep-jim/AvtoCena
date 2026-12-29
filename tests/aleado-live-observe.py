@@ -14,7 +14,7 @@ class AleadoObserverTest(unittest.TestCase):
         def site_json(path):
             requests.append(path)
             name = "sold" if path.endswith("stock=auction") else "trades"
-            return {"provider": "aleado", "total": 900, "items": [{"id": "aleado-" + name + "-1"}]}
+            return {"ok": True, "provider": "aleado", "total": 900, "items": [{"id": "aleado-" + name + "-1"}]}
 
         live_total = observe["live_total"]
         with patch.dict(live_total.__globals__, {"site_json": site_json}):
@@ -25,15 +25,31 @@ class AleadoObserverTest(unittest.TestCase):
             "/api/catalog/search?market=japan&stock=trades",
         ])
 
-    def test_foreign_provider_zero_results_and_foreign_offers_are_unavailable(self):
+    def test_only_trades_can_be_confirmed_empty(self):
         live_total = observe["live_total"]
-        valid = {"provider": "aleado", "total": 42, "items": [{"id": "aleado-trades-1"}]}
-        for change in ({"provider": "aj"}, {"total": 0}, {"items": [{"id": "legacy-id"}]}):
+        empty = {"ok": True, "provider": "aleado", "total": 0, "items": []}
+        with patch.dict(live_total.__globals__, {"site_json": lambda _: empty}):
+            self.assertEqual(live_total("trades", "trades"), 0)
+            with self.assertRaises(ValueError):
+                live_total("sold", "auction")
+
+    def test_failed_partial_foreign_and_inconsistent_responses_are_unavailable(self):
+        live_total = observe["live_total"]
+        valid = {"ok": True, "provider": "aleado", "total": 42, "items": [{"id": "aleado-trades-1"}]}
+        for change in ({"provider": "aj"}, {"ok": False}, {"total": 0}, {"items": []},
+                       {"total": 0, "items": [], "countIncomplete": True},
+                       {"total": 0, "items": [], "partial": True}, {"items": [{"id": "legacy-id"}]}):
             with self.subTest(change=change), patch.dict(
                 live_total.__globals__, {"site_json": lambda _: {**valid, **change}}
             ):
                 with self.assertRaises(ValueError):
                     live_total("trades", "trades")
+
+    def test_endpoint_failure_exposes_only_safe_section_and_reason(self):
+        live_total = observe["live_total"]
+        with patch.dict(live_total.__globals__, {"site_json": unittest.mock.Mock(side_effect=OSError("private"))}):
+            with self.assertRaisesRegex(ValueError, "^Aleado trades public request failed$"):
+                live_total("trades", "trades")
 
     def test_probe_keeps_only_canonical_public_json_routes(self):
         site_json = observe["site_json"]

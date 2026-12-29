@@ -15,6 +15,10 @@ MOUNT = "/run/avtocena-japan/current.sqlite"
 LIMIT = 512 * 1024
 
 
+class PublicSectionError(ValueError):
+    pass
+
+
 def require(condition):
     if not condition:
         raise ValueError("invalid Aleado observation")
@@ -62,11 +66,24 @@ def site_json(path):
 
 
 def live_total(name, stock):
-    value = site_json("/api/catalog/search?market=japan&stock=" + stock)
-    require(value["provider"] == "aleado" and type(value["total"]) is int and value["total"] > 0)
-    require(isinstance(value["items"], list) and 0 < len(value["items"]) <= value["total"])
-    require(all(row["id"].startswith("aleado-" + name + "-") for row in value["items"]))
-    return value["total"]
+    try:
+        value = site_json("/api/catalog/search?market=japan&stock=" + stock)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise PublicSectionError(f"Aleado {name} public request failed") from None
+
+    if not isinstance(value, dict):
+        raise PublicSectionError(f"Aleado {name} public response invalid")
+    total, items = value.get("total"), value.get("items")
+    minimum = 0 if name == "trades" else 1
+    prefix = "aleado-" + name + "-"
+    if not (value.get("ok") is True and value.get("provider") == "aleado"
+            and value.get("countIncomplete", False) is False and value.get("partial", False) is False
+            and type(total) is int and total >= minimum
+            and isinstance(items, list) and len(items) <= total and bool(items) == bool(total)
+            and all(isinstance(row, dict) and isinstance(row.get("id"), str)
+                    and row["id"].startswith(prefix) for row in items)):
+        raise PublicSectionError(f"Aleado {name} public response invalid")
+    return total
 
 def observe():
     require(ROOT.resolve(strict=True) == ROOT)
@@ -102,5 +119,7 @@ def observe():
 if __name__ == "__main__":
     try:
         print(json.dumps(observe(), separators=(",", ":")))
+    except PublicSectionError as error:
+        raise SystemExit(str(error)) from None
     except (OSError, ValueError, KeyError, AttributeError, TypeError, subprocess.SubprocessError):
         raise SystemExit("Aleado public observation unavailable") from None
