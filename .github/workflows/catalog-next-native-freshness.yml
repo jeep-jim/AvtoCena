@@ -5,11 +5,13 @@ on:
     paths:
       - .github/workflows/catalog-next-native-freshness.yml
       - scripts/catalog-next/aleado-live-observe.py
+      - scripts/catalog-next/china-live.py
       - scripts/operations/observe-reg-catalog.sh
       - scripts/catalog-next/native-freshness.mjs
       - scripts/catalog-next/native-freshness-readonly.mjs
       - scripts/catalog-next/native-freshness-entry.mjs
       - tests/aleado-live-observe.py
+      - tests/china-live-observe.py
       - tests/observe-reg-catalog-ssh.py
       - tests/catalog-next-native-freshness.test.mjs
       - .github/market-runs/catalog-next-native-freshness.json
@@ -56,6 +58,7 @@ jobs:
       - name: Verify observer and read-only boundary before credentials
         run: |
           python3 -I -B tests/aleado-live-observe.py
+          python3 -I -B tests/china-live-observe.py
           python3 -I -B tests/observe-reg-catalog-ssh.py
           node --import tsx scripts/catalog-next/native-freshness-entry.mjs --verify
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-native-freshness.test.mjs
