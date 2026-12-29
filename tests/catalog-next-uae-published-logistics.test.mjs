@@ -133,6 +133,30 @@ test('no priced inventory or only saved personal quotes do not claim tariff evid
   const skipped=await saved.run();assert.equal(skipped.status,'no_eligible_card');assert.equal(skipped.checkedCities,0);
 });
 
+test('a public quote gets a two-city check when earlier search results have saved previews',async()=>{
+  const f=fixture({redirect:false});
+  const saved=[];
+  for(const prefix of ['1','2','3','4']){
+    saved.push({...f.item,id:prefix.repeat(24),savedCalculationPreview:{totalRub:f.item.totalRub}});
+  }
+  f.search.items=[...saved,f.item];
+  f.search.total=f.ledger.pricedRows=f.search.items.length;
+  const personalReads=[];
+  const fetcher=async(url,options)=>{
+    const personal=saved.find(car=>url.pathname==='/cars/offer/'+car.id);
+    if(!personal)return f.fetcher(url,options);
+    personalReads.push(personal.id);
+    return new Response('<main data-offer-id="'+personal.id+'"><div class="ac-inline-parameters ac-personal-parameters"></div></main>',
+      {headers:{'content-type':'text/html; charset=UTF-8'}});
+  };
+  const result=await f.run({fetcher});
+  assert.equal(result.status,'verified');
+  assert.equal(result.tariffVerified,true);
+  assert.equal(result.checkedCities,2);
+  assert.equal(result.requests,3);
+  assert.deepEqual(personalReads,[]);
+});
+
 test('a wrong generation, date, missing quote, ambiguous rate or wrong city index fails before card reads',async()=>{
   for(const change of [f=>f.headers['x-avtocena-uae-generation']='gen_uae_9_1',
     f=>f.search.preparedUae.manifestSha256='b'.repeat(64),f=>f.search.ratesUpdatedAt='2026-12-12',

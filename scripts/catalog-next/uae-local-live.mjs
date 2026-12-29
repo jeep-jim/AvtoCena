@@ -197,7 +197,10 @@ async function checkPublishedLogistics({generationId,manifestSha256,pricingRunti
   const result={pricingRuntimeSha,generationId,manifestSha256,pricingAsOf,rateRub:usd.effectiveRate,rateDate:usd.rateDate,
     logisticsUsd:4000,logisticsRub,pricedCount:first.total,checkedCities:0,tariffVerified:false};
   const candidates=first.items.filter(car=>selectUaeLivePricedDetail([car]))
-    .sort((a,b)=>Number(customFreight(a))-Number(customFreight(b)));
+    // Saved previews can replace the original public calculation on the card.
+    // Keep standard freight first and prefer an unchanged quote within it.
+    .sort((a,b)=>Number(customFreight(a))-Number(customFreight(b))
+      ||Number(Boolean(a.savedCalculationPreview))-Number(Boolean(b.savedCalculationPreview)));
   for(const car of candidates.slice(0,3)){
     const prices=car.preparedUaeCityPrices,quote=car.calculationSnapshot?.deliveryQuote;
     need(prices?.generationId===generationId&&prices.values?.[CITY]===car.totalRub
