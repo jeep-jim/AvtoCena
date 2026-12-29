@@ -1,0 +1,45 @@
+name: Verify freight in both cities for the accepted UAE generation
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/uae-published-freight-52496173316.yml]
+permissions:
+  contents: read
+concurrency:
+  group: uae-published-freight-52496173316
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Compare the public catalog and the two city card breakdowns
+        run: |
+          node --input-type=module <<'JS' > "$RUNNER_TEMP/uae-published-freight.json"
+          import {verifyUaePublishedLogistics} from './scripts/catalog-next/uae-local-live.mjs';
+          const result=await verifyUaePublishedLogistics({
+            generationId: 'gen_uae_52496173316_1',
+            manifestSha256: 'd88ed363dabf74e3eb7e5a5003bcd602533cccd43aa5ec3a4041717be05100cb',
+            pricingRuntimeSha: '6721b3804bb3d0d5d5668678f90fc0f8b518bab3',
+            pricingAsOf: '2026-12-29T10:24:35.228Z',
+          });
+          console.log(JSON.stringify(result));
+          if(result?.status!=='verified'||result.checkedCities!==2||result.tariffVerified!==true)
+            process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uae-published-freight-52496173316
+          path: ${{ runner.temp }}/uae-published-freight.json
+          if-no-files-found: error
+          retention-days: 7
