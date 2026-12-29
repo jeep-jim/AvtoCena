@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {bindChinaCutoverEvidence, CHINA_CUTOVER_52121925920, CHINA_CUTOVER_52333824895} from '../scripts/catalog-next/china-cutover-evidence.mjs';
+import {bindChinaCutoverEvidence, verifyChina52474414565Inputs, CHINA_CUTOVER_52121925920,
+  CHINA_CUTOVER_52333824895, CHINA_CUTOVER_52474414565} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 
 function fixture() {
   const current = 'gen_china_51359439114_1';
@@ -170,4 +171,77 @@ test('active archive witness binds the exact producer and existing rollback proo
   assert.match(workflow, /github\.run_attempt == '1'/);
   assert.doesNotMatch(workflow, /actions: write|contents: write|workflow_dispatch|SSH_PRIVATE_KEY/);
   assert.ok(workflow.indexOf('sha256sum -c') < workflow.indexOf('52333824895-active'));
+});
+
+function latestWitness() {
+  const value = fixture();
+  const p = CHINA_CUTOVER_52474414565;
+  Object.assign(value.host.references[0], {generationId: p.activeId, manifestSha256: p.activeManifest,
+    webReleaseSha: p.activeRelease, imageId: p.activeImage});
+  Object.assign(value.host.references[1], {generationId: p.previousId, manifestSha256: p.previousManifest,
+    webReleaseSha: p.activeRelease, imageId: p.activeImage, storageLayout: 'verified'});
+  Object.assign(value.archive, {kind: 'china-active-storage-verification-v1', generationId: p.previousId,
+    manifestSha256: p.previousManifest, receiptSha256: p.previousReceipt, sourceObservedAt: p.previousObservedAt,
+    rows: p.previousRows, cutoverAuthorized: false, deletionPermitted: false});
+  return value;
+}
+
+test('a restored former active archive can prove the same immutable generation as rollback', () => {
+  const value = latestWitness();
+  const result = bindChinaCutoverEvidence(value, '52474414565');
+  assert.equal(result.active.generationId, 'gen_china_52474414565_1');
+  assert.equal(result.predecessor.generationId, 'gen_china_52333824895_1');
+  assert.equal(result.stateWrites, 0);
+  assert.equal(result.deletionPermitted, false);
+  for (const change of [{cutoverAuthorized: true}, {deletionPermitted: true}, {storageWrites: 1},
+    {receiptSha256: '0'.repeat(64)}, {generationId: 'gen_china_52121925920_1'}]) {
+    const changed = structuredClone(value);
+    Object.assign(changed.archive, change);
+    assert.throws(() => bindChinaCutoverEvidence(changed, '52474414565'), /archive proof/);
+  }
+  value.host.references[1].running = true;
+  value.host.references[1].imagePresent = false;
+  assert.throws(() => bindChinaCutoverEvidence(value, '52474414565'), /retained, verified image/);
+});
+
+test('checks the complete emitted pair and successful daily receipt before archive or host access', () => {
+  const p = CHINA_CUTOVER_52474414565;
+  const reference = role => ({generationId: p[role + 'Id'], generationManifestSha256: p[role + 'Manifest'],
+    receiptSha256: p[role + 'Receipt'], sourceDescriptorSha256: p[role + 'Descriptor'],
+    runtimeSha: p[role + 'Runtime'], sourceObservedAt: p[role + 'ObservedAt'],
+    sourceCursor: p[role + 'Cursor'], rows: p[role + 'Rows'], owner: p[role + 'Owner']});
+  const value = {
+    publication: {version: 1, kind: 'china-live-publication-pair-v1', market: 'china',
+      webReleaseSha: p.activeRelease, webImageId: p.activeImage, observedAt: '2026-12-29T09:19:11.899Z',
+      active: reference('active'), rollback: reference('previous'), deletionPermitted: false, status: 'observed'},
+    report: {market: 'china', generationId: p.activeId, rows: p.activeRows, sourceObservedAt: p.activeObservedAt,
+      published: true, completed: true}, previousArchive: latestWitness().archive,
+  };
+  verifyChina52474414565Inputs(value);
+  for (const modify of [
+    v => { v.publication.active.owner.revision = 'c'.repeat(40); },
+    v => { v.publication.rollback.sourceCursor--; },
+    v => { v.publication.deletionPermitted = true; },
+    v => { v.publication.webImageId = 'sha256:' + '4'.repeat(64); },
+    v => { v.report.published = false; },
+    v => { v.previousArchive.receiptSha256 = 'a'.repeat(64); },
+  ]) {
+    const changed = structuredClone(value);
+    modify(changed);
+    assert.throws(() => verifyChina52474414565Inputs(changed), /evidence does not match|did not confirm|archive proof/);
+  }
+});
+
+test('the 52474414565 witness never initiates publication or restoration of an already restored archive', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/china-cutover-evidence-52474414565.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /verify_archive 52474414565 f5f2ad8496c823103fc5b7ff964122e119fae9f3 18130499935/);
+  assert.match(workflow, /verify_archive 52403174154 8d39c70def7eb1d5a1b6aa7eb864e0c1440a5acf 18094284948/);
+  assert.match(workflow, /github\.run_attempt == '1'/);
+  assert.doesNotMatch(workflow, /actions: write|contents: write|workflow_dispatch|china-live\.sh publish|registry-stage/);
+  const hashes = workflow.indexOf('sha256sum -c');
+  const verify = workflow.indexOf('china-cutover-evidence.mjs" verify-52474414565');
+  const restore = workflow.indexOf('china-rollback-storage-52121925920.mjs 52474414565-active');
+  const host = workflow.indexOf('< scripts/operations/china-cutover-host.py');
+  const bind = workflow.indexOf('china-cutover-evidence.mjs bind-52474414565');
+  assert.ok(hashes >= 0 && hashes < verify && verify < restore && restore < host && host < bind);
 });

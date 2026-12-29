@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm, statfs, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {CHINA_CUTOVER_52121925920, CHINA_CUTOVER_52333824895} from './china-cutover-evidence.mjs';
+import {CHINA_CUTOVER_52121925920, CHINA_CUTOVER_52333824895, CHINA_CUTOVER_52474414565} from './china-cutover-evidence.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
 
 const mode = process.argv[2];
-const active = mode === '52333824895-active';
+const active = mode === '52333824895-active' || mode === '52474414565-active';
 assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (mode === '52333824895' || active)),
   'unsupported China archive verification profile');
-const profile = mode ? CHINA_CUTOVER_52333824895 : CHINA_CUTOVER_52121925920;
+const profile = mode === '52474414565-active' ? CHINA_CUTOVER_52474414565
+  : mode ? CHINA_CUTOVER_52333824895 : CHINA_CUTOVER_52121925920;
 const expected = active
   ? {id: profile.activeId, manifest: profile.activeManifest, receipt: profile.activeReceipt,
     descriptor: profile.activeDescriptor, runtime: profile.activeRuntime, observedAt: profile.activeObservedAt,
