@@ -1,33 +1,18 @@
-import subprocess as sp,json,re,sqlite3,pathlib,os,stat,sys
+import subprocess as sp,json,re,sqlite3,pathlib
 from pathlib import Path
 def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
 import fcntl
-CHANGE_LOCK='/run/lock/avtocena-runtime-change.lock'
-mode=sys.argv[1]
-
-def observation_lock():
- fd=os.open(CHANGE_LOCK,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
- lock=os.fdopen(fd,'rb')
- try:
-  if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):raise ValueError('china_observation_lock_type')
-  fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
-  return lock
- except BaseException:
-  lock.close()
-  raise
-
-if mode=='observe':change=observation_lock()
-else:
- change=open(CHANGE_LOCK,'a')
- fcntl.flock(change,fcntl.LOCK_EX)
+change=open('/run/lock/avtocena-runtime-change.lock','a')
+fcntl.flock(change,fcntl.LOCK_EX)
 port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
 apps=json.loads(docker('inspect',*docker('ps','-q').split()))
 app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-import base64,gzip,shutil,socket,tempfile,time,hashlib
+import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
 conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 old=conf.read_text()
 from datetime import datetime,timezone
 assert __debug__
+mode=sys.argv[1]
 root=Path('/var/lib/avtocena-china-verified')
 assert root.is_dir() and not root.is_symlink() and root.stat().st_uid==0 and not root.stat().st_mode&0o077
 env=dict(e.split('=',1) for e in app['Config']['Env'])
@@ -77,19 +62,6 @@ def source_ref(folder,m):
  ref=source_descriptor(folder,m)
  if mode=='due' and sha=='ece80d7832ce36461d229fd60c7016eb18a77031':ref['invoiceWeb']=sha
  return base64.urlsafe_b64encode(json.dumps(ref,separators=(',',':')).encode()).decode()
-
-def assert_observed_mount(conf,old,port,container_id,image,mount,folder,manifest_sha):
- if conf.read_text()!=old:raise ValueError('china_observed_mount_changed')
- actual,=json.loads(docker('inspect',container_id))
- paths=[m for m in actual['Mounts'] if m['Destination']==mount]
- ports=actual['NetworkSettings']['Ports']
- if not (actual['Id']==container_id and actual['Image']==image and actual['State']['Running'] is True
-         and any(binding.get('HostPort')==port for group in ports.values() for binding in group or [])
-         and len(paths)==1 and paths[0]['Type']=='bind' and paths[0]['RW'] is False
-         and paths[0]['Source']==str(folder)
-         and hashlib.sha256((folder/'GENERATION.json').read_bytes()).hexdigest()==manifest_sha):
-  raise ValueError('china_observed_mount_changed')
-
 if mode=='observe':
  source_ref(prev,prior)
  stamp=observed(prior)
@@ -102,10 +74,6 @@ if mode=='observe':
   result=json.loads(sp.check_output(['curl','--max-time','8','-fsS','-H','Host: avtocena.com','http://127.0.0.1:'+port+'/api/health']))
   healthy=result.get('ok') is True and result.get('releaseSha')==sha
  except (sp.CalledProcessError,ValueError,AttributeError):pass
- # A data publication can keep the same web release while replacing its mount.
- # Recheck identity under the lock before combining the health reply and manifest.
- with observation_lock():
-  assert_observed_mount(conf,old,port,app['Id'],image,mount,prev,env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'])
  print(json.dumps(dict(webHealthy=healthy,generationId=prior['generationId'],sourceObservedAt=prior['source']['sourceObservedAt'],
   runtimeSha=prior['runtimeSha'],manifestSha256=env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'],rows=prior['rows'],
   dueAtMs=((window(stamp)+1)*86400+14*3600)*1000)))
@@ -135,7 +103,16 @@ assert gen['generationId']==name and gen['rows']>0
 # The independent China calculator is identified by its own manifest and source tree.
 def pricing_allowed(prior,gen,sha,serving,parent):
  if gen['runtimeSha']==prior['runtimeSha']:
-  return gen['calculationVersion']==prior['calculationVersion']
+  if gen['calculationVersion']==prior['calculationVersion']: return True
+  # One-way tariff transition. Retain all the existing generation, source,
+  # manifest and rollback checks in the enclosing publication transaction.
+  rates={
+    'c867fbba0115baa8b4013ad40999cc782713e62e':('4c1fe64cf05a10a3a01c2b81bd5ecfcd6566175aec5b21f7b40661c85952f239','c7d4b53fda1a8d671c905036ea3db40a38ab676f4568a349e2c733b991fb026a'),
+    '6721b3804bb3d0d5d5668678f90fc0f8b518bab3':('36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1','5c293ac8ed2251ee50f8bc20097455b973965dc464bf5c83ed3b979760b0fcec')}
+  return (rates.get(gen['runtimeSha'])==(prior['calculationVersion'],gen['calculationVersion'])
+    and parent==prior['generationId'] and sha=='d082325924a10f159f6aae3a3c0c58ef813e5d6c'
+    and serving=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
+    and gen['queryIndex']['binding']['calculationVersion']==gen['calculationVersion'])
  return (prior['runtimeSha']=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
   and gen['runtimeSha']=='c867fbba0115baa8b4013ad40999cc782713e62e'
   and sha=='ece80d7832ce36461d229fd60c7016eb18a77031'

@@ -1,3 +1,4 @@
+import {stageM1,m1Binding} from './m1-2027-pricing.mjs';
 import {compatibleSource,invoicePlan,newPricing,verifyInvoiceCheckout} from './china-pricing-transition.mjs';
 import {verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import assert from 'node:assert/strict';
@@ -125,7 +126,9 @@ function runtimeProof(runtimeRoot, plan) {
 }
 
 async function childPricing({runtimeRoot, context, source, outputDirectory, generationId, scratch}) {
-  const config = {version: 1, runtimeRoot, runtimeSha: context.receipt.runtimeSha,
+  const calculator=stageM1(runtimeRoot,context.receipt.runtimeSha,scratch);
+  need(JSON.stringify(calculator.proof)===JSON.stringify(context.receipt.m1),'m1_pricing');
+  const config = {version: 1, runtimeRoot:calculator.target, runtimeSha: context.receipt.runtimeSha,
     contextDirectory: context.paths.directory, contextReceiptSha256: context.receiptSha256,
     sourceDescriptor: source.paths.descriptor, sourceDescriptorSha256: source.descriptorSha256,
     outputDirectory, generationId};
@@ -158,7 +161,7 @@ function preparationCapabilities(overrides) {
       const {getJsonStorage} = await import('../../apps/web/lib/data.ts');
       return getJsonStorage().readJson('catalog/operations/collection-controls-v1.json', null);
     },
-    captureRuntimeContext: args => materializeChinaRuntimeContext({...args,
+    captureRuntimeContext: args => materializeChinaRuntimeContext({...args,m1:m1Binding(args.runtimeSha),
       readObject: createChinaRuntimeReader({credentials: {accessKeyId: process.env.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
         secretAccessKey: process.env.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})}),
     initialSourceStorage: owner => createPrivateChinaStorage({root: chinaSourceOutputRoot(owner)}),
