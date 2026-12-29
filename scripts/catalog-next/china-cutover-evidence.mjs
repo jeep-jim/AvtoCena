@@ -41,6 +41,7 @@ export const CHINA_CUTOVER_52333824895 = Object.freeze({
   previousReceipt: 'a976e2814fe6d680bae03d89752f0ea41c06231518e812c53f26f95752788997',
   previousDescriptor: 'df830f9e82877407c693b82703fcc64c0c217920b917212182bf9a1ec461057d',
   previousRuntime: 'c867fbba0115baa8b4013ad40999cc782713e62e',
+  previousCursor: 14199836,
   previousObservedAt: '2026-12-27T14:58:15.317Z',
   previousRows: 217871,
   previousOwner: Object.freeze({runId: '52121925920', attempt: '1', revision: 'c1f08b4c471dd5590d7fc2718934db6140c92023'}),
