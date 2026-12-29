@@ -32,7 +32,21 @@ export async function buildPrivateIndex(){
   try{
    db.exec('PRAGMA cache_size=-48000');
    const totals=buildAleadoIndex(db,(function*(){
+    // A tariff-only replay must retain auction ids and expiry times, including
+    // expired rows. Public queries still enforce the original closing time.
+    const replay=existsSync('/accepted.sqlite');
+    if(replay){
+     const prior=new DatabaseSync('/accepted.sqlite',{readOnly:true});
+     try{
+      for(const row of prior.prepare("SELECT id,offer FROM lots WHERE section='trades'").iterate()){
+       const item=JSON.parse(String(row.offer));
+       if(item.id!==row.id||item.status!=='active'||!item.expiresAt||!Number.isFinite(Date.parse(item.expiresAt)))throw Error('aleado_prior_trade');
+       yield item;
+      }
+     }finally{prior.close()}
+    }
     for(const row of readAleadoSnapshot(raw,now)){
+     if(replay&&row.section==='trades')continue;
      const offer=admitAleadoLot(row,now.toISOString(),context,rate);
      if(offer)yield offer;
     }
