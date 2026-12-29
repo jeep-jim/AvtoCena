@@ -1,6 +1,6 @@
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {uaeRefreshDecision} from './uae-cadence.mjs';
-import {europeRefreshDecision} from './europe-cadence.mjs';
+import {europeGalleryDecision,europeRefreshDecision} from './europe-cadence.mjs';
 import {parserMarketRefreshDecision,PARSER_REFRESH_HOURS} from './parser-market-cadence.mjs';
 import {NATIVE_MARKETS} from './native-freshness-readonly.mjs';
 
@@ -107,6 +107,12 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
           sourceObservedAt:current.sourceObservedAt,acceptedAt,runtimeSha:current.runtimeSha};
         const decision=sourceDecision(market,accepted.value,now);
         base.source={...decision,ageMs:now-observed,overdueMs:Math.max(0,now-time(decision.dueAt))};
+        if(market==='europe'){
+          // The Europe timer can refresh photos after 24 hours even while
+          // the accepted source is still inside its separate 48-hour window.
+          const gallery=europeGalleryDecision({accepted:accepted.value,now:new Date(now).toISOString()});
+          base.gallery={...gallery,overdueMs:Math.max(0,now-time(gallery.dueAt))};
+        }
       }
       if(inspection==='conflict')return {...base,status:'blocked',reason:'publication_state_conflict',failure:true};
       if(base.sourceCoverage?.providers.some(provider=>provider.freshness==='overdue'))
@@ -127,6 +133,9 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
     if(held||lane.busy)return {...base,status:'busy',reason:'market_operation_active'};
     if(base.source.due&&(base.source.overdueMs>=profile.slotMs||lane.lastRunFailed&&lane.lastRunAt>=time(base.source.dueAt)))
       return {...base,status:'overdue',reason:'accepted_source_past_due',failure:true};
+    const galleryDue=base.source.due===false&&base.gallery?.due===true;
+    if(galleryDue&&(base.gallery.overdueMs>=profile.slotMs||lane.lastRunFailed&&lane.lastRunAt>=time(base.gallery.dueAt)))
+      return {...base,status:'overdue',reason:'europe_gallery_past_due',failure:true};
     if(lane.scheduleMissing){
       // Keep missed cron visible. Escalate immediately near the deadline, on
       // failed runs, absent history or a gap of a full native run window.
@@ -136,6 +145,7 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:!early};
     }
     if(market==='georgia'&&!coverage)return {...base,status:'unknown',reason:'source_coverage_unavailable',observationComplete:false};
+    if(galleryDue)return {...base,status:'due',reason:'awaiting_europe_gallery_cycle'};
     return {...base,status:base.source.due?'due':'not_due',reason:base.source.due?'awaiting_normal_cycle':'accepted_source_within_interval'};
    }catch(error){
     const reason=error?.message;
@@ -247,6 +257,7 @@ export function nativeFreshnessReport(markets,{checkedAt,controllerSha,runId,tra
 export function nativeFreshnessSummary(report){
   const date=value=>value?new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Krasnoyarsk',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'—';
   const rows=report.markets.map(row=>`| ${row.market} | ${row.source?.due===false?'within_interval':row.source?.due?'due':'—'} | ${date(row.workflow?.lastScheduledAt)} | ${row.status} | ${date(row.accepted?.sourceObservedAt??row.sweep?.completedAt)} | ${date(row.source?.dueAt)} | ${row.market==='georgia'?(row.sourceCoverage?.marketCoverageComplete?'complete':row.sourceCoverage?'partial':'unknown'):row.market==='japan'?(row.scope==='aleado'?'Aleado public sections':'existing details only'):row.market==='china'?'active mount':'accepted generation'} | ${row.reason} |`);
+  const europeGallery=report.markets.find(row=>row.market==='europe')?.gallery;
   const georgia=report.markets.find(row=>row.market==='georgia')?.sourceCoverage;
   const japanRow=report.markets.find(row=>row.market==='japan');
   const japan=japanRow?.sweep;
@@ -265,6 +276,7 @@ export function nativeFreshnessSummary(report){
     '', '| Market | Source window | Last scheduled trigger | Monitor | Source / completed sweep | Next due | Coverage | Reason |',
     '|---|---|---|---|---|---|---|---|',...rows,'',
     `Confirmed problems: ${report.failures.join(', ')||'none'}. Unknown observations: ${report.unknowns.join(', ')||'none'}.`,
+    ...(europeGallery?['',`Europe photo snapshot window: ${europeGallery.due?'due':'within interval'}. Next due: ${date(europeGallery.dueAt)} (Asia/Krasnoyarsk).`]:[]),
     ...providers,...detailHistory,...aleado,'','Georgia retained providers keep their original dates.',
     ...(japan?['Japan LIST/COUNT freshness is not observed by this detail-cache check.']:[]),
     'This observer cannot collect, publish, acquire a lease, dispatch a workflow, or change owner controls.',''].join('\n');

@@ -63,11 +63,32 @@ test('native elapsed cadence uses source time; a new acceptance or repricing can
   assert.equal(result.status,'overdue');assert.equal(result.failure,true);
   assert.equal(result.source.dueAt,iso(NOW-2*HOUR));assert.equal(result.accepted.acceptedAt,iso(NOW-60000));
   for(const market of ['korea','uae','europe','green','georgia']){
-    const age=market==='green'?71:47;
+    const age=market==='green'?71:market==='europe'?23:47;
     const result=assess(market,{snapshot:snapshot(market,NOW-age*HOUR),coverage:market==='georgia'?{marketCoverageComplete:true,providers:[]}:undefined});
     assert.equal(result.status,'not_due',market);assert.equal(result.failure,false);
   }
 });
+test('Europe monitors the daily photo window independently, including failed and active runs',()=>{
+  const within=assess('europe',{snapshot:snapshot('europe',NOW-23*HOUR)});
+  assert.deepEqual(within.gallery,{due:false,reason:'not_due',dueAt:iso(NOW+HOUR),overdueMs:0});
+  const due=snapshot('europe',NOW-DAY-60000),open=assess('europe',{snapshot:due});
+  assert.equal(open.reason,'awaiting_europe_gallery_cycle');
+  assert.equal(open.status,'due');assert.equal(open.failure,false);
+  const failed=workflow('europe',{latestRun:{status:'completed',conclusion:'failure',startedAt:iso(NOW-30000)}});
+  const overdue=assess('europe',{snapshot:due,workflow:failed});
+  assert.equal(overdue.reason,'europe_gallery_past_due');assert.equal(overdue.failure,true);
+  assert.equal(overdue.source.due,false);assert.equal(overdue.source.dueAt,iso(NOW+DAY-60000));
+  assert.equal(overdue.gallery.dueAt,iso(NOW-60000));
+  const late=snapshot('europe',NOW-47*HOUR);
+  assert.equal(assess('europe',{snapshot:late}).reason,'europe_gallery_past_due');
+  late.lease=observation({status:'held',expiresAt:iso(NOW+60000)});
+  const busy=assess('europe',{snapshot:late});
+  assert.equal(busy.status,'busy');assert.equal(busy.gallery.due,true);assert.equal(busy.failure,false);
+  const both=assess('europe',{snapshot:snapshot('europe',NOW-50*HOUR)});
+  assert.equal(both.reason,'accepted_source_past_due');
+  assert.match(nativeFreshnessSummary(nativeFreshnessReport([overdue],{checkedAt:iso(NOW)})),/Europe photo snapshot window: due/);
+});
+
 test('the existing trigger interval permits a normal due cycle to start',()=>{
   const result=assess('korea',{snapshot:snapshot('korea',NOW-48*HOUR-60000)});
   assert.equal(result.status,'due');assert.equal(result.failure,false);
