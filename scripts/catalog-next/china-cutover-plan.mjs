@@ -29,12 +29,29 @@ export function buildChinaRegistryMigrationPlan({publication, witness, activeArc
     && readChinaLivePublicationPair('CHINA_PUBLICATION_PAIR ' + JSON.stringify(pair), {
       generationId: profile.activeId, manifest: profile.activeManifest,
     }).status === 'observed'
-    && pair.webReleaseSha === profile.activeRelease && pair.webImageId === profile.activeImage
-    && pair.active.receiptSha256 === profile.activeReceipt && pair.active.sourceDescriptorSha256 === profile.activeDescriptor
-    && pair.active.owner.revision === profile.activeOwner.revision && pair.active.sourceCursor === profile.activeCursor
-    && pair.rollback.generationId === profile.previousId && pair.rollback.generationManifestSha256 === profile.previousManifest
-    && pair.rollback.receiptSha256 === profile.previousReceipt && pair.rollback.sourceDescriptorSha256 === profile.previousDescriptor
-    && pair.rollback.owner.revision === profile.previousOwner.revision, 'publication_binding');
+    && pair.webReleaseSha === profile.activeRelease && pair.webImageId === profile.activeImage, 'publication_binding');
+  assert.deepEqual(pair.active, {
+    generationId: profile.activeId,
+    generationManifestSha256: profile.activeManifest,
+    receiptSha256: profile.activeReceipt,
+    sourceDescriptorSha256: profile.activeDescriptor,
+    runtimeSha: profile.activeRuntime,
+    sourceObservedAt: profile.activeObservedAt,
+    sourceCursor: profile.activeCursor,
+    owner: profile.activeOwner,
+    rows: profile.activeRows,
+  }, 'publication_binding');
+  assert.deepEqual(pair.rollback, {
+    generationId: profile.previousId,
+    generationManifestSha256: profile.previousManifest,
+    receiptSha256: profile.previousReceipt,
+    sourceDescriptorSha256: profile.previousDescriptor,
+    runtimeSha: profile.previousRuntime,
+    sourceObservedAt: profile.previousObservedAt,
+    sourceCursor: profile.previousCursor,
+    owner: profile.previousOwner,
+    rows: profile.previousRows,
+  }, 'publication_binding');
   checkedArchive(activeArchive, pair.active, 'china-active-storage-verification-v1');
   checkedArchive(rollbackArchive, pair.rollback, 'china-rollback-storage-verification-v1');
   assert.ok(activeArchive.cutoverAuthorized === false && activeArchive.deletionPermitted === false, 'active_archive_authority');

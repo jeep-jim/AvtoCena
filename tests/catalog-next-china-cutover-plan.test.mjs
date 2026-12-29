@@ -10,7 +10,7 @@ function fixture() {
     sourceCursor:p.activeCursor,owner:structuredClone(p.activeOwner),rows:p.activeRows};
   const rollback = {generationId:p.previousId,generationManifestSha256:p.previousManifest,receiptSha256:p.previousReceipt,
     sourceDescriptorSha256:p.previousDescriptor,runtimeSha:p.previousRuntime,sourceObservedAt:p.previousObservedAt,
-    sourceCursor:p.activeCursor-1,owner:structuredClone(p.previousOwner),rows:p.previousRows};
+    sourceCursor:p.previousCursor,owner:structuredClone(p.previousOwner),rows:p.previousRows};
   const publication = {version:1,kind:'china-live-publication-pair-v1',market:'china',status:'observed',
     webReleaseSha:p.activeRelease,webImageId:p.activeImage,observedAt:'2026-12-28T18:25:00.000Z',active,rollback,deletionPermitted:false};
   const host = (ref, isActive) => ({active:isActive,running:isActive,readOnly:true,
@@ -47,6 +47,21 @@ const invalid = [
   ['active authority in input', f=>{f.activeArchive.deletionPermitted=true}, /active_archive_authority/],
   ['unfinished legacy writer', f=>{f.witness.native.pending=true}, /legacy_binding/],
   ['unbound legacy fingerprint', f=>{delete f.witness.native.binding.intent}, /legacy_binding/],
+  ['wrong active pricing runtime', f=>{f.publication.active.runtimeSha='a'.repeat(40)}, /publication_binding/],
+  ['wrong rollback pricing runtime', f=>{f.publication.rollback.runtimeSha='a'.repeat(40)}, /publication_binding/],
+  ['wrong rollback cursor below active', f=>{f.publication.rollback.sourceCursor-=1}, /publication_binding/],
+  ['wrong active date in pair and archive', f=>{
+    f.publication.active.sourceObservedAt=f.activeArchive.sourceObservedAt='2026-12-28T17:03:00.000Z';
+  }, /publication_binding/],
+  ['wrong rollback date in pair and archive', f=>{
+    f.publication.rollback.sourceObservedAt=f.rollbackArchive.sourceObservedAt='2026-12-27T14:59:00.000Z';
+  }, /publication_binding/],
+  ['wrong active count in pair and archive', f=>{
+    f.publication.active.rows=f.activeArchive.rows=p.activeRows+1;
+  }, /publication_binding/],
+  ['wrong rollback count in pair and archive', f=>{
+    f.publication.rollback.rows=f.rollbackArchive.rows=p.previousRows+1;
+  }, /publication_binding/],
   ['readback predates publication', f=>{f.witness.observedAt='2026-12-28T18:24:59.999Z'}, /legacy_binding/],
   ['writable current mount', f=>{f.witness.active.readOnly=false}, /host_binding/],
   ['retained image missing', f=>{f.witness.predecessor.retained[0].imagePresent=false}, /host_binding/],
