@@ -79,7 +79,7 @@ async function run(args) {
   const {captureChinaNativeSnapshot}=await import('./china-cutover-evidence.mjs');
   const assertCurrent=async()=>assert.deepEqual(await captureChinaNativeSnapshot(),nativeSnapshot,'stage_precondition_changed');
   const receipt=await stageChinaRegistryMigration({publication,historicalWitness,freshWitness,activeArchive,rollbackArchive,
-    storage:createPrivateChinaRegistryStageStorage(),assertCurrent});
+    storage:createPrivateChinaRegistryStageStorage({runId:publication.active?.owner?.runId}),assertCurrent});
   await writeFile(args[6],JSON.stringify(receipt)+'\n',{mode:0o600,flag:'wx'});
   console.log(JSON.stringify(receipt));
 }
