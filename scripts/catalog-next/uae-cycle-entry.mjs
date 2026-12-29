@@ -1,3 +1,4 @@
+import {m1Requested} from './m1-2027-pricing.mjs';
 import {selectManagementPreparationPlan,isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import {uaeFreightPlan,uaeRepriceNeeded,UAE_FREIGHT_PRICING,UAE_MANAGEMENT_REPAIR_MARKER,UAE_MANAGEMENT_REPAIR_OPERATION,
   verifyUaeManagementRepair,verifyUaeManagementRepairPrices} from './uae-logistics-reprice.mjs';
@@ -213,7 +214,7 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       const reprice = invocation.managementRepair
         ? verifyUaeManagementRepair({plan:pricingPlan,accepted:accepted.value,decision})
         : uaeRepriceNeeded(pricingPlan,accepted.value?.current,decision);
-      if (!decision.due && !reprice) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      if (!decision.due && !reprice && !(decision.reason==='not_due' && m1Requested('uae',invocation,environment))) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;

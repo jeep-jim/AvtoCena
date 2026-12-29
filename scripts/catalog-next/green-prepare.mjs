@@ -121,7 +121,7 @@ export async function prepareGreenSavedGeneration({sourceIdentity,sourceStorage,
  await write(contextDirectory,'NORMALIZATION_CONTEXT.json',{version:1,kind:'green-normalization-context-v1',sourceIdentity,
   sourceCollectionSha,sourceObservedAt:source.sourceObservedAt,normalizationInputs,baseline:materialized.baselinePin,
   completion:normalization,normalizedSnapshotSha256:digest(snapshot),discovery});
- const context=await sealGreenPricingContext({directory:contextDirectory,runtimeRoot,runtimeSha,runtimeTree,
+ const context=await sealGreenPricingContext({directory:contextDirectory,runtimeRoot,runtimeSha,runtimeTree,applyM1:true,
   sourceObservedAt:source.sourceObservedAt,fxBatch,verifiedNormalizedSnapshot:snapshot,sourceCollectionSha,
   greenBundledKnowledgeReceiptSha256:materialized.greenBundledKnowledgeReceiptSha256});
  await onProgress({phase:'green_prices_prepare',sourceRows:source.sourceCount,pricingAsOf:fxBatch.receipt.pricingAsOf});

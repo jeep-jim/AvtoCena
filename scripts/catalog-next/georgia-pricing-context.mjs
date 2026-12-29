@@ -1,3 +1,4 @@
+import {m1Binding} from './m1-2027-pricing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -344,7 +345,7 @@ export async function inspectGeorgiaPricingRuntime({runtimeRoot,runtimeSha,runti
 /** Seal, without changing any captured input. Caller supplies the saved source
  * observation and an already captured official Georgia FX receipt. All source
  * years are retained; the generation ledger applies the 2015 admission rule. */
-export async function sealGeorgiaPricingContext({directory, runtimeRoot, runtimeSha, runtimeTree, sourceObservedAt, fxBatch,
+export async function sealGeorgiaPricingContext({directory, runtimeRoot, runtimeSha, runtimeTree, applyM1, sourceObservedAt, fxBatch,
   verifiedNormalizedSnapshot, sourceCollectionSha, sourceDescriptor, semanticModels, georgiaBundledKnowledgeReceiptSha256}) {
   need(directory !== runtimeRoot && !directory.startsWith(runtimeRoot + path.sep), 'workspace_scope');
   checkFx(fxBatch, sourceObservedAt);
@@ -359,7 +360,7 @@ export async function sealGeorgiaPricingContext({directory, runtimeRoot, runtime
     && sha(jsonBytes(verifiedNormalizedSnapshot)) === first.sourceSnapshotSha256, 'derived_source_binding');
   need(sourceDescriptor?.sourceCollectionSha===sourceCollectionSha&&sha(jsonBytes(sourceDescriptor))===first.sourceDescriptorSha256
     &&Array.isArray(semanticModels)&&sha(jsonBytes(semanticModels))===first.semanticModelsSha256,'derived_context_binding');
-  const receipt = {version:1, kind:'georgia-pricing-context-v1', market:'georgia', pricingMarket:'georgia', runtimeSha, runtimeTree,
+  const receipt = {...(applyM1?{m1:m1Binding(runtimeSha)}:{}),version:1, kind:'georgia-pricing-context-v1', market:'georgia', pricingMarket:'georgia', runtimeSha, runtimeTree,
     sourceObservedAt, pricingAsOf:fxBatch.receipt.pricingAsOf, fxBatch:structuredClone(fxBatch),
     ratesMode:'accepted-catalog-fx-batch-v1',
     sourceBinding:{kind:'normalized-from-georgia-saved-source-v1',sourceCollectionSha,

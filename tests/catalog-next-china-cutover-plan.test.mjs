@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CHINA_CUTOVER_52333824895 as p} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 import {buildChinaRegistryMigrationPlan} from '../scripts/catalog-next/china-cutover-plan.mjs';
-import {stageChinaRegistryMigration} from '../scripts/catalog-next/china-registry-stage.mjs';
+import {stageChinaRegistryMigration,verifyChinaRegistryStageInvocation} from '../scripts/catalog-next/china-registry-stage.mjs';
 import {createPrivateChinaRegistryStageStorage} from '../scripts/catalog-next/private-storage.mjs';
 
 const legacyCurrent = 'gen_china_51359439114_1', legacyRollback = 'gen_china_51118319801_1';
@@ -82,6 +82,23 @@ function stageFixture() {
   return {...proofs,historicalWitness:witness,freshWitness,
     now:()=>Date.parse('2026-12-29T07:20:01.000Z')};
 }
+
+test('storage staging accepts only the separate exact reviewed push marker',()=>{
+  const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',
+    GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/china-registry-migration-plan.yml@refs/heads/main',
+    GITHUB_JOB:'plan',GITHUB_EVENT_NAME:'push',GITHUB_RUN_ATTEMPT:'1'};
+  const verifyMarker=value=>value;
+  const binding=verifyChinaRegistryStageInvocation({env,verifyMarker});
+  assert.equal(binding.markerPath,'.github/market-runs/china-registry-migration-stage.json');
+  assert.equal(binding.operation,'stage-china-registry-migration-v1');
+  for(const changes of [{GITHUB_JOB:'contracts'},{GITHUB_EVENT_NAME:'pull_request'},
+    {GITHUB_EVENT_NAME:'workflow_dispatch'},{GITHUB_RUN_ATTEMPT:'2'}]) {
+    assert.throws(()=>verifyChinaRegistryStageInvocation({env:{...env,...changes},verifyMarker}),/stage_invocation/);
+  }
+  assert.throws(()=>verifyChinaRegistryStageInvocation({env,verifyMarker:()=>{
+    throw new Error('readonly_invocation_marker_only_diff');
+  }}),/readonly_invocation_marker_only_diff/);
+});
 
 test('one conditional stage and fresh native checks surround a verified independent readback', async()=>{
   const input=stageFixture(),calls=[];

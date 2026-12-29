@@ -63,7 +63,7 @@ jobs:
       - run: python3 -I tests/aleado-trades-slot.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: aeac41c5a617c3c48217f7a9032628754070774f
+          ref: 78c7b28505cc0e38fa31db6b8ac9fee5072e3b7b
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -77,11 +77,12 @@ jobs:
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-reference.test.ts
-          echo "import {getMarketsSettings,selectActiveMarketVersion} from './apps/web/lib/business-settings';getMarketsSettings().then(all=>{const m=all.find(x=>x.id==='japan');if(!selectActiveMarketVersion(m))throw Error('missing Japan rates');process.stdout.write(JSON.stringify([m]));}).catch(()=>process.exitCode=1)" > market-input.ts
+          echo "import {getMarketsSettings,selectActiveMarketVersion} from './apps/web/lib/business-settings';getMarketsSettings().then(all=>{const m=all.find(x=>x.id==='japan');if(!selectActiveMarketVersion(m))throw Error('missing Japan rates');process.stdout.write(JSON.stringify([m]));}).catch(e=>{console.log('INDEX_STAGE_ERROR',/^aleado_[a-z_]+$/.test(e.message)?e.message:'build_failed');process.exitCode=1})" > market-input.ts
           node_modules/.bin/esbuild market-input.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/market.cjs"
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Validate live Japan pricing settings before activating the selected section
         env:
+          REPRICE_M1: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[reprice-m1-2027]') }}
           TRIGGER: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
@@ -98,10 +99,11 @@ jobs:
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
+          if [[ "$TRIGGER" == push && "$REPRICE_M1" == true ]]; then mode=reprice; TRIGGER=reprice; fi
           cd runtime
           (cd tools/aleado && python3 -m unittest test_prepare)
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-japan.test.ts
-          echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(()=>process.exitCode=1)" > import-index.ts
+          echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(e=>{console.log('INDEX_STAGE_ERROR',/^aleado_[a-z_]+$/.test(e.message)?e.message:'build_failed');process.exitCode=1})" > import-index.ts
           node_modules/.bin/esbuild import-index.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/builder.cjs"
           cd ..
           cat > "$RUNNER_TEMP/check.py" <<'CHECK'
@@ -216,16 +218,25 @@ jobs:
           if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
            print('ALEADO_TRADES_NOT_DUE',flush=True)
            sys.exit(0)
-          for attempt in range(3):
-           try:
-            snap=supplier['collect'](mode)
-            break
-           except (OSError,ValueError):
-            if attempt==2:raise
-            time.sleep(12)
+          if mode=='reprice':
+           assert 'EVENT_KIND'=='reprice'
+           raw=previous.parent/'passenger-v2.sqlite'
+           assert raw.is_file() and not raw.is_symlink()
+           snap=Path(tempfile.mkdtemp(prefix='m1-',dir=root))
+          else:
+           for attempt in range(3):
+            try:
+             snap=supplier['collect'](mode)
+             break
+            except (OSError,ValueError):
+             if attempt==2:raise
+             time.sleep(12)
           try:
-           supplier['build'](snap,mode)
-           supplier['combine'](snap,mode,previous.parent/'passenger-v2.sqlite')
+           if mode=='reprice':
+            shutil.copyfile(raw,snap/'passenger-v2.sqlite')
+           else:
+            supplier['build'](snap,mode)
+            supplier['combine'](snap,mode,previous.parent/'passenger-v2.sqlite')
            guard()
            for archive in snap.glob('*.bz2'):archive.unlink()
            calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
@@ -247,11 +258,15 @@ jobs:
             out=folder/'out'
             out.mkdir()
             os.chown(out,65534,65534)
+            if mode=='reprice':
+             accepted=folder/'accepted.sqlite'
+             shutil.copyfile(previous,accepted)
+             accepted.chmod(0o444)
             src=snap/'passenger-v2.sqlite'
             src.chmod(0o444)
             name='aleado-index-'+str(time.time_ns())
             print('BUILDING',flush=True)
-            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(settings)+':/app/data/markets/markets.json:ro','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
+            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(settings)+':/app/data/markets/markets.json:ro','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro',*(['-v',str(accepted)+':/accepted.sqlite:ro'] if mode=='reprice' else []),'-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
             finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
             src.chmod(0o600)
             src=snap/'index.sqlite'
@@ -265,6 +280,12 @@ jobs:
            assert seen>500000 and priced>0
            baseline=sqlite3.connect(previous.as_uri()+'?mode=ro',uri=True)
            oldSeen,oldPriced=baseline.execute('select seen,priced from aleado_pricing').fetchone()
+           if mode=='reprice':
+            assert seen==oldSeen
+            query="select id,day,expiry,price from lots where section='trades' order by id"
+            assert list(baseline.execute(query))==list(db.execute(query))
+            assert not db.execute("select 1 from lots where section='trades' and expiry is null limit 1").fetchone()
+            assert baseline.execute('select section,count(*) from lots group by section order by section').fetchall()==db.execute('select section,count(*) from lots group by section order by section').fetchall()
            baseline.close()
            assert priced*oldSeen*10>=9*oldPriced*seen, 'Aleado priced share dropped by over 10%'
            assert db.execute("select count(*) from lots where section='trades'").fetchone()[0]>0
@@ -298,7 +319,7 @@ jobs:
           dest=root/('cycle-'+str(time.time_ns()))
           receipt=previous.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
-          times[mode]=int(time.time())
+          if mode!='reprice':times[mode]=int(time.time())
           (snap/'section-times.json').write_text(json.dumps(times))
           snap.rename(dest)
           src=dest/'index.sqlite'
@@ -320,6 +341,13 @@ jobs:
            for stock in ('sold','trades'):
             path='/api/catalog/search?market=japan&stock='+('auction' if stock=='sold' else stock)
             v=get(p,path)
+            if mode=='reprice' and stock=='trades' and v.get('total')==0:
+             prior=get(int(port),path)
+             assert prior['provider']==v['provider']=='aleado' and prior['total']==0 and prior['items']==v['items']==[]
+             check=sqlite3.connect((dest/'index.sqlite').as_uri()+'?mode=ro',uri=True)
+             assert not check.execute("select 1 from lots where section='trades' and expiry>? limit 1",(int(time.time()*1000),)).fetchone()
+             check.close()
+             continue
             assert v['provider']=='aleado' and v['items'] and v['total']>0
             if stock=='sold':assert v['total']>=get(int(port),path)['total']*.90
             assert all(i['id'].startswith('aleado-'+stock+'-') for i in v['items'])

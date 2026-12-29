@@ -1,3 +1,4 @@
+import {m1Requested} from './m1-2027-pricing.mjs';
 import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -302,7 +303,7 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
   };
   const result=await runCycle({market:'green',storage,owner,plan,servingRuntimeShas:plans.servingRuntimeShas,
    createManager:guardedManager,prepareGeneration,
-   restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
+   restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',m1Refresh:m1Requested('green',invocation,environment),
    onProgress:value=>onProgress(greenCycleProgress(value))});
   await unchanged();
   Object.assign(report,pickCycleResult(result));

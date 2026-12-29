@@ -1,3 +1,4 @@
+import {m1Binding} from './m1-2027-pricing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -330,7 +331,7 @@ export async function inspectGreenPricingRuntime({runtimeRoot,runtimeSha,runtime
 
 /** Seal, without changing any captured input. Caller supplies the saved source
  * observation and an already captured official Japan FX receipt. All source years are retained; the future release profile is outside this layer. */
-export async function sealGreenPricingContext({directory, runtimeRoot, runtimeSha, runtimeTree, sourceObservedAt, fxBatch,
+export async function sealGreenPricingContext({directory, runtimeRoot, runtimeSha, runtimeTree, applyM1, sourceObservedAt, fxBatch,
   verifiedNormalizedSnapshot, sourceCollectionSha, greenBundledKnowledgeReceiptSha256}) {
   need(directory !== runtimeRoot && !directory.startsWith(runtimeRoot + path.sep), 'workspace_scope');
   checkFx(fxBatch, sourceObservedAt);
@@ -343,7 +344,7 @@ export async function sealGreenPricingContext({directory, runtimeRoot, runtimeSh
   need(SHA.test(sourceCollectionSha ?? '') && verifiedNormalizedSnapshot?.version === 1
     && verifiedNormalizedSnapshot.updatedAt === sourceObservedAt
     && sha(jsonBytes(verifiedNormalizedSnapshot)) === first.sourceSnapshotSha256, 'derived_source_binding');
-  const receipt = {version:1, kind:'green-pricing-context-v1', market:'green', pricingMarket:'japan', runtimeSha, runtimeTree,
+  const receipt = {...(applyM1?{m1:m1Binding(runtimeSha)}:{}),version:1, kind:'green-pricing-context-v1', market:'green', pricingMarket:'japan', runtimeSha, runtimeTree,
     sourceObservedAt, pricingAsOf:fxBatch.receipt.pricingAsOf, fxBatch:structuredClone(fxBatch),
     ratesMode:'sealed-local-clock-v1',
     sourceBinding:{kind:'normalized-from-green-saved-source-v1',sourceCollectionSha,

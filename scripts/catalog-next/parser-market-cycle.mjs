@@ -261,7 +261,7 @@ export async function installParserGeneration({market,session,reference,paths,pr
 }
 
 export async function runParserMarketCycle({market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost,
-  servingRuntimeShas,savedReplacement=null,finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
+  servingRuntimeShas,savedReplacement=null,finalize=false,scheduled=false,m1Refresh=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
   const model=parserMarketStateModel(market),retention=parserMarketRetentionModel(market);
   need(storage?.market===market&&plan?.market===market&&plan.intervalHours===PARSER_REFRESH_HOURS[market]
     &&plan.minimumYear===(market==='green'?null:2015)
@@ -379,7 +379,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value});
-      if (!savedReplacement&&!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      if (!savedReplacement&&!decision.due&&!(m1Refresh&&decision.reason==='not_due')) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && scheduled) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;

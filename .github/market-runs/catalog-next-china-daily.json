@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "operation": "catch-up-china-generation",
-  "approvedSourceSha": "568f02bec86130847f11924a0e9a06ca75702c30"
+  "operation": "refresh-china-generation",
+  "approvedSourceSha": "0b699fdad1ef96ad2b0780d7de4f0ebb5e197322"
 }

@@ -2,7 +2,7 @@ name: Bind China registry migration preconditions
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/china-registry-migration-plan.yml']
+    paths: ['.github/market-runs/china-registry-migration-stage.json']
   pull_request:
     paths: ['.github/workflows/china-registry-migration-plan.yml', 'scripts/catalog-next/china-cutover-plan.mjs', 'scripts/catalog-next/china-registry-stage.mjs', 'scripts/catalog-next/private-storage.mjs', 'tests/catalog-next-china-cutover-plan.test.mjs']
 permissions:
@@ -39,10 +39,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
+      - name: Verify the exact marker before access to storage or the host
+        run: node scripts/catalog-next/china-registry-stage.mjs --verify
       - name: Prepare the migration plan from authenticated immutable proofs
         env:
           GH_TOKEN: ${{ github.token }}
