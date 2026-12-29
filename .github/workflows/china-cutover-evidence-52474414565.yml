@@ -1,0 +1,133 @@
+name: Verify the China 52474414565 live and retained pair
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/china-cutover-evidence-52474414565.yml']
+  pull_request:
+    paths: ['.github/workflows/china-cutover-evidence-52474414565.yml', 'scripts/catalog-next/china-cutover-evidence.mjs', 'scripts/catalog-next/china-rollback-storage-52121925920.mjs', 'tests/catalog-next-china-cutover-evidence.test.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: china-postpublication-evidence-52474414565
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: |
+          node --check scripts/catalog-next/china-rollback-storage-52121925920.mjs
+          node --test tests/catalog-next-china-cutover-evidence.test.mjs
+          python3 -I -B tests/china-cutover-host.test.py
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
+  witness:
+    needs: contracts
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    environment: regcloud-staging
+    permissions:
+      contents: read
+      actions: read
+    env:
+      YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+      YC_OBJECT_STORAGE_REGION: us-east-1
+      YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+      YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - name: Check the publication and the prior restore of its exact rollback archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          repo=repos/jeep-jim/AvtoCena/actions
+          cd "$RUNNER_TEMP"
+          verify_archive() {
+            local run_id=$1 revision=$2 artifact_id=$3 digest=$4 output=$5
+            gh api "$repo/runs/$run_id" | jq -e --arg revision "$revision" '
+              .head_sha == $revision and .event == "push" and .head_branch == "main" and
+              .conclusion == "success" and .run_attempt == 1' >/dev/null
+            gh api "$repo/artifacts/$artifact_id" | jq -e --argjson run_id "$run_id" --arg digest "sha256:$digest" '
+              .workflow_run.id == $run_id and .expired == false and .digest == $digest' >/dev/null
+            gh api "$repo/artifacts/$artifact_id/zip" > "$output"
+            printf '%s  %s\n' "$digest" "$output" | sha256sum -c -
+          }
+          verify_archive 52474414565 f5f2ad8496c823103fc5b7ff964122e119fae9f3 18130499935 \
+            2bc595377e068c3bfa8ee912a1cce64e875bdf05a7f24dbbdd1e1c649303e8ff china-published-proof.zip
+          verify_archive 52403174154 8d39c70def7eb1d5a1b6aa7eb864e0c1440a5acf 18094284948 \
+            7a2b8d6448ab2c01a3fa2196c72d9c5a1ee3bddedad38f62817ab6e37f310ecf china-retained-proof.zip
+          unzip -p china-published-proof.zip catalog-next-china-live-pair.json > china-live-pair.json
+          unzip -p china-published-proof.zip catalog-next-china-daily-report.json > china-publication.json
+          unzip -p china-retained-proof.zip china-active-storage-report.json > china-prior-active-storage-report.json
+          node "$GITHUB_WORKSPACE/scripts/catalog-next/china-cutover-evidence.mjs" verify-52474414565 \
+            china-live-pair.json china-publication.json china-prior-active-storage-report.json
+      - name: Restore the active generation from REG without writing storage
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-rollback-storage-52121925920.mjs 52474414565-active
+      - name: Read native state before host observation
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-before.json"
+      - name: Bind live and retained mounts to manifests or their native acceptance receipts
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" \
+            root@151.248.113.177 'timeout 75 python3 -I -B -' \
+            < scripts/operations/china-cutover-host.py > "$RUNNER_TEMP/china-host.json"
+      - name: Re-read native state and bind the cutover evidence
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-after.json"
+          node scripts/catalog-next/china-cutover-evidence.mjs bind-52474414565 \
+            "$RUNNER_TEMP/china-before.json" "$RUNNER_TEMP/china-after.json" "$RUNNER_TEMP/china-host.json" \
+            "$RUNNER_TEMP/china-prior-active-storage-report.json" "$RUNNER_TEMP/china-cutover-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: china-cutover-evidence-52474414565
+          path: |
+            ${{ runner.temp }}/china-cutover-evidence.json
+            ${{ runner.temp }}/china-active-storage-report.json
+            ${{ runner.temp }}/china-prior-active-storage-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish

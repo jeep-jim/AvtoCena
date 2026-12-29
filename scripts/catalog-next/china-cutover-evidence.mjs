@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {readChinaLivePublicationPair} from './china-live-publication-pair.mjs';
 
 const historical = Object.freeze({
   activeId: 'gen_china_51984003330_1',
@@ -46,17 +48,77 @@ export const CHINA_CUTOVER_52333824895 = Object.freeze({
   previousRows: 217871,
   previousOwner: Object.freeze({runId: '52121925920', attempt: '1', revision: 'c1f08b4c471dd5590d7fc2718934db6140c92023'}),
 });
-const profiles = Object.freeze({historical, 52121925920: CHINA_CUTOVER_52121925920, 52333824895: CHINA_CUTOVER_52333824895});
+export const CHINA_CUTOVER_52474414565 = Object.freeze({
+  activeId: 'gen_china_52474414565_1',
+  activeManifest: 'ffc505022ca3b888dbc2d08da28dcc70baed1099bd87c0b319dc235a3485a5f3',
+  activeRelease: 'd082325924a10f159f6aae3a3c0c58ef813e5d6c',
+  activeImage: 'sha256:cb0e03086a51b9b571b10a0777345cca0f13aff1337f505ab323dcec22d58946',
+  activeReceipt: 'd93c7b8ecf16b24a4910523096a073ecc32838809789acdd2b71b8459fc0654c',
+  activeDescriptor: '51247bb7949f52a8b3d52b464a37f8d999fed1014573483c86f81dea7078cde5',
+  activeRuntime: 'c867fbba0115baa8b4013ad40999cc782713e62e',
+  activeCursor: 14230938,
+  activeObservedAt: '2026-12-29T08:10:34.119Z',
+  activeRows: 222075,
+  activeOwner: Object.freeze({runId: '52474414565', attempt: '1', revision: 'f5f2ad8496c823103fc5b7ff964122e119fae9f3'}),
+  previousId: CHINA_CUTOVER_52333824895.activeId,
+  previousManifest: CHINA_CUTOVER_52333824895.activeManifest,
+  previousReceipt: CHINA_CUTOVER_52333824895.activeReceipt,
+  previousDescriptor: CHINA_CUTOVER_52333824895.activeDescriptor,
+  previousRuntime: CHINA_CUTOVER_52333824895.activeRuntime,
+  previousCursor: CHINA_CUTOVER_52333824895.activeCursor,
+  previousObservedAt: CHINA_CUTOVER_52333824895.activeObservedAt,
+  previousRows: CHINA_CUTOVER_52333824895.activeRows,
+  previousOwner: CHINA_CUTOVER_52333824895.activeOwner,
+  previousArchiveKind: 'china-active-storage-verification-v1',
+});
+const profiles = Object.freeze({historical, 52121925920: CHINA_CUTOVER_52121925920,
+  52333824895: CHINA_CUTOVER_52333824895, 52474414565: CHINA_CUTOVER_52474414565});
 const nativeId = 'gen_china_51359439114_1';
 const idOk = x => /^gen_china_[0-9]+_[0-9]+$/.test(x);
 const hashOk = x => /^[0-9a-f]{64}$/.test(x);
 const imageOk = x => /^sha256:[0-9a-f]{64}$/.test(x);
 const releaseOk = x => /^[0-9a-f]{40}$/.test(x);
 
+function archiveMatches(archive, {kind, id, manifest, receipt, rows, observedAt}) {
+  return archive?.kind === kind && archive.completed === true
+    && archive.generationId === id && archive.filesVerified === 8 && archive.sqliteVerified === 2
+    && archive.rows === rows && archive.storageWrites === 0
+    && (!observedAt || archive.sourceObservedAt === observedAt)
+    && archive.manifestSha256 === manifest && archive.receiptSha256 === receipt
+    && (kind !== 'china-active-storage-verification-v1'
+      || archive.cutoverAuthorized === false && archive.deletionPermitted === false);
+}
+
+function publicationReference(profile, role) {
+  return {
+    generationId: profile[role + 'Id'], generationManifestSha256: profile[role + 'Manifest'],
+    receiptSha256: profile[role + 'Receipt'], sourceDescriptorSha256: profile[role + 'Descriptor'],
+    runtimeSha: profile[role + 'Runtime'], sourceObservedAt: profile[role + 'ObservedAt'],
+    sourceCursor: profile[role + 'Cursor'], owner: profile[role + 'Owner'], rows: profile[role + 'Rows'],
+  };
+}
+
+export function verifyChina52474414565Inputs({publication, report, previousArchive}) {
+  const p = CHINA_CUTOVER_52474414565;
+  const {status, ...record} = publication ?? {};
+  const checked = readChinaLivePublicationPair('CHINA_PUBLICATION_PAIR ' + JSON.stringify(record),
+    {generationId: p.activeId, manifest: p.activeManifest});
+  assert.ok(status === 'observed' && checked.status === 'observed'
+    && checked.webReleaseSha === p.activeRelease && checked.webImageId === p.activeImage
+    && isDeepStrictEqual(checked.active, publicationReference(p, 'active'))
+    && isDeepStrictEqual(checked.rollback, publicationReference(p, 'previous')), 'China publication evidence does not match the pinned pair');
+  assert.ok(report?.market === 'china' && report.generationId === p.activeId && report.rows === p.activeRows
+    && report.sourceObservedAt === p.activeObservedAt && report.published === true && report.completed === true,
+  'China publication did not confirm the accepted generation');
+  assert.ok(archiveMatches(previousArchive, {kind: p.previousArchiveKind, id: p.previousId,
+    manifest: p.previousManifest, receipt: p.previousReceipt, rows: p.previousRows, observedAt: p.previousObservedAt}),
+  'archive proof does not bind the actual predecessor');
+}
+
 export function bindChinaCutoverEvidence({before, after, host, archive}, run = 'historical') {
   assert.ok(Object.hasOwn(profiles, run));
   const {activeId, activeManifest, activeRelease, activeImage, previousId, previousManifest,
-    previousReceipt, previousRows, previousObservedAt} = profiles[run];
+    previousReceipt, previousRows, previousObservedAt, previousArchiveKind = 'china-rollback-storage-verification-v1'} = profiles[run];
   assert.deepEqual(after, before, 'native state changed during host observation');
   assert.ok(before.inspection === 'resolved' && before.intentStatus === 'aborted'
     && before.leaseStatus === 'released' && before.pending === false
@@ -65,11 +127,8 @@ export function bindChinaCutoverEvidence({before, after, host, archive}, run = '
     && before.protected.every(idOk), 'incomplete native protection');
   assert.ok(before.binding && ['accepted', 'intent', 'lease'].every(key => hashOk(before.binding[key])),
     'incomplete native snapshot binding');
-  assert.ok(archive.kind === 'china-rollback-storage-verification-v1' && archive.completed === true
-    && archive.generationId === previousId && archive.filesVerified === 8 && archive.sqliteVerified === 2
-    && archive.rows === previousRows && archive.storageWrites === 0
-    && (!previousObservedAt || archive.sourceObservedAt === previousObservedAt)
-    && archive.manifestSha256 === previousManifest && archive.receiptSha256 === previousReceipt,
+  assert.ok(archiveMatches(archive, {kind: previousArchiveKind, id: previousId, manifest: previousManifest,
+    receipt: previousReceipt, rows: previousRows, observedAt: previousObservedAt}),
   'archive proof does not bind the actual predecessor');
   assert.ok(host.kind === 'china-host-cutover-bindings-v1' && Array.isArray(host.references)
     && host.references.length > 1 && host.references.length <= 100, 'incomplete host bindings');
@@ -135,7 +194,13 @@ async function run(args) {
     await writeFile(args[1], JSON.stringify(await captureChinaNativeSnapshot()), {mode: 0o600, flag: 'wx'});
     return;
   }
-  assert.ok(args.length === 6 && ['bind', 'bind-52121925920', 'bind-52333824895'].includes(args[0]));
+  if (args.length === 4 && args[0] === 'verify-52474414565') {
+    const [publication, report, previousArchive] = await Promise.all(args.slice(1).map(async filename =>
+      JSON.parse(await readFile(filename, 'utf8'))));
+    verifyChina52474414565Inputs({publication, report, previousArchive});
+    return;
+  }
+  assert.ok(args.length === 6 && ['bind', 'bind-52121925920', 'bind-52333824895', 'bind-52474414565'].includes(args[0]));
   const [before, after, host, archive] = await Promise.all(args.slice(1, 5).map(async filename => JSON.parse(await readFile(filename, 'utf8'))));
   const result = bindChinaCutoverEvidence({before, after, host, archive},
     args[0] === 'bind' ? 'historical' : args[0].slice(5));
@@ -148,7 +213,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const safe = new Set(['native state changed during host observation', 'native publication must be the known settled predecessor',
       'incomplete native protection', 'incomplete native snapshot binding', 'archive proof does not bind the actual predecessor',
       'incomplete host bindings', 'invalid host mount binding', 'expected active China mount changed',
-      'actual predecessor lacks a retained, verified image']);
+      'actual predecessor lacks a retained, verified image', 'China publication evidence does not match the pinned pair',
+      'China publication did not confirm the accepted generation']);
     console.error(safe.has(error.message) ? error.message : 'bounded China evidence capture failed');
     process.exitCode = 1;
   });
