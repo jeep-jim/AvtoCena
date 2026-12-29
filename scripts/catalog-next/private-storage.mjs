@@ -47,6 +47,23 @@ export function nonGrantingPolicy(status,body) {
 export function createPrivateChinaStorage({environment=process.env,root,fetcher=fetch}) {
   assert(/^catalog\/market-rebuild\/v1\/china\/runs\/[1-9]\d{0,19}\/[1-9]\d{0,5}\/source$/.test(root),
     'china_private_storage_root');
+  const validKey=key=>key===root+'/complete.json'||new RegExp('^'+root+'/files/(?:source\\.sqlite|dispositions\\.ndjson|reconciliation\\.json|source-manifest\\.json)/[0-9]+-[a-f0-9]{64}$').test(key);
+  return openPrivateChinaStorage({environment,fetcher,validKey});
+}
+
+const REGISTRY_STAGE_KEY='catalog/market-rebuild/v1/china/registry-migration/staged/52333824895.json';
+
+/** One new object under an isolated prefix. The caller has no general path or overwrite capability. */
+export function createPrivateChinaRegistryStageStorage({environment=process.env,fetcher=fetch}={}) {
+  const storage=openPrivateChinaStorage({environment,fetcher,validKey:key=>key===REGISTRY_STAGE_KEY});
+  return Object.freeze({
+    assertPrivateBucket:()=>storage.assertPrivateBucket(),
+    create:bytes=>storage.putBinary(REGISTRY_STAGE_KEY,bytes,'application/json',{ifNoneMatch:'*'}),
+    read:()=>storage.getBinary(REGISTRY_STAGE_KEY),
+  });
+}
+
+function openPrivateChinaStorage({environment,fetcher,validKey}) {
   for(const [key,value] of Object.entries({YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
     YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/'}))
     assert.equal(environment[key],value,'china_private_storage_configuration');
@@ -55,7 +72,6 @@ export function createPrivateChinaStorage({environment=process.env,root,fetcher=
     'china_private_storage_credentials');
   const host='s3.regru.cloud',bucket=environment.YC_OBJECT_STORAGE_BUCKET,prefix=environment.YC_OBJECT_STORAGE_PREFIX;
   let privacy;
-  const validKey=key=>key===root+'/complete.json'||new RegExp('^'+root+'/files/(?:source\\.sqlite|dispositions\\.ndjson|reconciliation\\.json|source-manifest\\.json)/[0-9]+-[a-f0-9]{64}$').test(key);
   async function request(method,key,query={},body,headers={},limit=LIMIT) {
     assert(key===null||validKey(key),'china_private_storage_key');
     const target='/'+bucket+(key===null?'':'/'+prefix+key);

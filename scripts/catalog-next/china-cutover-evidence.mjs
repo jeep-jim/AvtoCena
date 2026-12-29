@@ -104,7 +104,7 @@ export function bindChinaCutoverEvidence({before, after, host, archive}, run = '
   };
 }
 
-async function captureNative() {
+export async function captureChinaNativeSnapshot() {
   const {createChinaStateStorage, inspectChinaPublicationState, protectedChinaGenerations} = await import('./china-state.mjs');
   const storage = createChinaStateStorage({fetcher: (url, options) => {
     assert.equal(options?.method, 'GET');
@@ -132,7 +132,7 @@ async function captureNative() {
 
 async function run(args) {
   if (args.length === 2 && args[0] === 'capture') {
-    await writeFile(args[1], JSON.stringify(await captureNative()), {mode: 0o600, flag: 'wx'});
+    await writeFile(args[1], JSON.stringify(await captureChinaNativeSnapshot()), {mode: 0o600, flag: 'wx'});
     return;
   }
   assert.ok(args.length === 6 && ['bind', 'bind-52121925920', 'bind-52333824895'].includes(args[0]));
