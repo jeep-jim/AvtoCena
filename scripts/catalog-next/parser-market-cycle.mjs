@@ -297,7 +297,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
         &&intent.value.previous.found&&model.digest(intent.value.previous.value.current)===model.digest(savedReplacement.previous),
       'saved_replacement_pending');
     }
-    if(servingChoices.length>1&&(market!=='georgia'||accepted.found&&(intent.value?.status==='prepared'||finalize||savedReplacement
+    if(servingChoices.length>1&&(market!=='georgia'||accepted.found&&(intent.value?.status==='prepared'||finalize||savedReplacement||m1Refresh
       ||parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value}).due))){
       need(accepted.found,'serving_successor_before_bootstrap');
       session=await openHost();
