@@ -1,8 +1,11 @@
 import hashlib
+import http.client
 import io
 import json
 from pathlib import Path
 import runpy
+import socket
+import ssl
 import subprocess
 import sys
 import unittest
@@ -105,10 +108,40 @@ class Tests(unittest.TestCase):
 
         timer = V["signal"].ITIMER_REAL
         with patch.object(V["signal"], "setitimer") as alarm:
-            with self.assertRaisesRegex(V["SourceError"], "^georgia_autopapa_provider_host_request_failed$"):
+            with self.assertRaisesRegex(V["SourceError"], "^georgia_autopapa_provider_host_request_timeout$"):
                 V["request_page"](1300, SlowConnection, retry_profile=V["QUEUE_RETRY_PROFILE"])
             self.assertEqual(alarm.call_args_list, [call(timer, 75), call(timer, 0)])
         self.assertEqual(calls, [("autopapa.ge", 443, 75), ("GET", V["QUERY_PREFIX"] + "1300", V["HEADERS"]), "close"])
+
+    def test_host_get_exposes_only_safe_transport_codes_and_closes_without_retry(self):
+        cases = (
+            (socket.gaierror("private DNS detail"), "request_dns"),
+            (ssl.SSLError("private TLS detail"), "request_tls"),
+            (http.client.RemoteDisconnected("private HTTP detail"), "request_closed"),
+            (ConnectionResetError("private socket detail"), "request_reset"),
+            (http.client.IncompleteRead(b"private body", 10), "response_incomplete"),
+            (RuntimeError("private implementation detail"), "request_failed"),
+        )
+        for failure, code in cases:
+            with self.subTest(code=code):
+                calls = []
+
+                class Connection:
+                    def __init__(self, host, port, timeout):
+                        calls.append("open")
+
+                    def request(self, method, target, headers):
+                        calls.append(method)
+
+                    def getresponse(self):
+                        raise failure
+
+                    def close(self):
+                        calls.append("close")
+
+                with self.assertRaisesRegex(V["SourceError"], f"^georgia_autopapa_provider_host_{code}$"):
+                    V["request_page"](1, Connection)
+                self.assertEqual(calls, ["open", "GET", "close"])
 
     def test_503_504_200_retries_same_page_after_30_90_seconds_then_advances_once(self):
         statuses = [503, 504, 200, 200]

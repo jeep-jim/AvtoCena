@@ -12,6 +12,8 @@ import hashlib
 import http.client
 import json
 import signal
+import socket
+import ssl
 import sys
 import time
 from functools import partial
@@ -108,6 +110,18 @@ def request_page(page, connection_factory=http.client.HTTPSConnection, *, retry_
             "httpStatus": status, "contentType": mime, "bodyBytes": len(body), "bodySha256": hashlib.sha256(body).hexdigest()}, body
     except SourceError:
         raise
+    except socket.gaierror:
+        raise SourceError("georgia_autopapa_provider_host_request_dns") from None
+    except ssl.SSLError:
+        raise SourceError("georgia_autopapa_provider_host_request_tls") from None
+    except TimeoutError:
+        raise SourceError("georgia_autopapa_provider_host_request_timeout") from None
+    except http.client.RemoteDisconnected:
+        raise SourceError("georgia_autopapa_provider_host_request_closed") from None
+    except ConnectionResetError:
+        raise SourceError("georgia_autopapa_provider_host_request_reset") from None
+    except http.client.IncompleteRead:
+        raise SourceError("georgia_autopapa_provider_host_response_incomplete") from None
     except Exception:
         raise SourceError("georgia_autopapa_provider_host_request_failed") from None
     finally:

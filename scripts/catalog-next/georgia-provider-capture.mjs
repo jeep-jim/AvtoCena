@@ -14,6 +14,12 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const NO_AUTHORITY=Object.freeze({sourceCompleteness:false,publicationAuthority:false,withdrawalAuthority:false});
 export const GEORGIA_TRANSIENT_SOURCE_POLICY=Object.freeze({statuses:Object.freeze([502,503,504]),maximumAttemptsPerPage:3,
   delaysMs:Object.freeze([30000,90000]),retryTransportErrors:false,retryRefusalStatuses:false,retryChallenges:false});
+// Only fixed codes from the host transport may enter a capture receipt.
+const HOST_TRANSPORT_SUFFIXES=['request_dns','request_tls','request_timeout','request_closed','request_reset','response_incomplete'];
+export const AUTOPAPA_HOST_TRANSPORT_ERRORS=Object.freeze(HOST_TRANSPORT_SUFFIXES.map(code=>'georgia_autopapa_provider_host_'+code));
+export const AUTOPAPA_CAPTURE_TRANSPORT_ERRORS=Object.freeze(HOST_TRANSPORT_SUFFIXES.map(code=>'georgia_provider_capture_'+code));
+const autopapaCaptureError=new Map(AUTOPAPA_HOST_TRANSPORT_ERRORS.map((code,index)=>[code,AUTOPAPA_CAPTURE_TRANSPORT_ERRORS[index]]));
+
 export const AUTOPAPA_QUEUE_FULL_RETRY_PROFILE='autopapa-exact-queue-full-v1';
 // One public host GET. Leave room around Python's 75 s alarm for the
 // pre-request authority check and framed response. The enclosing capture
@@ -148,7 +154,10 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
         need(result&&Number.isInteger(result.status)&&result.status>=100&&result.status<=599&&typeof result.headers?.get==='function'&&typeof result.arrayBuffer==='function','response');
         response.httpStatus=result.status;response.contentType=contentType(result.headers.get('content-type'));response.redirected=Boolean(result.redirected||result.url&&result.url!==state.currentUrl);
         body=Buffer.from(await result.arrayBuffer());need(body.length<=32*1024*1024,'response_size');receivedAt=clock();
-      }catch{transportFailure='georgia_provider_capture_request_failed';}
+      }catch(error){
+        transportFailure=(sourceId==='autopapa_georgia_open'&&autopapaCaptureError.get(error?.message))
+          ||'georgia_provider_capture_request_failed';
+      }
       active(ctx);let saved=null;if(body&&receivedAt){const retained=await immutable(ctx,key(ctx,'raw',sequence),body);raw=retained.pin;saved=retained.retained;}
       const result=analyze(saved,response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,transportFailure,state.continuation),parsedAt=clock();
       const receipt={...meta(ctx,'georgia-provider-source-response-v2'),sequence,sourcePageNumber:state.sourcePageNumber,attemptNumber:state.attemptNumber,

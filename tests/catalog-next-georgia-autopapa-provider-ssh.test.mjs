@@ -33,7 +33,7 @@ function child(handler,{program=false}={}){
 async function fixture(specs,retryProfile){let attempted=0;const f=child((command,process)=>{
   if(command.method==='close'){process.stdout.write(frame({id:command.id,ok:true,result:{closed:true,attemptedRequests:attempted}}));return;}
   attempted++;const spec=specs[attempted-1];assert(spec,'no unexpected host request');
-  if(spec.failed){process.stdout.write(frame({id:command.id,ok:false,error:'georgia_autopapa_provider_host_request_failed'}));return;}
+  if(spec.failed){process.stdout.write(frame({id:command.id,ok:false,error:spec.error??'georgia_autopapa_provider_host_request_failed'}));return;}
   const bytes=Buffer.from(spec.body);process.stdout.write(frame({id:command.id,ok:true,result:bodyMetadata(command.params.pageNumber,command.params.attemptNumber,attempted,bytes,spec.status??200)},bytes));
   }),session=new GeorgiaAutoPapaProviderSshSession(f.child,{retryProfile});f.child.stdout.write(frame({version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile}));await session.ready;
   return {...f,session};
@@ -65,6 +65,25 @@ test('real v2 collector, binary SSH adapter, private readback and retry replay c
   assert.equal(saved.providers[0].pageCount,2);assert.equal(saved.providers[0].paginationProof.requestCount,3);assert.equal(objects.size,8);
   const reopened=await openAutoPapaProviderSource({identity,storage,expectedCollectionSha256:saved.collection.sha256}),pages=[];for await(const page of reopened.pages)pages.push(page);
   assert.deepEqual(pages.map(page=>[page.pageNumber,page.sourcePageNumber]),[[2,1],[3,2]]);assert.equal(f.commands.length,3);await f.session.close();
+});
+test('classified host failure survives SSH and private capture without retry or publication authority',async()=>{
+  const error='georgia_autopapa_provider_host_request_timeout';
+  const f=await fixture([{failed:true,error}]),request=createAutoPapaProviderRequest(f.session);
+  const identity={runId:'981',attempt:'1',revision:'a'.repeat(40)};
+  const root=parserProviderSourceRoot('georgia',identity,'autopapa_georgia_open'),objects=new Map();
+  const storage={root,assertPrivateBucket:async()=>{},read:async key=>objects.get(key)??null,
+    create:async(key,bytes)=>objects.set(key,Buffer.from(bytes))};
+  const code='georgia_provider_capture_request_timeout';
+  await assert.rejects(collectAutoPapaProviderSource({identity,storage,request,assertAuthority:async()=>true,
+    pause:async()=>assert.fail('transport failure cannot retry')}),{message:code});
+  await f.session.close();
+  assert.deepEqual(f.commands.map(command=>command.method),['getPage','close']);
+  const receipt=JSON.parse(objects.get(root+'response-receipts/autopapa-list/1.json'));
+  assert.equal(receipt.failure,code);
+  assert.deepEqual(receipt.retry,{allowed:false,delayMs:null,reason:'transport_unverified'});
+  assert.equal(receipt.response.httpStatus,null);
+  assert.equal(receipt.raw,null);
+  assert.equal(objects.has(root+'collection.json'),false);
 });
 test('caller cannot introduce another endpoint, year, headers or retry a refused response',async()=>{
   let calls=0;for(const [url,changes] of [[autoPapaSourceUrl(2),{}],[autoPapaSourceUrl(1).replace('2015','2020'),{}],['https://myauto.ge/en/main',{}],

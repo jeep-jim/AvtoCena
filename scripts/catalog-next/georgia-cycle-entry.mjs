@@ -1,3 +1,4 @@
+import {AUTOPAPA_CAPTURE_TRANSPORT_ERRORS} from './georgia-provider-capture.mjs';
 import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -97,7 +98,8 @@ const captureCodes=new Set([
  ...['encoding','challenge','canonical_identity_conflict','duplicate_article','empty_listing_unproven',
   'pager_unknown','pager_link_scope','current_page_binding','next_conflict','next_sequence','terminal_unproven']
   .map(code=>'georgia_autopapa_html_'+code),
- ...['request_failed','redirected','http_status','content_type','parse_failed','response_incomplete',
+ ...AUTOPAPA_CAPTURE_TRANSPORT_ERRORS,
+ ...['request_failed','redirected','http_status','content_type','parse_failed',
   'terminal_before_advertised_page','analysis_changed','incomplete_receipt'].map(code=>'georgia_provider_capture_'+code),
  ...['source_ids','bundled_capability','bundled_inventory_scope','bundled_git_unavailable','bundled_blob',
   'bundled_inventory_binding','bundled_runtime_changed','read_scope','read_failed','required_object_missing',
