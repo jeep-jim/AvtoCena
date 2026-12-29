@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/china-registry-migration-plan.yml']
   pull_request:
-    paths: ['.github/workflows/china-registry-migration-plan.yml', 'scripts/catalog-next/china-cutover-plan.mjs', 'tests/catalog-next-china-cutover-plan.test.mjs']
+    paths: ['.github/workflows/china-registry-migration-plan.yml', 'scripts/catalog-next/china-cutover-plan.mjs', 'scripts/catalog-next/china-registry-stage.mjs', 'scripts/catalog-next/private-storage.mjs', 'tests/catalog-next-china-cutover-plan.test.mjs']
 permissions:
   contents: read
 concurrency:
@@ -26,7 +26,13 @@ jobs:
     needs: contracts
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    environment: regcloud-staging
+    env:
+      YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+      YC_OBJECT_STORAGE_REGION: us-east-1
+      YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+      YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
     permissions:
       contents: read
       actions: read
@@ -66,9 +72,47 @@ jobs:
           unzip -p active.zip china-active-storage-report.json > china-active.json
           node "$GITHUB_WORKSPACE/scripts/catalog-next/china-cutover-plan.mjs" \
             china-publication.json china-witness.json china-active.json china-rollback.json china-registry-migration-plan.json
+      - run: npm ci --no-audit --no-fund
+      - name: Read native state before rechecking the live and retained mounts
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-stage-before.json"
+      - name: Recheck current and retained mounts under the shared host lock
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" \
+            root@151.248.113.177 'timeout 75 python3 -I -B -' \
+            < scripts/operations/china-cutover-host.py > "$RUNNER_TEMP/china-stage-host.json"
+      - name: Stage one immutable proposal after verifying that the native state stayed unchanged
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-stage-after.json"
+          node scripts/catalog-next/china-cutover-evidence.mjs bind-52333824895 \
+            "$RUNNER_TEMP/china-stage-before.json" "$RUNNER_TEMP/china-stage-after.json" "$RUNNER_TEMP/china-stage-host.json" \
+            "$RUNNER_TEMP/china-rollback.json" "$RUNNER_TEMP/china-stage-fresh-witness.json" >/dev/null
+          node --import tsx scripts/catalog-next/china-registry-stage.mjs \
+            "$RUNNER_TEMP/china-publication.json" "$RUNNER_TEMP/china-witness.json" "$RUNNER_TEMP/china-stage-fresh-witness.json" \
+            "$RUNNER_TEMP/china-active.json" "$RUNNER_TEMP/china-rollback.json" "$RUNNER_TEMP/china-stage-after.json" \
+            "$RUNNER_TEMP/china-registry-stage-receipt.json"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: china-registry-migration-plan
-          path: ${{ runner.temp }}/china-registry-migration-plan.json
+          path: |
+            ${{ runner.temp }}/china-registry-migration-plan.json
+            ${{ runner.temp }}/china-registry-stage-receipt.json
           if-no-files-found: error
           retention-days: 7

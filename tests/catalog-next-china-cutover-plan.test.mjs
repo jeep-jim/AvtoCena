@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CHINA_CUTOVER_52333824895 as p} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 import {buildChinaRegistryMigrationPlan} from '../scripts/catalog-next/china-cutover-plan.mjs';
+import {stageChinaRegistryMigration} from '../scripts/catalog-next/china-registry-stage.mjs';
+import {createPrivateChinaRegistryStageStorage} from '../scripts/catalog-next/private-storage.mjs';
 
 const legacyCurrent = 'gen_china_51359439114_1', legacyRollback = 'gen_china_51118319801_1';
 function fixture() {
@@ -71,4 +73,95 @@ const invalid = [
 for(const [label, alter, error] of invalid) test('rejects ' + label, () => {
   const f=fixture(); alter(f);
   assert.throws(() => buildChinaRegistryMigrationPlan(f),error);
+});
+
+function stageFixture() {
+  const {witness, ...proofs}=fixture();
+  const freshWitness=structuredClone(witness);
+  freshWitness.observedAt='2026-12-29T07:20:00.000Z';
+  return {...proofs,historicalWitness:witness,freshWitness,
+    now:()=>Date.parse('2026-12-29T07:20:01.000Z')};
+}
+
+test('one conditional stage and fresh native checks surround a verified independent readback', async()=>{
+  const input=stageFixture(),calls=[];
+  let data;
+  const storage={assertPrivateBucket:async()=>{calls.push('privacy');return {verified:true};},
+    create:async bytes=>{calls.push('create');data=Buffer.from(bytes);},
+    read:async()=>{calls.push('read');return {data};}};
+  const result=await stageChinaRegistryMigration({...input,storage,assertCurrent:async()=>{calls.push('snapshot');}});
+  assert.deepEqual(calls,['privacy','snapshot','create','read','snapshot']);
+  assert.equal(result.created,true);
+  assert.equal(result.cutoverAuthorized,false);
+  assert.equal(result.deletionPermitted,false);
+  assert.equal(result.current,p.activeId);
+  assert.equal(result.rollback,p.previousId);
+  assert.deepEqual(result.protectedGenerationIds,input.freshWitness.protectedGenerationIds.toSorted());
+  const record=JSON.parse(data);
+  assert.equal(record.status,'staged');
+  assert.equal(record.kind,'china-registry-migration-stage-v1');
+  assert.equal(record.requiresLease,true);
+  assert.equal(record.requiresConditionalWrites,true);
+  assert.equal(record.cutoverAuthorized,false);
+  assert.equal(record.deletionPermitted,false);
+
+  storage.create=async()=>{throw new Error('one acknowledgement lost or object already exists');};
+  assert.equal((await stageChinaRegistryMigration({...input,storage,assertCurrent:async()=>{}})).created,false);
+  data=Buffer.from('{}');
+  await assert.rejects(stageChinaRegistryMigration({...input,storage,assertCurrent:async()=>{}}), /stage_readback_mismatch/);
+});
+
+for(const [label,mutate,code] of [
+  ['changed native receipt',x=>{x.freshWitness.native.binding.intent='d'.repeat(64);},'stage_precondition_changed'],
+  ['changed host protection closure',x=>{x.freshWitness.protectedGenerationIds.push('gen_china_666_1');},'stage_precondition_changed'],
+  ['stale observation',x=>{x.now=()=>Date.parse('2026-12-29T07:23:00.001Z');},'stage_observation_stale'],
+]) test('does not stage on '+label,async()=>{
+  const input=stageFixture();mutate(input);
+  const storage={assertPrivateBucket:async()=>{assert.fail('must stop before storage access');}};
+  await assert.rejects(stageChinaRegistryMigration({...input,storage,assertCurrent:async()=>{}}),new RegExp(code));
+});
+
+test('a changed native snapshot before or after conditional staging cannot emit a staged receipt',async()=>{
+  for(const failAt of [1,2]) {
+    let reads=0,writes=0,data;
+    const storage={assertPrivateBucket:async()=>({verified:true}),
+      create:async bytes=>{writes++;data=Buffer.from(bytes);},read:async()=>({data})};
+    const assertCurrent=async()=>{if(++reads===failAt)throw new Error('stage_precondition_changed');};
+    await assert.rejects(stageChinaRegistryMigration({...stageFixture(),storage,assertCurrent}),/stage_precondition_changed/);
+    assert.equal(writes,failAt-1);
+  }
+});
+
+test('production capability signs only owner-checked reads and one create-only REG path',async()=>{
+  const acl='<AccessControlPolicy><Owner><ID>owner</ID></Owner><AccessControlList><Grant>'+
+    '<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>owner</ID></Grantee>'+
+    '<Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
+  const env={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
+    YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/',
+    YC_OBJECT_STORAGE_ACCESS_KEY_ID:'fixture-id',YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:'fixture-secret'};
+  const base='/avtocena-staging-8120751',path=base+env.YC_OBJECT_STORAGE_PREFIX.replace(/^/,'/')+
+    'catalog/market-rebuild/v1/china/registry-migration/staged/52333824895.json';
+  const calls=[];
+  const storage=createPrivateChinaRegistryStageStorage({environment:env,fetcher:async (raw,options)=>{
+    const url=new URL(raw);
+    assert.equal(url.origin,'https://s3.regru.cloud');
+    assert.equal(options.redirect,'error');
+    calls.push([options.method,url.pathname,url.search]);
+    if(url.searchParams.has('acl'))return new Response(acl);
+    if(url.searchParams.has('policy'))return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});
+    if(options.method==='PUT') {
+      assert.equal(options.headers['if-none-match'],'*');
+      assert.equal(options.headers['x-amz-acl'],'private');
+      assert.equal(options.headers['content-type'],'application/json');
+      return new Response('{}');
+    }
+    return new Response('staged');
+  }});
+  assert.deepEqual(Object.keys(storage).sort(),['assertPrivateBucket','create','read']);
+  await assert.rejects(storage.create(Buffer.from('{}')),/bucket_not_verified/);
+  await storage.assertPrivateBucket();
+  await storage.create(Buffer.from('{}'));
+  assert.equal((await storage.read()).data.toString(),'staged');
+  assert.deepEqual(calls,[['GET',base,'?acl='],['GET',base,'?policy='],['PUT',path,''],
+    ['GET',path,'?acl='],['GET',path,'']]);
 });
