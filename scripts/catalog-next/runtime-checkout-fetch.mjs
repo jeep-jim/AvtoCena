@@ -93,7 +93,7 @@ export function runtimeCheckoutExecutor(market, execute, pause = sleep) {
   if (!['uae','korea','europe'].includes(market)) throw Error('checkout_market');
   return async (file, args, options) => {
     if (!pinnedFetch(file, args, options)) return execute(file, args, options);
-    const command = [...args], settings = {...options, timeout:360000, env: {...options.env}};
+    const command = [...args], settings = {...options, timeout:900000, env: {...options.env}};
     for (let attempt = 0; ; attempt++) {
       try { return await execute(file, [...command], {...settings, env: {...settings.env}}); }
       catch (error) {
