@@ -54,10 +54,11 @@ export function selectUaeLivePricedDetail(items) {
 // earlier price generation. Its browser contract and receipts stay unchanged.
 const FREIGHT_WORKER='782f8ad661f1f2ba383231acf6600a404f5340f8',PORT='Астрахань';
 const customFreight=car=>car.vehicleCategory==='N1'&&Number.isFinite(car.transportToBorderRub)&&car.transportToBorderRub>=0;
+const sameDetailCity=(value,city)=>value===city||(city===CITY&&value==='novokuznetsk')||(city===PORT&&value==='astrakhan');
 function detailAddress(value,id,city,generationId) {
   const url=new URL(value,ORIGIN),p=url.searchParams;
   need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&uaeLiveDetailPathMatches(url.pathname,id)
-    &&p.size===3&&p.get('market')==='uae'&&p.get('city')===city&&p.get('preparedCut')===generationId,'detail_url');
+    &&p.size===3&&p.get('market')==='uae'&&sameDetailCity(p.get('city'),city)&&p.get('preparedCut')===generationId,'detail_url');
   return url;
 }
 
@@ -150,7 +151,7 @@ async function checkPublishedLogistics({generationId,manifestSha256,pricingRunti
   let requests=0;
   async function get(url,html=false) {
     need(++requests<=13&&url.origin===ORIGIN,'budget');
-    const phase=!html?'search':url.searchParams.get('city')===PORT?'port':'city';
+    const phase=!html?'search':sameDetailCity(url.searchParams.get('city'),PORT)?'port':'city';
     mark(phase);
     const deadline=AbortSignal.timeout(html?30000:90000);
     const request=AbortSignal.any([signal,deadline]);
@@ -287,7 +288,7 @@ export async function runUaeLocalLive({environment=process.env,fetcher=globalThi
       phase='detail_navigation';const navigation=await page.goto(ORIGIN+'/cars/offer/'+car.id+'?'
         +new URLSearchParams({market:'uae',city:CITY,preparedCut:target.generationId}),{waitUntil:'domcontentloaded'});
       const current=new URL(page.url());need(navigation?.status()===200&&current.origin===ORIGIN
-        &&uaeLiveDetailPathMatches(current.pathname,car.id)&&current.searchParams.get('city')===CITY
+        &&uaeLiveDetailPathMatches(current.pathname,car.id)&&sameDetailCity(current.searchParams.get('city'),CITY)
         &&current.searchParams.get('preparedCut')===target.generationId,'detail_url');
       phase='detail_identity';const main=page.locator('main[data-offer-id="'+car.id+'"]');await main.waitFor({state:'visible'});
       need((await main.locator('h1').innerText()).trim().length>0,'detail_identity');
