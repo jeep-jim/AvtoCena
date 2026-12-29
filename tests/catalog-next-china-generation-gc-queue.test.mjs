@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CHINA_GC_QUEUE_KEY, maintainChinaGenerationGcQueue, createChinaGenerationGcQueueStorage}
+import {CHINA_GC_QUEUE_KEY, maintainChinaGenerationGcQueue, createChinaGenerationGcQueueStorage, observeChinaGenerationGcQueue}
   from '../scripts/catalog-next/china-generation-gc-queue.mjs';
 import {collectRetiredChinaGeneration} from '../scripts/catalog-next/china-generation-gc.mjs';
 import {hash, copy, ordered, empty, clock, candidate, acceptance, fixture} from './helpers/catalog-next-gc-fixture.mjs';
@@ -292,4 +292,34 @@ test('the original GC direct call still requires a direct successor unless a val
   assert.equal(mutations(f).length, 0);
   const result = await collectRetiredChinaGeneration({...f.options, acceptedPublication: f.third});
   assert.equal(result.completed, true);
+});
+
+test('read-only queue inventory checks original tasks and never mutates queue or generation storage', async t => {
+  const f = await fixture(t), storage = queueStore();
+  const report = await maintainChinaGenerationGcQueue(options(f, storage, {mode: 'enqueue-only'}));
+  assert.equal(report.completed, true);
+  storage.calls.length = 0;
+  const result = await observeChinaGenerationGcQueue(storage);
+  assert.deepEqual(result, {queuePresent: true, revision: storage.current().value.revision,
+    tasks: [{generationId: 'gen_china_1001_1', phase: 'pending'}]});
+  assert.deepEqual(storage.calls.map(call => call.method), ['readQueue', 'readTask', 'readQueue']);
+  assert.equal(mutations(f).length, 0);
+
+  const missing = {...storage, readTask: async () => ({found: false})};
+  await assert.rejects(observeChinaGenerationGcQueue(missing), /china_gc_queue_task_item/);
+  let reads = 0;
+  const concurrent = {...storage, readQueue: async () => {
+    if (++reads === 2) {
+      const next = storage.current().value;
+      storage.replace({...next, revision: next.revision + 1});
+    }
+    return storage.readQueue();
+  }};
+  await assert.rejects(observeChinaGenerationGcQueue(concurrent), /china_gc_queue_observation_changed/);
+});
+
+test('a missing queue produces an empty observation, with no implicit enqueue', async () => {
+  const storage = queueStore();
+  assert.deepEqual(await observeChinaGenerationGcQueue(storage), {queuePresent: false, revision: null, tasks: []});
+  assert.deepEqual(storage.calls.map(call => call.method), ['readQueue', 'readQueue']);
 });
