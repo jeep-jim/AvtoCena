@@ -2,11 +2,11 @@ name: Verify freight in both cities for the accepted UAE generation
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/uae-published-freight-52474419307.yml]
+    paths: [.github/workflows/uae-published-freight-52496173316.yml]
 permissions:
   contents: read
 concurrency:
-  group: uae-published-freight-52474419307
+  group: uae-published-freight-52496173316
   cancel-in-progress: false
 jobs:
   observe:
@@ -27,10 +27,10 @@ jobs:
           node --input-type=module <<'JS' > "$RUNNER_TEMP/uae-published-freight.json"
           import {verifyUaePublishedLogistics} from './scripts/catalog-next/uae-local-live.mjs';
           const result=await verifyUaePublishedLogistics({
-            generationId: 'gen_uae_52474419307_1',
-            manifestSha256: '4825d3b2ade6fe284d0d0b51bf1edf9493fa2d1776ac5d6a59847dc48d338242',
+            generationId: 'gen_uae_52496173316_1',
+            manifestSha256: 'd88ed363dabf74e3eb7e5a5003bcd602533cccd43aa5ec3a4041717be05100cb',
             pricingRuntimeSha: '6721b3804bb3d0d5d5668678f90fc0f8b518bab3',
-            pricingAsOf: '2026-12-29T08:07:15.899Z',
+            pricingAsOf: '2026-12-29T10:24:35.228Z',
           });
           console.log(JSON.stringify(result));
           if(result?.status!=='verified'||result.checkedCities!==2||result.tariffVerified!==true)
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: uae-published-freight-52474419307
+          name: uae-published-freight-52496173316
           path: ${{ runner.temp }}/uae-published-freight.json
           if-no-files-found: error
           retention-days: 7
