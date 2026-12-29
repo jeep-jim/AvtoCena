@@ -22,7 +22,7 @@ function fixture({override,redirect='http',zero=false}={}) {
   const html=body=>new Response(body,{headers:{'content-type':'text/html; charset=UTF-8'}});
   const row=(id,amount)=>amount?'<div data-price-line="'+id+'" data-price-amount-rub="'+amount+'"><span class="ac-cost-amount">'+amount.toLocaleString('ru-RU')+' ₽</span></div>':'';
   const requested=[];
-  const f={search,item,headers,ledger,requested,changeMarkup:s=>s,changeLocation:s=>s};
+  const f={search,item,headers,ledger,requested,changeMarkup:s=>s,changeLocation:s=>s,changeCityLocation:s=>s};
   const fetcher=async(url,options)=>{
     requested.push(url.href);
     assert.equal(url.origin,origin);assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');
@@ -33,19 +33,27 @@ function fixture({override,redirect='http',zero=false}={}) {
       assert.equal(p.has('preparedCut'),false);assert.equal(destination,city);
       return Response.json(search,{headers});
     }
-    assert.equal(p.get('preparedCut'),generationId);assert.ok([city,port].includes(destination));
+    assert.equal(p.get('preparedCut'),generationId);
     const base='/cars/offer/'+item.id;
+    const cityThenSlug=redirect==='city-then-slug';
+    if(cityThenSlug&&[city,port].includes(destination)){
+      const canonical=new URL(url);
+      canonical.searchParams.set('city',destination===city?'novokuznetsk':'astrakhan');
+      return new Response(null,{status:308,headers:{location:f.changeCityLocation(canonical.pathname+canonical.search)}});
+    }
+    const detailCity=cityThenSlug?{novokuznetsk:city,astrakhan:port}[destination]:destination;
+    assert.ok([city,port].includes(detailCity));
     if(url.pathname===base&&redirect){
       const location=f.changeLocation(base+'/toyota-yaris'+url.search);
       return redirect==='http'?new Response(null,{status:308,headers:{location}}):
         html('<meta id="__next-page-redirect" http-equiv="refresh" content="0;url='+location.replaceAll('&','&amp;')+'"/>');
     }
-    const total=prices[destination],schema={'@type':'Car',url:url.href,offers:{url:url.href,price:total,priceCurrency:'RUB'}};
+    const total=prices[detailCity],schema={'@type':'Car',url:url.href,offers:{url:url.href,price:total,priceCurrency:'RUB'}};
     return html(f.changeMarkup('<main data-offer-id="'+item.id+'" data-offer-price-rub="'+total+'">'+
       '<script type="application/ld+json">'+JSON.stringify(schema)+'</script>'+
       '<div class="ac-inline-parameters"><div class="ac-original-calculation"><details class="ac-offer-breakdown">'+
-      '<summary>'+row('car',1000000)+'</summary>'+row('logistics',freight)+row('rf-delivery',destination===city?delivery:0)+
-      '</details></div></div></main>',destination));
+      '<summary>'+row('car',1000000)+'</summary>'+row('logistics',freight)+row('rf-delivery',detailCity===city?delivery:0)+
+      '</details></div></div></main>',detailCity));
   };
   f.fetcher=fetcher;
   f.run=extra=>verifyUaePublishedLogistics({pricingRuntimeSha,generationId,manifestSha256,pricingAsOf,ledger,fetcher,...extra});
@@ -66,6 +74,29 @@ test('one accepted USD quote feeds two city ledgers across HTTP, streamed and di
     assert.equal(result.tariffVerified,true);assert.equal(result.checkedCities,2);assert.equal(result.requests,redirect?5:3);
     assert.equal(result.requests,f.requested.length);assert(!JSON.stringify(result).includes(f.item.id));
     assert(!JSON.stringify(result).includes('https://'));
+  }
+});
+
+test('canonical city followed by a streamed vehicle slug preserves both UAE price checks',async()=>{
+  const f=fixture({redirect:'city-then-slug'});
+  const result=await f.run();
+  assert.equal(result.status,'verified');
+  assert.equal(result.checkedCities,2);
+  assert.equal(result.requests,7);
+  assert.deepEqual(f.requested.slice(1).map(url=>new URL(url).searchParams.get('city')),
+    [city,'novokuznetsk','novokuznetsk',port,'astrakhan','astrakhan']);
+});
+
+test('a second redirect cannot change the city, the vehicle or the exact generation',async()=>{
+  for(const alter of [
+    location=>location.replace('novokuznetsk','astrakhan'),
+    location=>location.replace('c'.repeat(24),'d'.repeat(24)),
+    location=>location.replace(generationId,'gen_uae_4321_1'),
+    location=>'https://example.invalid'+location,
+  ]){
+    const f=fixture({redirect:'city-then-slug'});f.changeLocation=alter;
+    await assert.rejects(f.run(),/uae_local_live_detail_url/);
+    assert.equal(f.requested.length,3);
   }
 });
 
