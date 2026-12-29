@@ -566,6 +566,27 @@ test('Aleado protects the reserved daily slots and never treats absent receipts 
   assert.equal(assessAleadoFreshness({...input,observation:{kind:older.kind,status:'busy'}}).reason,'aleado_import_lock_held');
 });
 
+test('Aleado reports verified empty trades separately from freshness and keeps sold observable',()=>{
+  const now=Date.parse('2026-12-27T09:00:00Z');
+  const observation=aleadoObservation(now);
+  observation.sections.trades.rows=0;
+  const input={observation,controls:controls(),workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};
+  const result=assessAleadoFreshness(input);
+  assert.equal(result.status,'empty');
+  assert.equal(result.reason,'aleado_trades_empty');
+  assert.equal(result.observationComplete,true);
+  assert.equal(result.sections.trades.rows,0);
+  assert.equal(result.sections.trades.status,'accepted');
+  assert.equal(result.sections.sold.rows,630747);
+  assert.equal(nativeFreshnessReport([result],{checkedAt:iso(now)}).exitCode,0);
+  observation.sections.trades.publishedAt=Math.floor((now-DAY)/1000);
+  assert.equal(assessAleadoFreshness(input).status,'overdue');
+  observation.sections.trades.publishedAt=null;
+  assert.equal(assessAleadoFreshness(input).reason,'aleado_section_receipt_unavailable');
+  observation.sections.sold.rows=0;
+  assert.equal(assessAleadoFreshness(input).observationComplete,false);
+});
+
 test('Aleado sold section uses Krasnoyarsk month rollover and its own duration',()=>{
   const now=Date.parse('2026-12-31T22:00:00Z');
   const input={controls:controls(),workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};

@@ -205,8 +205,8 @@ function aleadoSoldSlot(now){
   return Date.UTC(year,month-1,15,1)-7*hour;
 }
 
-function aleadoSection(value,slot,window,now){
-  need(Number.isSafeInteger(value?.rows)&&value.rows>0,'aleado_rows');
+function aleadoSection(value,slot,window,now,minimumRows=1){
+  need(Number.isSafeInteger(value?.rows)&&value.rows>=minimumRows,'aleado_rows');
   const {publishedAt}=value;
   if(publishedAt===null)return {rows:value.rows,publishedAt:null,status:'unknown'};
   need(Number.isSafeInteger(publishedAt)&&publishedAt>0&&publishedAt<=Math.floor(now/1000),'aleado_timestamp');
@@ -228,7 +228,7 @@ export function assessAleadoFreshness({observation,controls,policy={},workflow=n
       ||observation.provider!=='aleado'||!/^[0-9a-f]{40}$/.test(observation.releaseSha??''))return base;
     const tradesSlot=Math.floor((now-ALEADO_PRIMARY_UTC)/day)*day+ALEADO_PRIMARY_UTC;
     const sections={
-      trades:aleadoSection(observation.sections?.trades,tradesSlot,ALEADO_TRADES_WINDOW,now),
+      trades:aleadoSection(observation.sections?.trades,tradesSlot,ALEADO_TRADES_WINDOW,now,0),
       sold:aleadoSection(observation.sections?.sold,aleadoSoldSlot(now),4*hour,now),
     };
     const values=Object.values(sections);
@@ -241,6 +241,7 @@ export function assessAleadoFreshness({observation,controls,policy={},workflow=n
     if(values.some(section=>section.status==='unknown'))return {...current,reason:'aleado_section_receipt_unavailable'};
     if(lane.lastRunFailed)return {...current,status:'blocked',reason:'last_aleado_run_failed',failure:true};
     if(values.some(section=>section.status==='awaiting_slot'))return {...current,status:'due',reason:'aleado_scheduled_slot_open'};
+    if(sections.trades.rows===0)return {...current,status:'empty',reason:'aleado_trades_empty'};
     return {...current,status:'not_due',reason:'aleado_sections_accepted'};
   }catch{return base;}
 }
