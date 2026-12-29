@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-import {CHINA_CUTOVER_52333824895 as profile} from './china-cutover-evidence.mjs';
+import {CHINA_CUTOVER_52333824895, CHINA_CUTOVER_52474414565} from './china-cutover-evidence.mjs';
 import {readChinaLivePublicationPair} from './china-live-publication-pair.mjs';
 
 const generation = /^gen_china_[1-9]\d*_[1-9]\d*$/;
 const digest = /^[a-f0-9]{64}$/;
+const profiles = Object.freeze({
+  [CHINA_CUTOVER_52333824895.activeId]: CHINA_CUTOVER_52333824895,
+  [CHINA_CUTOVER_52474414565.activeId]: CHINA_CUTOVER_52474414565,
+});
 const legacyCurrent = 'gen_china_51359439114_1';
 const legacyRollback = 'gen_china_51118319801_1';
 const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value))
@@ -25,7 +29,8 @@ function checkedArchive(archive, reference, kind) {
  * own authority, then condition its transition on these exact observations. */
 export function buildChinaRegistryMigrationPlan({publication, witness, activeArchive, rollbackArchive}) {
   const {status, ...pair} = publication ?? {};
-  assert.ok(status === 'observed'
+  const profile = Object.hasOwn(profiles, pair.active?.generationId) ? profiles[pair.active.generationId] : null;
+  assert.ok(profile && status === 'observed'
     && readChinaLivePublicationPair('CHINA_PUBLICATION_PAIR ' + JSON.stringify(pair), {
       generationId: profile.activeId, manifest: profile.activeManifest,
     }).status === 'observed'
@@ -53,7 +58,9 @@ export function buildChinaRegistryMigrationPlan({publication, witness, activeArc
     rows: profile.previousRows,
   }, 'publication_binding');
   checkedArchive(activeArchive, pair.active, 'china-active-storage-verification-v1');
-  checkedArchive(rollbackArchive, pair.rollback, 'china-rollback-storage-verification-v1');
+  checkedArchive(rollbackArchive, pair.rollback, profile.previousArchiveKind ?? 'china-rollback-storage-verification-v1');
+  if (profile.previousArchiveKind === 'china-active-storage-verification-v1')
+    assert.ok(rollbackArchive.cutoverAuthorized === false && rollbackArchive.deletionPermitted === false, 'archive_binding');
   assert.ok(activeArchive.cutoverAuthorized === false && activeArchive.deletionPermitted === false, 'active_archive_authority');
 
   const legacy = witness?.native;

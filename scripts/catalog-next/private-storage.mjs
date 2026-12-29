@@ -51,15 +51,21 @@ export function createPrivateChinaStorage({environment=process.env,root,fetcher=
   return openPrivateChinaStorage({environment,fetcher,validKey});
 }
 
-const REGISTRY_STAGE_KEY='catalog/market-rebuild/v1/china/registry-migration/staged/52333824895.json';
+const REGISTRY_STAGE_KEYS=Object.freeze({
+  '52333824895':'catalog/market-rebuild/v1/china/registry-migration/staged/52333824895.json',
+  '52474414565':'catalog/market-rebuild/v1/china/registry-migration/staged/52474414565.json',
+});
 
 /** One new object under an isolated prefix. The caller has no general path or overwrite capability. */
-export function createPrivateChinaRegistryStageStorage({environment=process.env,fetcher=fetch}={}) {
-  const storage=openPrivateChinaStorage({environment,fetcher,validKey:key=>key===REGISTRY_STAGE_KEY});
+export function createPrivateChinaRegistryStageStorage({environment=process.env,fetcher=fetch,runId='52333824895'}={}) {
+  assert.equal(typeof runId,'string','china_registry_stage_profile');
+  assert.ok(Object.hasOwn(REGISTRY_STAGE_KEYS,runId),'china_registry_stage_profile');
+  const stageKey=REGISTRY_STAGE_KEYS[runId];
+  const storage=openPrivateChinaStorage({environment,fetcher,validKey:key=>key===stageKey});
   return Object.freeze({
     assertPrivateBucket:()=>storage.assertPrivateBucket(),
-    create:bytes=>storage.putBinary(REGISTRY_STAGE_KEY,bytes,'application/json',{ifNoneMatch:'*'}),
-    read:()=>storage.getBinary(REGISTRY_STAGE_KEY),
+    create:bytes=>storage.putBinary(stageKey,bytes,'application/json',{ifNoneMatch:'*'}),
+    read:()=>storage.getBinary(stageKey),
   });
 }
 

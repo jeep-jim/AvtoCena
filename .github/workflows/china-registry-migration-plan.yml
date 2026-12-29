@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: china-registry-migration-plan-52333824895
+  group: china-registry-migration-plan-52474414565
   cancel-in-progress: false
 jobs:
   contracts:
@@ -63,16 +63,14 @@ jobs:
             gh api "$repo/artifacts/$artifact/zip" > "$output"
             printf '%s  %s\n' "$digest" "$output" | sha256sum -c -
           }
-          verify 52333824895 c424fd51a5449e5f24e488e206cf945b3b812bd0 18077385075 \
-            d2080896746f22295270b86e93c3df39b9485972a0c3ea5d2dbb660421adb568 publication.zip
-          verify 52364524642 cb0ff2c846a0803abe3db9d87f952240497114f6 18077064775 \
-            738f961fe86f3ac49b297fc4721b5f32e87bee5a545bac4ba1501c6e4da6dafb rollback.zip
-          verify 52403174154 8d39c70def7eb1d5a1b6aa7eb864e0c1440a5acf 18094284948 \
-            7a2b8d6448ab2c01a3fa2196c72d9c5a1ee3bddedad38f62817ab6e37f310ecf active.zip
+          verify 52474414565 f5f2ad8496c823103fc5b7ff964122e119fae9f3 18130499935 \
+            2bc595377e068c3bfa8ee912a1cce64e875bdf05a7f24dbbdd1e1c649303e8ff publication.zip
+          verify 52496053600 bdafe3c80d2c7c7b2944bb0635a459988b5c22b7 18133554804 \
+            4336261b93b2fab67fe8855b69dbfefbdf38a490d4242c0578d2e5e598c9fb04 witness.zip
           unzip -p publication.zip catalog-next-china-live-pair.json > china-publication.json
-          unzip -p rollback.zip china-cutover-evidence.json > china-witness.json
-          unzip -p rollback.zip china-rollback-storage-report.json > china-rollback.json
-          unzip -p active.zip china-active-storage-report.json > china-active.json
+          unzip -p witness.zip china-cutover-evidence.json > china-witness.json
+          unzip -p witness.zip china-prior-active-storage-report.json > china-rollback.json
+          unzip -p witness.zip china-active-storage-report.json > china-active.json
           node "$GITHUB_WORKSPACE/scripts/catalog-next/china-cutover-plan.mjs" \
             china-publication.json china-witness.json china-active.json china-rollback.json china-registry-migration-plan.json
       - run: npm ci --no-audit --no-fund
@@ -103,7 +101,7 @@ jobs:
           set -euo pipefail
           umask 077
           node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-stage-after.json"
-          node scripts/catalog-next/china-cutover-evidence.mjs bind-52333824895 \
+          node scripts/catalog-next/china-cutover-evidence.mjs bind-52474414565 \
             "$RUNNER_TEMP/china-stage-before.json" "$RUNNER_TEMP/china-stage-after.json" "$RUNNER_TEMP/china-stage-host.json" \
             "$RUNNER_TEMP/china-rollback.json" "$RUNNER_TEMP/china-stage-fresh-witness.json" >/dev/null
           node --import tsx scripts/catalog-next/china-registry-stage.mjs \

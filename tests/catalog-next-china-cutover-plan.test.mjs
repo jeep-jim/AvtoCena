@@ -1,34 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CHINA_CUTOVER_52333824895 as p} from '../scripts/catalog-next/china-cutover-evidence.mjs';
+import {readFile} from 'node:fs/promises';
+import {CHINA_CUTOVER_52333824895 as p, CHINA_CUTOVER_52474414565 as nextProfile} from '../scripts/catalog-next/china-cutover-evidence.mjs';
 import {buildChinaRegistryMigrationPlan} from '../scripts/catalog-next/china-cutover-plan.mjs';
 import {stageChinaRegistryMigration,verifyChinaRegistryStageInvocation} from '../scripts/catalog-next/china-registry-stage.mjs';
 import {createPrivateChinaRegistryStageStorage} from '../scripts/catalog-next/private-storage.mjs';
 
 const legacyCurrent = 'gen_china_51359439114_1', legacyRollback = 'gen_china_51118319801_1';
-function fixture() {
-  const active = {generationId:p.activeId,generationManifestSha256:p.activeManifest,receiptSha256:p.activeReceipt,
-    sourceDescriptorSha256:p.activeDescriptor,runtimeSha:p.activeRuntime,sourceObservedAt:p.activeObservedAt,
-    sourceCursor:p.activeCursor,owner:structuredClone(p.activeOwner),rows:p.activeRows};
-  const rollback = {generationId:p.previousId,generationManifestSha256:p.previousManifest,receiptSha256:p.previousReceipt,
-    sourceDescriptorSha256:p.previousDescriptor,runtimeSha:p.previousRuntime,sourceObservedAt:p.previousObservedAt,
-    sourceCursor:p.previousCursor,owner:structuredClone(p.previousOwner),rows:p.previousRows};
+function fixture(profile = p) {
+  const active = {generationId:profile.activeId,generationManifestSha256:profile.activeManifest,receiptSha256:profile.activeReceipt,
+    sourceDescriptorSha256:profile.activeDescriptor,runtimeSha:profile.activeRuntime,sourceObservedAt:profile.activeObservedAt,
+    sourceCursor:profile.activeCursor,owner:structuredClone(profile.activeOwner),rows:profile.activeRows};
+  const rollback = {generationId:profile.previousId,generationManifestSha256:profile.previousManifest,receiptSha256:profile.previousReceipt,
+    sourceDescriptorSha256:profile.previousDescriptor,runtimeSha:profile.previousRuntime,sourceObservedAt:profile.previousObservedAt,
+    sourceCursor:profile.previousCursor,owner:structuredClone(profile.previousOwner),rows:profile.previousRows};
   const publication = {version:1,kind:'china-live-publication-pair-v1',market:'china',status:'observed',
-    webReleaseSha:p.activeRelease,webImageId:p.activeImage,observedAt:'2026-12-28T18:25:00.000Z',active,rollback,deletionPermitted:false};
+    webReleaseSha:profile.activeRelease,webImageId:profile.activeImage,observedAt: profile === nextProfile ? '2026-12-29T09:19:11.899Z' : '2026-12-28T18:25:00.000Z',active,rollback,deletionPermitted:false};
   const host = (ref, isActive) => ({active:isActive,running:isActive,readOnly:true,
     imagePresent:true,generationId:ref.generationId,manifestSha256:ref.generationManifestSha256,
-    webReleaseSha:p.activeRelease,imageId:p.activeImage});
+    webReleaseSha:profile.activeRelease,imageId:profile.activeImage});
   const witness = {kind:'china-cutover-evidence-v1',stateWrites:0,cutoverAuthorized:false,deletionPermitted:false,
-    observedAt:'2026-12-28T19:08:00.000Z',native:{current:legacyCurrent,rollback:legacyRollback,pending:false,
+    observedAt: profile === nextProfile ? '2026-12-29T09:25:00.000Z' : '2026-12-28T19:08:00.000Z',native:{current:legacyCurrent,rollback:legacyRollback,pending:false,
       inspection:'resolved',intentStatus:'aborted',leaseStatus:'released',protected:[legacyCurrent,legacyRollback],
       binding:{accepted:'a'.repeat(64),intent:'b'.repeat(64)}},active:host(active,true),
-    predecessor:{generationId:p.previousId,manifestSha256:p.previousManifest,archiveReceiptSha256:p.previousReceipt,
-      retained:[host(rollback,false)]},protectedGenerationIds:[legacyCurrent,legacyRollback,p.activeId,p.previousId,'gen_china_123456_2']};
+    predecessor:{generationId:profile.previousId,manifestSha256:profile.previousManifest,archiveReceiptSha256:profile.previousReceipt,
+      retained:[host(rollback,false)]},protectedGenerationIds:[legacyCurrent,legacyRollback,profile.activeId,profile.previousId,'gen_china_123456_2']};
   const archive = (ref,kind) => ({kind,completed:true,storageWrites:0,filesVerified:8,sqliteVerified:2,
     generationId:ref.generationId,rows:ref.rows,sourceObservedAt:ref.sourceObservedAt,
     manifestSha256:ref.generationManifestSha256,receiptSha256:ref.receiptSha256});
   return {publication,witness,activeArchive:{...archive(active,'china-active-storage-verification-v1'),
-    cutoverAuthorized:false,deletionPermitted:false},rollbackArchive:archive(rollback,'china-rollback-storage-verification-v1')};
+    cutoverAuthorized:false,deletionPermitted:false},rollbackArchive:profile === nextProfile
+      ? {...archive(rollback,profile.previousArchiveKind),cutoverAuthorized:false,deletionPermitted:false}
+      : archive(rollback,'china-rollback-storage-verification-v1')};
 }
 
 test('keeps both registry pairs and any additional protected generation in a read-only proposal', () => {
@@ -181,4 +184,60 @@ test('production capability signs only owner-checked reads and one create-only R
   assert.equal((await storage.read()).data.toString(),'staged');
   assert.deepEqual(calls,[['GET',base,'?acl='],['GET',base,'?policy='],['PUT',path,''],
     ['GET',path,'?acl='],['GET',path,'']]);
+});
+
+test('pins the new immutable active and rollback archive while protecting both older native pointers', () => {
+  const f=fixture(nextProfile), plan=buildChinaRegistryMigrationPlan(f);
+  assert.equal(plan.proposed.current.generationId,'gen_china_52474414565_1');
+  assert.equal(plan.proposed.rollback.generationId,'gen_china_52333824895_1');
+  assert.deepEqual(plan.counts,{current:222075,rollback:218533});
+  assert.ok(plan.protectedGenerationIds.includes(legacyCurrent));
+  assert.ok(plan.protectedGenerationIds.includes(legacyRollback));
+  assert.equal(plan.deletionPermitted,false);
+  f.rollbackArchive.deletionPermitted=true;
+  assert.throws(()=>buildChinaRegistryMigrationPlan(f),/archive_binding/);
+});
+
+test('a valid-looking generation cannot select an unreviewed storage key', () => {
+  assert.throws(()=>createPrivateChinaRegistryStageStorage({runId:'52474414566'}),/china_registry_stage_profile/);
+  assert.throws(()=>createPrivateChinaRegistryStageStorage({runId:'../accepted'}),/china_registry_stage_profile/);
+  assert.throws(()=>createPrivateChinaRegistryStageStorage({runId:52474414565}),/china_registry_stage_profile/);
+});
+
+test('the new staging capability writes only its exact separate key and never overwrites', async () => {
+  const root='/avtocena-staging-8120751';
+  const prefix='migration-staging/full-20261011/';
+  const suffix='catalog/market-rebuild/v1/china/registry-migration/staged/52474414565.json';
+  const env={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
+    YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:prefix,
+    YC_OBJECT_STORAGE_ACCESS_KEY_ID:'fixture-id',YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:'fixture-secret'};
+  const acl='<AccessControlPolicy><Owner><ID>owner</ID></Owner><AccessControlList><Grant>'+
+    '<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>owner</ID></Grantee>'+
+    '<Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
+  const puts=[];
+  const storage=createPrivateChinaRegistryStageStorage({runId:'52474414565',environment:env,fetcher:async (raw,options)=>{
+    const url=new URL(raw);
+    if(url.searchParams.has('acl'))return new Response(acl);
+    if(url.searchParams.has('policy'))return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});
+    assert.equal(options.method,'PUT');
+    assert.equal(options.headers['if-none-match'],'*');
+    assert.equal(options.headers['x-amz-acl'],'private');
+    puts.push(url.pathname);
+    return new Response('{}');
+  }});
+  await storage.assertPrivateBucket();
+  await storage.create(Buffer.from('{}'));
+  assert.deepEqual(puts,[root+'/'+prefix+suffix]);
+});
+
+test('the marker-bound stage uses the authenticated new producer and read-only witness', async () => {
+  const workflow=await readFile(new URL('../.github/workflows/china-registry-migration-plan.yml',import.meta.url),'utf8');
+  assert.match(workflow,/paths: \['\.github\/market-runs\/china-registry-migration-stage\.json'\]/);
+  assert.match(workflow,/verify 52474414565 f5f2ad8496c823103fc5b7ff964122e119fae9f3 18130499935/);
+  assert.match(workflow,/verify 52496053600 bdafe3c80d2c7c7b2944bb0635a459988b5c22b7 18133554804/);
+  assert.match(workflow,/china-prior-active-storage-report\.json > china-rollback\.json/);
+  assert.match(workflow,/bind-52474414565/);
+  assert.doesNotMatch(workflow,/workflow_dispatch|actions: write|contents: write/);
+  assert.ok(workflow.indexOf('china-registry-stage.mjs --verify') < workflow.indexOf('sha256sum -c'));
+  assert.ok(workflow.indexOf('sha256sum -c') < workflow.indexOf('bind-52474414565'));
 });
