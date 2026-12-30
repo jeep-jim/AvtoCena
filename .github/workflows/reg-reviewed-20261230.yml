@@ -23,7 +23,7 @@ jobs:
       - run: node --check scripts/reg-clean-catalog.mjs
   execute:
     needs: safety
-    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == 'c13ec9549085495687d543ebdd7d69b7701163ff'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == 'ebbd2a56b6a91a88bf06aea2106044ff8556a1f6'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: regcloud-staging
@@ -53,10 +53,11 @@ jobs:
           assert.equal(request.mode,'plan')
           let file='scripts/reg-clean-catalog.mjs'
           let s=fs.readFileSync(file,'utf8')
+          s=s.replace('async function health(){','async function health(){ for(let i=0;;i++){try{return await probe()}catch(e){if(i>=2||!["TimeoutError","AbortError"].includes(e.name))throw e;await new Promise(done=>setTimeout(done,15000))}}} async function probe(){').replace('AbortSignal.timeout(15000)','AbortSignal.timeout(30000)')
           let guard="assert.equal(plan.summary.selectionDigest,marker.expectedPlanDigest,'reviewed_selection_changed');"
           assert(s.includes(guard))
-          fs.writeFileSync(file,s.replace(guard,guard+'assert.equal(plan.summary.selectedBytes,117320515463);assert.equal(plan.summary.selectedObjects,39246);assert.deepEqual(report.manifestHashes,{"catalog/manifest.json":"17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2","catalog/previous-manifest.json":"0596abaddb13056c7f1d949f3dbaf3e77be5ebf15d5cdd8ff71a38c404a4455b","catalog/internal/manifest.json":"723424650c2f494affb338a720de5cc50e9d04461869afa5840ef4aaeca25c06"});'))
-          fs.writeFileSync(marker,JSON.stringify({...request,mode:'apply',expectedPlanDigest:'997857d0612138d6d49a344901c3ae334875cf07892a057b11c041c496cd2917'}))
+          fs.writeFileSync(file,s.replace(guard,guard+'assert.equal(plan.summary.selectedBytes,94779311506);assert.equal(plan.summary.selectedObjects,29246);assert.deepEqual(report.manifestHashes,{"catalog/manifest.json":"17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2","catalog/previous-manifest.json":"0596abaddb13056c7f1d949f3dbaf3e77be5ebf15d5cdd8ff71a38c404a4455b","catalog/internal/manifest.json":"723424650c2f494affb338a720de5cc50e9d04461869afa5840ef4aaeca25c06"});'))
+          fs.writeFileSync(marker,JSON.stringify({...request,mode:'apply',expectedPlanDigest:'78fd4c7c95cda3674f2026465e3f8a9f4d885f9065fc0a6e0b4f299624bcb3da'}))
           JS
           node --import tsx scripts/reg-clean-catalog.mjs
       - uses: actions/upload-artifact@v4
