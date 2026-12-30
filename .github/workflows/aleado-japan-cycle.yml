@@ -63,7 +63,7 @@ jobs:
       - run: python3 -I tests/aleado-trades-slot.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 78c7b28505cc0e38fa31db6b8ac9fee5072e3b7b
+          ref: 7e3cb224c60ac94a40a0f1b0be0b02308c6ffa1b
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -143,7 +143,7 @@ jobs:
             '1cf2a3d8b9c5a7c3c285d18ed8a03a71000274b1',
             'b074442b85a9a7efcd00d7d21daf8617d810e58d',
             '318a46d56d2589db8210427aa581473da73370a5',
-            'd082325924a10f159f6aae3a3c0c58ef813e5d6c',
+            'd082325924a10f159f6aae3a3c0c58ef813e5d6c','118dee0fa4c4749231855bc3ee6c1da517914253',
            )
           assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
