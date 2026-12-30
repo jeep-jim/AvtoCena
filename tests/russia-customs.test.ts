@@ -133,7 +133,7 @@ test("does not publish a complete customs price without utilization power", () =
   assert.ok(result.missing.includes("utilization_power_kw"));
 });
 
-test("Genesis GV70 304 PS maps to 223.59162 kW and the 2026 2-3L row", () => {
+test("Genesis GV70 304 PS maps to 223.59162 kW and the 2027 2-3L row", () => {
   const utilizationPowerKw = utilizationPowerKwForInput({
     customsValueRub: 2_449_066, eurRateRub: 100, engineCc: 2_497, powerHp: 304,
     productionDate: "2025-01", fuel: "petrol", importedAt,
@@ -145,11 +145,11 @@ test("Genesis GV70 304 PS maps to 223.59162 kW and the 2026 2-3L row", () => {
   });
   assert.equal(result.status, "ready");
   assert.equal(result.utilizationPowerKw, 223.59162);
-  assert.equal(result.utilizationCoefficient, 131.04);
-  assert.equal(result.utilizationFeeRub, 2_620_800);
+  assert.equal(result.utilizationCoefficient, 144.14);
+  assert.equal(result.utilizationFeeRub, 2_882_800);
 });
 
-test("uses the full 2026 coefficient above the personal power threshold", () => {
+test("uses the full 2027 coefficient above the personal power threshold", () => {
   const result = calculateRussiaCustomsForIndividual({
     customsValueRub: 2_000_000,
     eurRateRub: 100,
@@ -160,9 +160,9 @@ test("uses the full 2026 coefficient above the personal power threshold", () => 
     importedAt,
   });
   assert.equal(result.status, "ready");
-  assert.equal(result.utilizationCoefficient, 74.64);
-  assert.equal(result.utilizationFeeRub, 1_492_800);
-  assert.equal(result.totalCustomsRub, 2_046_341);
+  assert.equal(result.utilizationCoefficient, 82.1);
+  assert.equal(result.utilizationFeeRub, 1_642_000);
+  assert.equal(result.totalCustomsRub, 2_195_541);
 });
 
 test("does not apply the personal ICE privilege above 3000 cc", () => {
@@ -237,9 +237,9 @@ test("pure EV excise uses certified 30-minute power, never peak power", () => {
   assert.equal(result.importDutyRub, 300_000);
   assert.equal(result.exciseRub, 7_680);
   assert.equal(result.vatRub, 507_690);
-  assert.equal(result.utilizationCoefficient, 65.88);
-  assert.equal(result.utilizationFeeRub, 1_317_600);
-  assert.equal(result.totalCustomsRub, 2_146_511);
+  assert.equal(result.utilizationCoefficient, 72.47);
+  assert.equal(result.utilizationFeeRub, 1_449_400);
+  assert.equal(result.totalCustomsRub, 2_278_311);
 });
 
 test("pure EV peak power alone cannot produce an exact excise or utilization fee", () => {
@@ -274,8 +274,8 @@ test("uses engine displacement duty for a series hybrid", () => {
   assert.equal(result.importDutyRub, 525_000);
   assert.equal(result.exciseRub, 0);
   assert.equal(result.vatRub, 0);
-  assert.equal(result.utilizationCoefficient, 49.56);
-  assert.equal(result.totalCustomsRub, 1_521_124);
+  assert.equal(result.utilizationCoefficient, 54.52);
+  assert.equal(result.totalCustomsRub, 1_620_324);
 });
 
 test("N1 and unclassified pickups fail closed instead of receiving an M1 tariff", () => {
@@ -349,8 +349,8 @@ test("personal-use privilege is explicit in the result and can be disabled", () 
   assert.match(assumed.warnings.join(" "), /льготный утильсбор/i);
   assert.equal(ineligible.personalUseAssumed, false);
   assert.equal(ineligible.vehicleCategoryAssumed, false);
-  assert.equal(ineligible.utilizationCoefficient, 70.44);
-  assert.equal(ineligible.utilizationFeeRub, 1_408_800);
+  assert.equal(ineligible.utilizationCoefficient, 77.48);
+  assert.equal(ineligible.utilizationFeeRub, 1_549_600);
 });
 
 test("legal production reference accepts exact, month-only and year-only source values", () => {
@@ -377,4 +377,32 @@ test('explicit next-model-year scenario calculates as new without inventing a pr
  }
  const n1=calculateRussiaCustomsForIndividual({...base,year:2027,newModelYearScenario:true,vehicleCategory:'N1',grossVehicleWeightKg:2300});
  assert.equal(n1.status,'ready');assert.equal(n1.productionReferenceDate,undefined);assert.equal(n1.ageMonths,0);
+});
+
+test("catalog estimate uses calendar years without changing customs dates", () => {
+  const base = {customsValueRub: 2_000_000, eurRateRub: 100, engineCc: 2000, powerHp: 150, fuel: "petrol" as const, catalogYearEstimate: true};
+  for (const day of ["2026-12-30","2027-01-01","2027-07-01","2027-12-31"]) {
+    for (const year of [2021,2022,2023,2024,2025]) {
+      const result = calculateRussiaCustomsForIndividual({...base,year,importedAt:new Date(day)});
+      assert.equal(result.ageBand,year < 2022 ? "over_5_years" : year > 2024 ? "up_to_3_years" : "from_3_to_5_years");
+      assert.equal(result.productionReferenceDate,year+"-01-01");
+      assert.equal(result.ageEstimated,true);
+      assert.ok(result.warnings.some(w=>w.includes("1 января")));
+    }
+  }
+  const car = {...base,year:2024,importedAt:new Date("2027-01-01")};
+  assert.equal(calculateRussiaCustomsForIndividual({...car,catalogYearEstimate:false}).productionReferenceDate,"2024-07-01");
+  assert.equal(calculateRussiaCustomsForIndividual({...car,importedAt:new Date("2026-12-29")}).ageBand,"up_to_3_years");
+  const estimate = calculateRussiaCustomsForIndividual(car);
+  assert.equal(estimate.utilizationFeeRub, 5200);
+  for (const productionDate of ["2024-02", "2024-02-10"]) {
+    const refined = calculateRussiaCustomsForIndividual({...car,productionDate});
+    assert.equal(refined.ageBand,"up_to_3_years");
+    assert.equal(refined.utilizationFeeRub,3400);
+    assert.notEqual(refined.importDutyRub, estimate.importDutyRub);
+  }
+  assert.equal(calculateRussiaCustomsForIndividual({...car, year:2022, productionDate:"2022-02-10", importedAt:new Date("2027-02-11")}).ageBand,"over_5_years");
+  for(const productionDate of ["2024-01-01","2024-07","2024-10-20","2024-02-31"]) {
+    assert.deepEqual(calculateRussiaCustomsForIndividual({...car,productionDate}),calculateRussiaCustomsForIndividual({...car,productionDate,catalogYearEstimate:false}));
+  }
 });
