@@ -445,3 +445,4 @@ jobs:
           PACK
           bash "$GITHUB_WORKSPACE/scripts/operations/aleado-ssh-once.sh" root@151.248.113.177 \
             "$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" "$key_file" "$RUNNER_TEMP/check.py"
+# Calendar-year estimates for stored Aleado lots, 2026-12-30.
