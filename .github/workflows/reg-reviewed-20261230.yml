@@ -23,7 +23,7 @@ jobs:
       - run: node --check scripts/reg-clean-catalog.mjs
   execute:
     needs: safety
-    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == '26db48fefcf5cf45824a874bf917865747a0b588'
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == 'f2cad30532d102bf1aaecd72acc6afb31ceedd1c'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: regcloud-staging
