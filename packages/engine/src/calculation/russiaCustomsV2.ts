@@ -10,9 +10,11 @@ import {
 } from "./russiaCustoms";
 
 export type RussiaVehicleCategory = "M1" | "N1" | "unknown";
-export type ProductionReferenceBasis = "exact_date" | "month_midpoint" | "year_midpoint" | "new_model_year_scenario";
+export type ProductionReferenceBasis = "exact_date" | "month_midpoint" | "year_midpoint" | "catalog_year_start" | "new_model_year_scenario";
 
 export type RussiaCustomsV2Input = RussiaCustomsInput & {
+  /** Calendar-year estimate for catalog prices only. Never a documented production date. */
+  catalogYearEstimate?: boolean;
   /** Explicit manual scenario for a new vehicle of the next model year, without a production date. */
   newModelYearScenario?: boolean;
   vehicleCategory?: RussiaVehicleCategory;
@@ -226,10 +228,17 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
     );
   }
 
-  const reference = calculationProductionReference(input,importedAt);
+  const sourceReference = calculationProductionReference(input,importedAt);
+  const reference: DateParts | null = input.catalogYearEstimate && sourceReference?.basis === "year_midpoint"
+    ? {year: sourceReference.year, month: 1, day: 1, basis: "catalog_year_start"}
+    : sourceReference;
   if (!reference || !Number.isFinite(importedAt.getTime()) || utcDateOnly(importedAt) < referenceTimestamp(reference)) return blockedCategoryResult(input,"M1","production_date","Дата выпуска должна быть не позже даты ввоза.",personalUseAssumed);
   if (![2026, 2027].includes(importedAt.getUTCFullYear())) return blockedCategoryResult(input,"M1","tariff_year","Для выбранного года ввоза нужны ставки этого года; таблица расчёта действует в 2026–2027 годах.",personalUseAssumed);
-  const legalBand = reference ? legalVehicleAgeBand(reference, importedAt) : undefined;
+  // The catalog range covers the entire third, fourth and fifth calendar years.
+  const calendarAge = reference?.basis === "catalog_year_start" ? importedAt.getUTCFullYear() - reference.year : undefined;
+  const legalBand: RussiaCustomsAgeBand | undefined = calendarAge === undefined
+    ? (reference ? legalVehicleAgeBand(reference, importedAt) : undefined)
+    : calendarAge < 3 ? "up_to_3_years" : calendarAge <= 5 ? "from_3_to_5_years" : "over_5_years";
   const kind = powertrainKind(input);
   const electricExcisePowerKw = kind === "electric" ? certifiedElectricExcisePowerKw(input) : undefined;
   const legacyInput: RussiaCustomsInput = {
@@ -248,6 +257,7 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
   const result = calculateLegacyRussiaCustomsForIndividual(legacyInput);
   const warnings = [...result.warnings];
   if(reference?.basis === "new_model_year_scenario") warnings.push(modelYearScenarioWarning(input.year));
+  else if (reference?.basis === "catalog_year_start") warnings.push("Предварительная цена по году выпуска. Условная дата — 1 января. Если известен только год, таможня принимает 1 июля. Платежи могут отличаться. Уточните дату по документам.");
   else if (reference && reference.basis !== "exact_date") warnings.push(reference.basis === "month_midpoint"
     ? "День выпуска неизвестен: для расчёта принято 15-е число указанного месяца. Уточните день перед переходом возрастной границы."
     : "Месяц выпуска неизвестен: для расчёта принято 1 июля указанного года. Уточните дату перед переходом возрастной границы.");
