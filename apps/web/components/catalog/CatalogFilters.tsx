@@ -361,16 +361,16 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
           <PowerLimitCheckbox sourcePower={draft.stock === "green"} checked={draft.powerTo === "160"} onChange={(checked) => setField("powerTo", checked ? "160" : "")} />
           <QuickFilterHelp title="Чем выгодны авто 3–5 лет?"
             description="Если ввозите авто с ДВС для себя, после трёх и до пяти лет включительно ставка пошлины за 1 см³ ниже, чем у машин старше пяти лет с таким же объёмом двигателя."
-            note="Фильтр учитывает год выпуска. Для расчёта важна точная дата выпуска.">
+            note="Цена по одному году предварительная. Укажите месяц или дату выпуска для уточнения расчёта.">
             <label className="ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 pr-12 text-sm font-black">
               <input type="checkbox" className="ac-unified-checkbox ac-quick-checkbox"
-                checked={draft.yearFrom === "2022" && draft.yearTo === "2024"}
+                checked={draft.yearFrom === ageFrom && draft.yearTo === ageTo}
                 onChange={({target: {checked}}) => {
-                  setField("yearFrom", checked ? "2022" : "");
-                  setField("yearTo", checked ? "2024" : "");
+                  setField("yearFrom", checked ? ageFrom : "");
+                  setField("yearTo", checked ? ageTo : "");
                 }} />
               <span className="ac-power-copy flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span>3–5 лет</span><span className="text-[10px] font-black text-red-500">2022–2024 г.</span>
+                <span>3–5 лет</span><span className="text-[10px] font-black text-red-500">{ageFrom}–{ageTo} г.</span>
               </span>
             </label>
           </QuickFilterHelp>
@@ -383,6 +383,8 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 
 
 export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false, aleadoReady=false }: { aleadoReady?:boolean; initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+  const ageYear = Math.max(2027, new Date().getUTCFullYear());
+  const ageFrom = String(ageYear - 5), ageTo = String(ageYear - 3);
   const initial=useMemo(()=>rawInitial.market==='japan'&&rawInitial.stock!=='green'?normalizeJapanCatalogParams(rawInitial):rawInitial,[rawInitial]);
   const dealer=useDealerBrowsing();
   const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
