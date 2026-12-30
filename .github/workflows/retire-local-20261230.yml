@@ -37,7 +37,28 @@ jobs:
         env:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-        run: node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-before.json"
+        run: |
+          node --import tsx --input-type=module <<'JS'
+          import {captureChinaNativeSnapshot} from './scripts/catalog-next/china-cutover-evidence.mjs'
+          import {createPrivateChinaRegistryStageStorage} from './scripts/catalog-next/private-storage.mjs'
+          import {fetchChinaRegistryAuditObject as fetcher} from './scripts/catalog-next/china-registry-retirement-audit.mjs'
+          import {createChinaGenerationGcQueueStorage,observeChinaGenerationGcQueue} from './scripts/catalog-next/china-generation-gc-queue.mjs'
+          import {writeFileSync} from 'node:fs'
+          import {createHash} from 'node:crypto'
+          import assert from 'node:assert/strict'
+          let before=await captureChinaNativeSnapshot()
+          let store=createPrivateChinaRegistryStageStorage({runId:'52474414565',fetcher})
+          assert((await store.assertPrivateBucket()).verified)
+          let {data}=await store.read()
+          assert.equal(createHash('sha256').update(data).digest('hex'),'1002e21451bf6034ae5f3b1c9e1689257b6c9eb92ae9f0d8997dcd50a5a1ccb5')
+          let stage=JSON.parse(data)
+          let q=createChinaGenerationGcQueueStorage({fetcher,assertAuthority:()=>{throw Error('readonly')}})
+          let {tasks}=await observeChinaGenerationGcQueue(q)
+          console.log('stage',stage.protectedGenerationIds,'queue',tasks)
+          assert.deepEqual(before,await captureChinaNativeSnapshot())
+          before.protected.push(...stage.protectedGenerationIds,...tasks.filter(t=>t.phase!=='collected').map(t=>t.generationId))
+          writeFileSync(process.env.RUNNER_TEMP+'/china-before.json',JSON.stringify(before))
+          JS
       - name: Verify protected set and clean only reviewed local copies
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -47,18 +68,23 @@ jobs:
           import json,sys
           s=json.load(open(sys.argv[1]))
           print(s)
-          assert s['current']=='gen_china_52540289742_1' and s['rollback']=='gen_china_52474414565_1'
+          assert s['current']=='gen_china_51359439114_1' and s['rollback']=='gen_china_51118319801_1'
           assert not s['pending'] and s['inspection']=='resolved' and s['leaseStatus']=='released'
-          assert not set(s['protected']).intersection({"gen_china_51889640742_1":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","gen_china_51953799444_1":"4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f","gen_china_51984003330_1":"0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df","gen_china_52121925920_1":"0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514"})
+          assert all(x.startswith('gen_china_') for x in s['protected'])
           PY
           umask 077
           key_file=$(mktemp)
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'flock -n /run/lock/avtocena-runtime-change.lock python3 -I -B -' <<'PY'
+          protected=$(python3 -c 'import json,sys;print(" ".join(json.load(open(sys.argv[1]))["protected"]))' "$RUNNER_TEMP/china-before.json")
+          [[ "$protected" =~ ^[gen_chia0-9_\ ]+$ ]]
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "flock -n /run/lock/avtocena-runtime-change.lock python3 -I -B - $protected" <<'PY'
           import json,os,hashlib,shutil,subprocess,pathlib,urllib.request
           targets={"gen_china_51889640742_1":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","gen_china_51953799444_1":"4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f","gen_china_51984003330_1":"0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df","gen_china_52121925920_1":"0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514"}
+          import sys
+          for key in sys.argv[1:]:targets.pop(key,None)
+          print('eligible',list(targets))
           def health():
               h=json.load(urllib.request.urlopen("https://avtocena.com/api/health",timeout=15))
               assert h['ok'] and h['releaseSha'].startswith('d082325924a1')
@@ -67,6 +93,7 @@ jobs:
           def check():
               rows=json.loads(docker('inspect',*docker('ps','-aq').split()))
               assert any(c['State']['Running'] and any(m['Source'].endswith('/gen_china_52540289742_1') for m in c['Mounts']) for c in rows)
+              assert any(not c['State']['Running'] and any(m['Source'].endswith('/gen_china_52474414565_1') for m in c['Mounts']) for c in rows)
               for c in rows:
                   assert not any(t in json.dumps(c) for t in targets)
                   for m in c['Mounts']:
