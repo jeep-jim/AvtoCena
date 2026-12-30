@@ -11,7 +11,7 @@ concurrency:
   queue: max
 jobs:
   inspect:
-    if: github.event.before == '9ba9185928e0158148aee5d7c52071b335e9341a' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    if: github.event.before == 'd3844a13784da03b00e079bc47b43129df9df5d9' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment: regcloud-staging
@@ -86,7 +86,7 @@ jobs:
           for key in sys.argv[1:]:targets.pop(key,None)
           print('eligible',list(targets))
           def health():
-              h=json.load(urllib.request.urlopen("https://avtocena.com/api/health",timeout=15))
+              h=json.loads(subprocess.check_output(['curl','-fsS','--retry','2','--max-time','30','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health']))
               assert h['ok'] and h['releaseSha'].startswith('d082325924a1')
               return h['releaseSha']
           def docker(*args):return subprocess.check_output(['docker',*args],text=True).strip()
