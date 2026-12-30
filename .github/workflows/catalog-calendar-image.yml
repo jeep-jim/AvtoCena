@@ -1,0 +1,62 @@
+name: Build verified calendar pricing web image
+on:
+  push:
+    branches: [pricing/catalog-calendar-20261230]
+    paths: [.github/workflows/catalog-calendar-image.yml]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/operations
+          path: meter
+      - uses: ./meter/scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: runtime
+          ref: 988f10dc9b03227a9619c70d87435dc0dbb5e454
+          fetch-depth: 10
+      - working-directory: runtime
+        run: |
+          test "$(git rev-parse HEAD)" = 988f10dc9b03227a9619c70d87435dc0dbb5e454
+          test "$(git rev-parse HEAD^{tree})" = e150569769680f3e7d60614eefca0e6ca86ab58a
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx --test tests/russia-customs.test.ts
+          git grep -n 'calculateRussiaCustomsForIndividual' -- apps/web/lib | cut -c1-140 | head -40
+          node --experimental-strip-types --test tests/m1-table-2027.test.mjs tests/china-vtb-refresh.test.mjs
+          git diff --name-only d082325924a10f159f6aae3a3c0c58ef813e5d6c HEAD
+          git grep -nE 'AVTOCENA_CALCULATION_VERSION|manifest.calculationVersion' -- apps/web/lib/catalog | cut -c1-150 | head -25
+          git grep -n 'CATALOG_CHINA_LOCAL' -- apps/web/lib/catalog | cut -c1-140 | head -12
+          node scripts/catalog-calculation-version.mjs
+          jq -n --arg revision "$(git rev-parse HEAD)" --arg tree "$(git rev-parse HEAD^{tree})" '{revision:$revision,tree:$tree}' >release.json
+
+          mkdir "$RUNNER_TEMP/web"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/web"
+          docker build --label "org.opencontainers.image.revision=$(jq -r .revision release.json)" --iidfile image.id "$RUNNER_TEMP/web"
+          docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 "$(cat image.id)"
+          trap 'docker rm -f web' EXIT
+          curl --max-time 12 --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3311/api/health -o health.json
+          jq -e '.ok==true' health.json
+          docker save "$(cat image.id)" | gzip -1 > web.tar.gz
+          sha256sum web.tar.gz release.json image.id > checksums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-year-988f10dc
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            runtime/release.json
+            runtime/checksums.txt
+            runtime/image.id
+            runtime/web.tar.gz
+      - uses: ./meter/scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
