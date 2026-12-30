@@ -10,9 +10,11 @@ import {
 } from "./russiaCustoms";
 
 export type RussiaVehicleCategory = "M1" | "N1" | "unknown";
-export type ProductionReferenceBasis = "exact_date" | "month_midpoint" | "year_midpoint" | "new_model_year_scenario";
+export type ProductionReferenceBasis = "exact_date" | "month_midpoint" | "year_midpoint" | "catalog_year_start" | "new_model_year_scenario";
 
 export type RussiaCustomsV2Input = RussiaCustomsInput & {
+  /** Calendar-year estimate for catalog prices only. Never a documented production date. */
+  catalogYearEstimate?: boolean;
   /** Explicit manual scenario for a new vehicle of the next model year, without a production date. */
   newModelYearScenario?: boolean;
   vehicleCategory?: RussiaVehicleCategory;
@@ -205,6 +207,12 @@ function blockedCategoryResult(
  * M1 tariffs delegate to the audited legacy tariff matrices; category, age and
  * electric-power semantics are resolved here before that calculation.
  */
+// The 2027 catalog window was opened early on 30 December 2026.
+// This affects the preliminary age band only, never the tariff date.
+function catalogAgeYear(date: Date) {
+  return date >= new Date("2026-12-30T00:00:00Z") ? Math.max(2027, date.getUTCFullYear()) : date.getUTCFullYear();
+}
+
 export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input): RussiaCustomsV2Result {
   const importedAt = input.importedAt || new Date();
   const category = normalizedCategory(input);
@@ -226,17 +234,24 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
     );
   }
 
-  const reference = calculationProductionReference(input,importedAt);
+  const sourceReference = calculationProductionReference(input,importedAt);
+  const reference: DateParts | null = input.catalogYearEstimate && sourceReference?.basis === "year_midpoint"
+    ? {year: sourceReference.year, month: 1, day: 1, basis: "catalog_year_start"}
+    : sourceReference;
   if (!reference || !Number.isFinite(importedAt.getTime()) || utcDateOnly(importedAt) < referenceTimestamp(reference)) return blockedCategoryResult(input,"M1","production_date","Дата выпуска должна быть не позже даты ввоза.",personalUseAssumed);
   if (![2026, 2027].includes(importedAt.getUTCFullYear())) return blockedCategoryResult(input,"M1","tariff_year","Для выбранного года ввоза нужны ставки этого года; таблица расчёта действует в 2026–2027 годах.",personalUseAssumed);
-  const legalBand = reference ? legalVehicleAgeBand(reference, importedAt) : undefined;
+  // The catalog range covers the entire third, fourth and fifth calendar years.
+  const calendarAge = reference?.basis === "catalog_year_start" ? catalogAgeYear(importedAt) - reference.year : undefined;
+  const pricingBand: RussiaCustomsAgeBand | undefined = calendarAge === undefined
+    ? (reference ? legalVehicleAgeBand(reference, importedAt) : undefined)
+    : calendarAge < 3 ? "up_to_3_years" : calendarAge <= 5 ? "from_3_to_5_years" : "over_5_years";
   const kind = powertrainKind(input);
   const electricExcisePowerKw = kind === "electric" ? certifiedElectricExcisePowerKw(input) : undefined;
   const legacyInput: RussiaCustomsInput = {
     ...input,
     personalUseEligible,
-    productionDate: legalBand ? syntheticProductionDate(legalBand, importedAt) : input.productionDate,
-    year: legalBand ? undefined : input.year,
+    productionDate: pricingBand ? syntheticProductionDate(pricingBand, importedAt) : input.productionDate,
+    year: pricingBand ? undefined : input.year,
     ...(kind === "electric" ? {
       // Excise and its VAT increment must use certified maximum 30-minute
       // traction power, never peak motor/system power.
@@ -248,6 +263,7 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
   const result = calculateLegacyRussiaCustomsForIndividual(legacyInput);
   const warnings = [...result.warnings];
   if(reference?.basis === "new_model_year_scenario") warnings.push(modelYearScenarioWarning(input.year));
+  else if (reference?.basis === "catalog_year_start") warnings.push("Предварительная цена по году выпуска. Условная дата — 1 января. Если известен только год, таможня принимает 1 июля. Платежи могут отличаться. Уточните дату по документам.");
   else if (reference && reference.basis !== "exact_date") warnings.push(reference.basis === "month_midpoint"
     ? "День выпуска неизвестен: для расчёта принято 15-е число указанного месяца. Уточните день перед переходом возрастной границы."
     : "Месяц выпуска неизвестен: для расчёта принято 1 июля указанного года. Уточните дату перед переходом возрастной границы.");
@@ -266,9 +282,9 @@ export function calculateRussiaCustomsForIndividual(input: RussiaCustomsV2Input)
     personalUseAssumed,
     ...(reference ? {
       ageMonths: completedLegalMonths(reference, importedAt),
-      ageBand: legalBand,
+      ageBand: pricingBand,
       ageEstimated: reference.basis !== "exact_date",
-      possibleAgeBands: legalBand ? [legalBand] : [],
+      possibleAgeBands: pricingBand ? [pricingBand] : [],
       productionReferenceDate: reference.basis === "new_model_year_scenario" ? undefined : `${reference.year}-${pad(reference.month)}-${pad(reference.day)}`,
       productionReferenceBasis: reference.basis,
     } : {}),
