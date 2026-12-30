@@ -11,8 +11,8 @@ concurrency:
   queue: max
 jobs:
   inspect:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
-    runs-on: ubuntu-24.04
+    if: github.event.before == '9ba9185928e0158148aee5d7c52071b335e9341a' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
     timeout-minutes: 18
     environment: regcloud-staging
     permissions:
@@ -79,7 +79,7 @@ jobs:
           unset SSH_PRIVATE_KEY
           protected=$(python3 -c 'import json,sys;print(" ".join(json.load(open(sys.argv[1]))["protected"]))' "$RUNNER_TEMP/china-before.json")
           [[ "$protected" =~ ^[gen_chia0-9_\ ]+$ ]]
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=4 -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "flock -n /run/lock/avtocena-runtime-change.lock python3 -I -B - $protected" <<'PY'
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=2 -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "flock -n /run/lock/avtocena-runtime-change.lock python3 -I -B - $protected" <<'PY'
           import json,os,hashlib,shutil,subprocess,pathlib,urllib.request
           targets={"gen_china_51889640742_1":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","gen_china_51953799444_1":"4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f","gen_china_51984003330_1":"0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df","gen_china_52121925920_1":"0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514"}
           import sys
