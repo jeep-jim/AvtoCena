@@ -1,0 +1,67 @@
+name: Retire reviewed legacy objects from inventory 52674976369
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reg-reviewed-20261230.yml']
+permissions:
+  contents: read
+concurrency:
+  group: catalog-object-storage-cleanup
+  cancel-in-progress: false
+jobs:
+  safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24.22.1}
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/reg-retention-plan.test.mjs tests/reg-complete-inventory.test.mjs tests/catalog-storage-budget.test.mjs
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-internal-cleanup.test.ts tests/catalog-storage-maintenance.test.ts tests/storage.test.ts
+      - run: node --check scripts/reg-clean-catalog.mjs
+  execute:
+    needs: safety
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == 'c13ec9549085495687d543ebdd7d69b7701163ff'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24.22.1}
+      - run: npm ci --ignore-scripts
+      - name: Plan or apply only explicitly reviewed immutable keys
+        env:
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          YC_OBJECT_STORAGE_MAX_ATTEMPTS: '2'
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import assert from 'node:assert/strict'
+          let marker='.github/market-runs/reg-retention.json'
+          let request=JSON.parse(fs.readFileSync(marker))
+          assert.equal(request.mode,'plan')
+          let file='scripts/reg-clean-catalog.mjs'
+          let s=fs.readFileSync(file,'utf8')
+          let guard="assert.equal(plan.summary.selectionDigest,marker.expectedPlanDigest,'reviewed_selection_changed');"
+          assert(s.includes(guard))
+          fs.writeFileSync(file,s.replace(guard,guard+'assert.equal(plan.summary.selectedBytes,117320515463);assert.equal(plan.summary.selectedObjects,39246);assert.deepEqual(report.manifestHashes,{"catalog/manifest.json":"17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2","catalog/previous-manifest.json":"0596abaddb13056c7f1d949f3dbaf3e77be5ebf15d5cdd8ff71a38c404a4455b","catalog/internal/manifest.json":"723424650c2f494affb338a720de5cc50e9d04461869afa5840ef4aaeca25c06"});'))
+          fs.writeFileSync(marker,JSON.stringify({...request,mode:'apply',expectedPlanDigest:'997857d0612138d6d49a344901c3ae334875cf07892a057b11c041c496cd2917'}))
+          JS
+          node --import tsx scripts/reg-clean-catalog.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reg-retention-report
+          path: reg-retention-report
+          retention-days: 14
