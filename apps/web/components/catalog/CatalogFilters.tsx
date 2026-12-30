@@ -342,6 +342,8 @@ function FilterChips({ chips, onRemove, compact = false }: { chips: FilterChip[]
 }
 
 function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptions, transmissionOptions, fuelOptions, driveOptions, brandStatsContext, sourceModels, auctionResults=false, includePrimary = false, includeFuel = true }: { draft: FilterDraft; setField: (key: keyof FilterDraft, value: string) => void; makeOptions: Option[]; marketOptions: Option[]; bodyOptions: Option[]; transmissionOptions: Option[]; fuelOptions: Option[]; driveOptions: Option[]; brandStatsContext: string; sourceModels?:Facets["models"]; auctionResults?:boolean; includePrimary?: boolean; includeFuel?: boolean }) {
+  const ageYear = Math.max(2027, new Date().getUTCFullYear());
+  const ageFrom = String(ageYear - 5), ageTo = String(ageYear - 3);
   return <>
     {includePrimary ? <div className="grid gap-2.5"><SimpleSelect name="market" value={draft.market==="japan"&&["green","trades"].includes(draft.stock)?draft.stock:draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} /><CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} /><VehicleModelSearch multiple sourceItems={sourceModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} /></div> : null}
     <div className={`ac-advanced-select-row grid grid-cols-2 gap-2.5 lg:grid-cols-4 ${includePrimary ? "mt-2.5" : ""}`}>{bodyOptions.length > 1 ? <SimpleSelect name="bodyType" value={draft.bodyType} placeholder="Любой кузов" options={bodyOptions} onChange={(value) => setField("bodyType", value)} /> : null}{transmissionOptions.length > 1 ? <SimpleSelect name="transmission" value={draft.transmission} placeholder="Любая КПП" options={transmissionOptions} onChange={(value) => setField("transmission", value)} /> : null}{includeFuel && fuelOptions.length > 1 ? <FuelCheckboxes value={draft.fuel} options={fuelOptions} onChange={(value) => setField("fuel", value)} /> : null}{driveOptions.length > 1 ? <SimpleSelect name="drive" value={draft.drive} placeholder="Любой привод" options={driveOptions} onChange={(value) => setField("drive", value)} /> : null}</div>
@@ -383,8 +385,6 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 
 
 export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false, aleadoReady=false }: { aleadoReady?:boolean; initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
-  const ageYear = Math.max(2027, new Date().getUTCFullYear());
-  const ageFrom = String(ageYear - 5), ageTo = String(ageYear - 3);
   const initial=useMemo(()=>rawInitial.market==='japan'&&rawInitial.stock!=='green'?normalizeJapanCatalogParams(rawInitial):rawInitial,[rawInitial]);
   const dealer=useDealerBrowsing();
   const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
