@@ -141,8 +141,12 @@ def pricing_allowed(prior,gen,sha,serving,parent):
   rates={
     'c867fbba0115baa8b4013ad40999cc782713e62e':('4c1fe64cf05a10a3a01c2b81bd5ecfcd6566175aec5b21f7b40661c85952f239','c7d4b53fda1a8d671c905036ea3db40a38ab676f4568a349e2c733b991fb026a'),
     '6721b3804bb3d0d5d5668678f90fc0f8b518bab3':('36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1','5c293ac8ed2251ee50f8bc20097455b973965dc464bf5c83ed3b979760b0fcec')}
+  if sha=='118dee0fa4c4749231855bc3ee6c1da517914253':
+   rates={
+    '6721b3804bb3d0d5d5668678f90fc0f8b518bab3':('5c293ac8ed2251ee50f8bc20097455b973965dc464bf5c83ed3b979760b0fcec','989a97d3f132e9ea88f8e856649945b0204aa836d6a5b015e66c1993cb784ec9'),
+    'c867fbba0115baa8b4013ad40999cc782713e62e':('c7d4b53fda1a8d671c905036ea3db40a38ab676f4568a349e2c733b991fb026a','33e95e7f549838896e17b284a6f5990ad52f626581077917065683d489be81fe')}
   return (rates.get(gen['runtimeSha'])==(prior['calculationVersion'],gen['calculationVersion'])
-    and parent==prior['generationId'] and sha=='d082325924a10f159f6aae3a3c0c58ef813e5d6c'
+    and parent==prior['generationId'] and sha in ('d082325924a10f159f6aae3a3c0c58ef813e5d6c','118dee0fa4c4749231855bc3ee6c1da517914253')
     and serving=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
     and gen['queryIndex']['binding']['calculationVersion']==gen['calculationVersion'])
  return (prior['runtimeSha']=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
