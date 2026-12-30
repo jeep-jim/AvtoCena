@@ -1,0 +1,20 @@
+name: Check Mouse storage inventory deployment scope
+on:
+  push:
+    branches: [ops/mouse188-scope]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: |
+          python - <<'PY'
+          import pathlib,re
+          for p in pathlib.Path('.github/workflows').glob('*.y*ml'):
+              s=p.read_text().split('jobs:')[0]
+              if 'push:' in s and ('main' in s or 'branches' not in s) and ('paths:' not in s or 'workflows/**' in s): print('SCOPE',p.name,s[:150].replace('\n',' '))
+          PY
+          git grep -il 'mouse\.black\|mouse-browser-' -- .github/workflows | tail -10 || true
