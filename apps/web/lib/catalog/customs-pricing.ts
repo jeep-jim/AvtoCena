@@ -331,6 +331,7 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
   }
   const motor30MinKnown = documentedMotorPower(offer) > 0 || (userParameters && positive(offer.power30MinKw) > 0);
   const customsInput = {
+    catalogYearEstimate: !commercial,
     newModelYearScenario: userParameters && !offer.productionDate,
     customsValueRub,
     importedAt,
