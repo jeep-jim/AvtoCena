@@ -1,4 +1,1 @@
-{
-  "requestedAt": "2026-11-16T05:24:13.627Z",
-  "reason": "Continue exact Docker inventory after system df missing-snapshot error; read-only check for minimal paid Korea release."
-}
+{"requested":"2026-12-30","mode":"read-only"}
