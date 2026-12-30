@@ -134,12 +134,18 @@ export function repriceOfferWithBusinessConfig<T extends Partial<VehicleOffer>>(
       ...(offer.powertrainKind === 'combustion' && offer.utilizationPowerKw === offer.powerKw && offer.powerKw
         ? {powerHp:offer.powerHp,powerKw:offer.powerKw,icePowerKw:offer.icePowerKw,utilizationPowerKw:offer.utilizationPowerKw} : {})};
     const commercial = inputs.vehicleCategory === "N1" || String(inputs.tnVedCode || "").replace(/\D/g, "").startsWith("8704");
-    const includeTransport = commercial || youngImportIncludesLogistics(market, inputs);
+    const estimateYear = Number(inputs.year || inputs.productionDate);
+    const yearOnly = !inputs.productionDate || /^\d{4}$/.test(String(inputs.productionDate).trim());
+    const estimateDate = inputs.importedAt;
+    const pricingYear = estimateDate.getTime() >= Date.UTC(2026, 11, 30)
+      ? Math.max(2027, estimateDate.getUTCFullYear()) : estimateDate.getUTCFullYear();
+    const includeTransport = commercial || (yearOnly && estimateYear >= 1900 && (market === "china" || market === "korea")
+      ? pricingYear - estimateYear < 3 : youngImportIncludesLogistics(market, inputs));
     if (includeTransport) inputs.customsValueRub = snapshotSourcePriceRub(offer) + Number(resolved.config.logisticsRub || 0);
-    const customs = calculateRussiaCustomsForIndividual(inputs);
+    const customs = calculateRussiaCustomsForIndividual({...inputs, catalogYearEstimate: !commercial});
     snapshot = {...snapshot,customs,customsInput:inputs,missing:customs.missing,customsCompleteness:customs.status,
       customsValue:{...snapshot.customsValue,vehiclePriceRub:snapshotSourcePriceRub(offer),totalRub:inputs.customsValueRub,transportIncludedInCustomsValue:includeTransport,transportToBorderRub:Number(resolved.config.logisticsRub || 0),transportExcludedFromCustomsValueRub:includeTransport ? 0 : Number(resolved.config.logisticsRub || 0)},
-      warnings:uniqueText([...(snapshot.warnings || []),...customs.warnings]),
+      warnings:uniqueText([...(snapshot.warnings || []).filter((w:string)=>!w.startsWith("Месяц выпуска неизвестен") && !w.startsWith("Предварительная цена по году выпуска")),...customs.warnings]),
       priceIncludesAllCustoms:customs.status === "ready",priceIncludesUtilizationFee:customs.status === "ready"};
     offer = {...offer,calculationSnapshot:snapshot} as T;
     if (customs.status !== "ready") return {...offer,totalRub:null,publicVisibleRub:undefined,publicSpecificationVerified:false,calculationStatus:"needs_customs_data"} as T;
