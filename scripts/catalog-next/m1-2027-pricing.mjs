@@ -4,14 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const approved = new Map([
-  ['9eaee7c0d85c2e6ef2d9124d3ab872158d6f2171',['25fe5ad2bb354044c027bd400a8deb985cecd442','201880124b0a4c818535ff40ee4bacd55a893d43','7d5fa3eea92278dbfc08cea2f21c3846a91139551e659e644f381bad27ae184e']],
-  ['64c6338e0db23c8999096bceefbf113c0136fe15',['1e56c39fa21d96c340129b37626d75cd82abace1','14d6ef5b38fe8d8f2b4524dcfade78b9e5abeea0','0a78fb22f9c9fd84f03f4b6d0a7c7e8e1fb2023564bc608cf1f8c0f60c091e67']],
-  ['d507e2cf1b5821d47497023e79150a45ea57a8af',['2f3ce8a8a6a0051beeef66619e723f168bfb9efc','9f87fdc2eeba3b8cb8ef829ffea37857a2f4c49c','73e71700cec22b39136a4c110cd1cb86e62da0a6b2ce0a7e43046d479a49a4a4']],
-  ['a2305966a5144be2aa3410a3826520bc63b785d4',['c391fd958da6b8b1383c6c5324ac0ed48379faad','13d556d136391a65d3654c2692be5931266a52e8','b955669a14894f6b843237c2df3670485c51f531a68d34bcd562365a71286801']],
-  ['1d5bb7455c162a65bf06e1b20f392122badfad66',['0097d84eb5001424b9a7f3efc4d08d612d45233e','cd61c7977972012bdab257b734fc015c99a38634','f7a7c2da43c6bea214a3dd2623859852e770b8f597b242b7ea2d63aa56d55317']],
-  ['782f8ad661f1f2ba383231acf6600a404f5340f8',['42e5de91871aa715f054674bea5b91583aa110d3','58563e78393f8bdd28131ddf97c406c7969eb380','eb3577027b5a4c70f782e2fa34e446164a7dcde2d25cc9de916d095597956fc0']],
-  ['6721b3804bb3d0d5d5668678f90fc0f8b518bab3',['b3022094333ca1392e92095bb9f264197b786edf','820bd932c4b6eff70ff2093795970713145e38a7','5c293ac8ed2251ee50f8bc20097455b973965dc464bf5c83ed3b979760b0fcec']],
-  ['c867fbba0115baa8b4013ad40999cc782713e62e',['2d639fd3af44c95c545a646b92963b70364c36e2','dd092d55fee9d8a75fd48a7e382d3fcf1867a3ea','c7d4b53fda1a8d671c905036ea3db40a38ab676f4568a349e2c733b991fb026a']],
+  ['9eaee7c0d85c2e6ef2d9124d3ab872158d6f2171',['3df7156d0b2bd37156ea0eeed786e98054b8871b','0dfbb7078c2bc3a9689801d3b51c9a1233533209','139d272b3a74b15fbf4fd2331e40411ea269ca96ce9116e515fdb632c040ef9d']],
+  ['64c6338e0db23c8999096bceefbf113c0136fe15',['cb680ece6716a118961abb28eee3b2100435a164','4f2900282f1e7432ae45b4baa4ec416ee5a9a464','5d32a4a6ed485991dc38fb351cb00dcc85830b4ba98e886b3757b74491aa455d']],
+  ['d507e2cf1b5821d47497023e79150a45ea57a8af',['0be39c2179355590b97462c4e3f1686a140e06fb','cd0becba997a31c2274ff5ff875e1ff3caf204ef','f7329e90cc47a2cdbd55c7a45b1845a67648b0fdeae1d76b3448934e4dadb657']],
+  ['a2305966a5144be2aa3410a3826520bc63b785d4',['637bd4e33023fe500acd36de4620021cec2460f6','e2da1aa02fe0ed204ae6e4fe20f7bc6be628539a','7e6c613326c0068bab4170f5ac7a6fc73695588e9b84bf1aeef77dae57cf723e']],
+  ['1d5bb7455c162a65bf06e1b20f392122badfad66',['934d52876b62905188f1f25c3b3980e680789850','27ee20e86b832812f897959dccc162e64fbfc02e','af68cdf6a1b4dd65726a2c027af16bca06eea83356e282107a80ffb1daf404c1']],
+  ['782f8ad661f1f2ba383231acf6600a404f5340f8',['c0e16106e2ac8d3b30476ed8006980a82a34e227','14c5b0ea063603f704962c147e4a565c78b12798','950d55c1b1ea23a42e149200629fb65ad583c03b5f04afbc28808e6d4c682850']],
+  ['6721b3804bb3d0d5d5668678f90fc0f8b518bab3',['242f4fc3f27c05551a595c0b3f2eec73e28589e9','f7d81e2ec74162dfd481d4e777006112cddc923e','a8b448905301c06aec2ee7c6198f8c070a84e00119cdc7e0608fa1f47bd3e1d8']],
+  ['c867fbba0115baa8b4013ad40999cc782713e62e',['e6d6e786206b830521cffbe623e986fcb8810a95','c3f0a6552670d5a9ee07395f35627fdd8dad5446','b9f3771f03a71404028ff866db6b352efdb094c4fcf9ff9aa44151a21e3d64ce']],
 ]);
 
 // Source and management receipts retain their original revision. The calculator
@@ -40,6 +40,13 @@ export function stageM1(root,source,parent){
       const blob=git(['hash-object','-w','--stdin'],body).toString().trim();
       git(['update-index','--cacheinfo','100644,'+blob+','+file]);
     }
+    const pricingFile='apps/web/lib/catalog/customs-pricing.ts';
+    const original=git(['show',source+':'+pricingFile]).toString();
+    const updated=original.replace('  const customsInput = {','  const customsInput = {\n    catalogYearEstimate: !commercial,')
+      .replace('  const youngImportFreight = youngImportIncludesLogistics(offer.market, ageInput);',"  const yearOnly = !ageInput.productionDate || /^\\d{4}$/.test(String(ageInput.productionDate).trim());\n  const estimateYear = Number(ageInput.year || ageInput.productionDate);\n  const estimateDate = ageInput.importedAt || new Date();\n  const pricingYear = estimateDate.getTime() >= Date.UTC(2026, 11, 30)\n    ? Math.max(2027, estimateDate.getUTCFullYear()) : estimateDate.getUTCFullYear();\n  const youngImportFreight = !commercial && yearOnly && estimateYear >= 1900 && (offer.market === \"china\" || offer.market === \"korea\")\n    ? pricingYear - estimateYear < 3\n    : youngImportIncludesLogistics(offer.market, ageInput);");
+    assert.ok(updated.includes('catalogYearEstimate: !commercial,') && updated.includes('pricingYear - estimateYear < 3'));
+    const priceBlob=git(['hash-object','-w','--stdin'],updated).toString().trim();
+    git(['update-index','--cacheinfo','100644,'+priceBlob+','+pricingFile]);
     assert.equal(git(['write-tree']).toString().trim(),proof.tree,'m1_tree');
     const target=path.join(dir,'calculator');
     fs.mkdirSync(target);
