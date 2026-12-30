@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Measure REG inventory 2026-12-30')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: regcloud-staging
@@ -293,4 +293,3 @@ jobs:
           except (OSError,subprocess.SubprocessError,ValueError):
               print('::warning::Docker usage unavailable')
           PY
-# Include current server and object totals in the December 30 audit.
