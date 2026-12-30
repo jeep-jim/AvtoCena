@@ -22,12 +22,12 @@ jobs:
         with:
           persist-credentials: false
           path: runtime
-          ref: 76be391c6acff795f48b6f0d9bbf5864fe661115
+          ref: 403e9b17ac3000c6e51e76159beb64a2fcfd92e5
           fetch-depth: 12
       - working-directory: runtime
         run: |
-          test "$(git rev-parse HEAD)" = 76be391c6acff795f48b6f0d9bbf5864fe661115
-          test "$(git rev-parse HEAD^{tree})" = 3b187a464f31fe5982797460e14145433f277430
+          test "$(git rev-parse HEAD)" = 403e9b17ac3000c6e51e76159beb64a2fcfd92e5
+          test "$(git rev-parse HEAD^{tree})" = e3f0006232f61550f0c1448010932e5852650b8d
           npm ci --ignore-scripts --no-audit --no-fund
           node --import tsx --test tests/russia-customs.test.ts
           git grep -n 'calculateRussiaCustomsForIndividual' -- apps/web/lib | cut -c1-140 | head -40
@@ -49,7 +49,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: catalog-year-76be391c
+          name: catalog-year-403e9b17
           retention-days: 3
           if-no-files-found: error
           path: |
