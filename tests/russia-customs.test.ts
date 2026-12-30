@@ -378,3 +378,31 @@ test('explicit next-model-year scenario calculates as new without inventing a pr
  const n1=calculateRussiaCustomsForIndividual({...base,year:2027,newModelYearScenario:true,vehicleCategory:'N1',grossVehicleWeightKg:2300});
  assert.equal(n1.status,'ready');assert.equal(n1.productionReferenceDate,undefined);assert.equal(n1.ageMonths,0);
 });
+
+test("catalog estimate uses calendar years without changing customs dates", () => {
+  const base = {customsValueRub: 2_000_000, eurRateRub: 100, engineCc: 2000, powerHp: 150, fuel: "petrol" as const, catalogYearEstimate: true};
+  for (const day of ["2026-12-30","2027-01-01","2027-07-01","2027-12-31"]) {
+    for (const year of [2021,2022,2023,2024,2025]) {
+      const result = calculateRussiaCustomsForIndividual({...base,year,importedAt:new Date(day)});
+      assert.equal(result.ageBand,year < 2022 ? "over_5_years" : year > 2024 ? "up_to_3_years" : "from_3_to_5_years");
+      assert.equal(result.productionReferenceDate,year+"-01-01");
+      assert.equal(result.ageEstimated,true);
+      assert.ok(result.warnings.some(w=>w.includes("1 января")));
+    }
+  }
+  const car = {...base,year:2024,importedAt:new Date("2027-01-01")};
+  assert.equal(calculateRussiaCustomsForIndividual({...car,catalogYearEstimate:false}).productionReferenceDate,"2024-07-01");
+  assert.equal(calculateRussiaCustomsForIndividual({...car,importedAt:new Date("2026-12-29")}).ageBand,"up_to_3_years");
+  const estimate = calculateRussiaCustomsForIndividual(car);
+  assert.equal(estimate.utilizationFeeRub, 5200);
+  for (const productionDate of ["2024-02", "2024-02-10"]) {
+    const refined = calculateRussiaCustomsForIndividual({...car,productionDate});
+    assert.equal(refined.ageBand,"up_to_3_years");
+    assert.equal(refined.utilizationFeeRub,3400);
+    assert.notEqual(refined.importDutyRub, estimate.importDutyRub);
+  }
+  assert.equal(calculateRussiaCustomsForIndividual({...car, year:2022, productionDate:"2022-02-10", importedAt:new Date("2027-02-11")}).ageBand,"over_5_years");
+  for(const productionDate of ["2024-01-01","2024-07","2024-10-20","2024-02-31"]) {
+    assert.deepEqual(calculateRussiaCustomsForIndividual({...car,productionDate}),calculateRussiaCustomsForIndividual({...car,productionDate,catalogYearEstimate:false}));
+  }
+});
