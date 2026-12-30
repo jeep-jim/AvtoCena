@@ -312,7 +312,14 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
     productionDate: userParameters ? offer.productionDate : confirmedProductionValue(offer) || undefined,
     year: userParameters ? offer.year : automaticProductionYear(offer),
   };
-  const youngImportFreight = youngImportIncludesLogistics(offer.market, ageInput);
+  const yearOnly = !ageInput.productionDate || /^\d{4}$/.test(String(ageInput.productionDate).trim());
+  const estimateYear = Number(ageInput.year || ageInput.productionDate);
+  const estimateDate = ageInput.importedAt || new Date();
+  const pricingYear = estimateDate.getTime() >= Date.UTC(2026, 11, 30)
+    ? Math.max(2027, estimateDate.getUTCFullYear()) : estimateDate.getUTCFullYear();
+  const youngImportFreight = !commercial && yearOnly && estimateYear >= 1900 && (offer.market === "china" || offer.market === "korea")
+    ? pricingYear - estimateYear < 3
+    : youngImportIncludesLogistics(offer.market, ageInput);
   const includeTransport = commercial || greenCorner || youngImportFreight;
   const enteredTransport = offer.transportToBorderRub;
   const hasEnteredTransport = enteredTransport != null && Number.isFinite(enteredTransport) && enteredTransport >= 0;
