@@ -1,0 +1,100 @@
+name: Retire reviewed unmounted local copies 20261230
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-local-20261230.yml']
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-china
+  cancel-in-progress: false
+  queue: max
+jobs:
+  inspect:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    environment: regcloud-staging
+    permissions:
+      contents: read
+    env:
+      YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+      YC_OBJECT_STORAGE_REGION: us-east-1
+      YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+      YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - name: Read native state before host observation
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-before.json"
+      - name: Verify protected set and clean only reviewed local copies
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          python3 -I - "$RUNNER_TEMP/china-before.json" <<'PY'
+          import json,sys
+          s=json.load(open(sys.argv[1]))
+          print(s)
+          assert s['current']=='gen_china_52540289742_1' and s['rollback']=='gen_china_52474414565_1'
+          assert not s['pending'] and s['inspection']=='resolved' and s['leaseStatus']=='released'
+          assert not set(s['protected']).intersection({"gen_china_51889640742_1":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","gen_china_51953799444_1":"4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f","gen_china_51984003330_1":"0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df","gen_china_52121925920_1":"0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514"})
+          PY
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'flock -n /run/lock/avtocena-runtime-change.lock python3 -I -B -' <<'PY'
+          import json,os,hashlib,shutil,subprocess,pathlib,urllib.request
+          targets={"gen_china_51889640742_1":"0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9","gen_china_51953799444_1":"4a6d0167307d201e0db709f8e089617fa907eb458a6e4e9cfb49fae042b0117f","gen_china_51984003330_1":"0a0df9c6bc1b1393e70dedf316b3912314a640cd134e7ad799593ae5df5178df","gen_china_52121925920_1":"0d269df09fa1062307b2240acc727e24a3b8fbee50a76c78b42ace15666cd514"}
+          def health():
+              h=json.load(urllib.request.urlopen("https://avtocena.com/api/health",timeout=15))
+              assert h['ok'] and h['releaseSha'].startswith('d082325924a1')
+              return h['releaseSha']
+          def docker(*args):return subprocess.check_output(['docker',*args],text=True).strip()
+          def check():
+              rows=json.loads(docker('inspect',*docker('ps','-aq').split()))
+              assert any(c['State']['Running'] and any(m['Source'].endswith('/gen_china_52540289742_1') for m in c['Mounts']) for c in rows)
+              for c in rows:
+                  assert not any(t in json.dumps(c) for t in targets)
+                  for m in c['Mounts']:
+                      for d in paths:
+                          assert os.path.commonpath([str(d),m['Source']]) not in (str(d),m['Source'])
+              return rows
+          root=pathlib.Path('/var/lib/avtocena-china-verified')
+          paths=[root/t for t in targets]
+          before=shutil.disk_usage('/').free
+          print('before',before,health())
+          check()
+          for d in paths:
+              f=d/'GENERATION.json'
+              assert d.resolve()==d and f.resolve()==f and hashlib.sha256(f.read_bytes()).hexdigest()==targets[d.name]
+              assert json.loads(f.read_bytes())['generationId']==d.name
+              assert not any(str(d) in line for line in open('/proc/self/mountinfo'))
+          for fd in pathlib.Path('/proc').glob('[0-9]*/fd/*'):
+              try: name=os.readlink(fd)
+              except FileNotFoundError:continue
+              assert not any(name.startswith(str(d)+'/') for d in paths)
+          for d in paths:
+              check()
+              shutil.rmtree(d)
+              print('removed',d.name)
+          for tag,short in [('e4f2781ed52f12f53430118bea51ef150608ccfe','93ed4336bd73'),('a182cd21b21ecf612b63613d263e5bdd817ea4c0','e36c969dc5a2')]:
+              ref='avtocena-regcloud:'+tag
+              image=docker('image','inspect','--format','{{.Id}}',ref)
+              if image.startswith('sha256:'+short) and all(c['Image']!=image for c in check()):
+                  print(docker('image','rm',ref))
+          print('after',shutil.disk_usage('/').free,health())
+          PY
