@@ -293,3 +293,4 @@ jobs:
           except (OSError,subprocess.SubprocessError,ValueError):
               print('::warning::Docker usage unavailable')
           PY
+# Include current server and object totals in the December 30 audit.
