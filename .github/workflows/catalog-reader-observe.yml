@@ -1,0 +1,47 @@
+name: Check catalog reader compatibility and publication state
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/catalog-reader-observe.yml]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            tests
+            docs/operations/regcloud-staging-known-hosts
+            .github/workflows
+      - run: |
+          git grep -l -E '118dee0fa4|ed705c238|catalog-search-readers|data-host[.]py' -- scripts tests .github/workflows || true
+          git grep -nE '118dee0fa4' -- scripts/catalog-next tests | cut -c1-180 || true
+      - name: Read China mount and candidate only
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          opts=(-i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts")
+          ssh "${opts[@]}" root@151.248.113.177 python3 - observe < scripts/catalog-next/china-live.py
+          ssh "${opts[@]}" root@151.248.113.177 python3 - <<'PY'
+          import json,subprocess as sp,hashlib,pathlib,shutil
+          p=pathlib.Path('/var/lib/avtocena-china-verified/gen_china_53036499103_1')
+          print('SPACE',shutil.disk_usage('/var/lib'))
+          if (p/'.verified').is_file():
+           b=(p/'GENERATION.json').read_bytes()
+           print('CANDIDATE',hashlib.sha256(b).hexdigest(),json.loads(b)['rows'])
+          for c in json.loads(sp.check_output(['docker','inspect',*sp.check_output(['docker','ps','-q'],text=True).split()])):
+           for m in c['Mounts']:
+            if '/avtocena-china-verified/gen_china_' in m['Source']:
+             print('MOUNT',c['Id'][:12],pathlib.Path(m['Source']).name,c['NetworkSettings']['Ports'].get('3000/tcp'))
+          PY
