@@ -58,6 +58,7 @@ jobs:
             docs/operations/regcloud-staging-known-hosts
             .github/workflows/aleado-japan-cycle.yml
             tests/aleado-trades-slot.py
+            scripts/catalog-next/web-readers.json
             scripts/operations/aleado-ssh-once.sh
           sparse-checkout-cone-mode: false
       - run: python3 -I tests/aleado-trades-slot.py
@@ -437,6 +438,14 @@ jobs:
           root=Path(sys.argv[1])
           p=root/'check.py'
           data=p.read_bytes().replace(b'EVENT_KIND',sys.argv[3].encode()).replace(b'SELECT_MODE',sys.argv[2].encode())
+          import json,re
+          readers=json.loads(Path('scripts/catalog-next/web-readers.json').read_bytes())
+          ids=[readers['contract'],*readers['compatible']]
+          assert isinstance(readers['compatible'],list) and len(set(ids))==len(ids)
+          assert all(re.fullmatch('[0-9a-f]{40}',i) for i in ids)
+          anchor=("'" + ids[0] + "',").encode()
+          assert data.count(anchor)==1
+          data=data.replace(anchor,''.join("'" + i + "'," for i in ids).encode())
           for token,file in [(b'MARKET_JS',root/'market.cjs'),(b'OWNER_JS',root/'owner.cjs'),(b'BUILD_JS',root/'builder.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
            assert data.count(token)==1
            data=data.replace(token,base64.b64encode(gzip.compress(file.read_bytes())))

@@ -1,3 +1,4 @@
+import {bindReaders} from './web-readers.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -107,7 +108,7 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
   need(typeof privateKey === 'string' && privateKey.length > 0,'key_missing');
   const key = path.join(directory,'europe-ssh-key');
   await fs.writeFile(key,privateKey + '\n',{mode:0o600,flag:'wx'});
-  const program = await fs.readFile(path.join(root,'scripts/catalog-next/europe-data-host.py'));
+  const program = bindReaders(await fs.readFile(path.join(root,'scripts/catalog-next/europe-data-host.py')));
   const bootstrap = `import hashlib,sys;raw=sys.stdin.buffer.read(${program.length});assert len(raw)==${program.length};assert hashlib.sha256(raw).hexdigest()=='${hash(program)}';exec(compile(raw,'<exact-europe-controller>','exec'))`;
   const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap);
   // Compress the single authenticated file stream in transit. File and

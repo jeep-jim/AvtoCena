@@ -1,3 +1,4 @@
+import {bindReaders} from './web-readers.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -98,7 +99,7 @@ export async function openParserMarketDataSsh({market,root,directory,privateKey 
   need(typeof privateKey === 'string' && privateKey.length > 0,'key_missing');
   const key = path.join(directory,market+'-ssh-key');
   await fs.writeFile(key,privateKey + '\n',{mode:0o600,flag:'wx'});
-  const program = await fs.readFile(path.join(root,'scripts/catalog-next/parser-market-data-host.py'));
+  const program = bindReaders(await fs.readFile(path.join(root,'scripts/catalog-next/parser-market-data-host.py')));
   const bootstrap = `import hashlib,sys;raw=sys.stdin.buffer.read(${program.length});assert len(raw)==${program.length};assert hashlib.sha256(raw).hexdigest()=='${hash(program)}';exec(compile(raw,'<exact-parser-controller>','exec'))`;
   const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap) + ' ' + quote(market);
   const args = ['-F','/dev/null','-T','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',

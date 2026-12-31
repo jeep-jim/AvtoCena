@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/catalog-reader-check.yml
+      - scripts/catalog-next/web-readers.*
+      - tests/web-readers.test.mjs
       - scripts/catalog-next/catalog-search-readers.mjs
       - scripts/catalog-next/europe-cycle-recovery.mjs
       - scripts/catalog-next/uae-logistics-reprice.mjs
@@ -20,6 +22,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
+      - run: node --test tests/web-readers.test.mjs tests/catalog-next-verified-web-readers.test.mjs
       - run: npm ci --no-audit --no-fund
       - run: |
           ls .github/workflows | grep china
