@@ -4,7 +4,7 @@ key_file=$(mktemp)
 trap 'rm -f "$key_file"' EXIT
 printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
 unset SSH_PRIVATE_KEY
-opts=(-i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts")
+opts=(-i "$key_file" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts")
 host=root@151.248.113.177
 remote() { ssh "${opts[@]}" "$host" python3 - "$@" < scripts/catalog-next/china-live.py; }
 case "$1" in
