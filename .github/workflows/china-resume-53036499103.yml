@@ -1,0 +1,65 @@
+name: Resume verified China generation 53036499103
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/china-resume-53036499103.yml]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-china-live-data
+  cancel-in-progress: false
+  queue: max
+jobs:
+  resume:
+    if: github.run_attempt == '1' && github.repository_id == '1289722938'
+    concurrency:
+      group: catalog-next-china
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            tests
+            docs/operations/regcloud-staging-known-hosts
+            .github/workflows
+      - name: Verify predecessor and resume only already uploaded data
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          opts=(-i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts")
+          gen=gen_china_53036499103_1
+          digest=40012dc0aa4d076709637ad38ae5e94466bd33be86faeb59dcb5f556cc316783
+          opts+=(-o ServerAliveInterval=15 -o ServerAliveCountMax=8)
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/catalog-next/china-live.py')
+          src=p.read_text()
+          marker="assert mode in ('verify','publish')"
+          assert src.count(marker)==1
+          p.write_text(src.replace(marker,marker+"""
+          assert prior['generationId']=='gen_china_52768063426_1' and prior['rows']==216871
+          assert sha=='ed705c238838cd78473a47dea10e0c54c72ee53b'
+          assert not any(m['Source']==str(root/sys.argv[2]) for c in apps for m in c['Mounts'])
+          """))
+          PY
+          set -o pipefail
+          ssh "${opts[@]}" root@151.248.113.177 python3 - publish "$gen" "$digest" < scripts/catalog-next/china-live.py | tee "$RUNNER_TEMP/resume.log"
+          node scripts/catalog-next/china-live-publication-pair.mjs "$RUNNER_TEMP/resume.log" "$gen" "$digest" > pair.json
+          jq -e '.status=="observed" and .active.rows==214956 and .rollback.generationId=="gen_china_52768063426_1"' pair.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: china-resume-receipt
+          path: pair.json
+          retention-days: 14
