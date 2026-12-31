@@ -1,4 +1,4 @@
-name: Publish calendar age estimates for M1
+name: Publish fee label only
 on:
   push:
     branches: [main]
@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='118dee0fa4c4749231855bc3ee6c1da517914253'
+          sha='ed705c238838cd78473a47dea10e0c54c72ee53b'
           def health():
            raw=sp.check_output(['curl','-fsS','--retry','2','--retry-delay','4','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,22 +69,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/52682142055
+          api=repos/jeep-jim/AvtoCena/actions/runs/52900387559
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="6c223e3b2841d9fbb5297a4de604550d34f47fc7" and .head_branch=="pricing/catalog-calendar-20261230" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="090e633061188917fde6ec6bedafdd83f5d16652" and .head_branch=="pricing/fee-label-c40e712d" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="catalog-year-118dee0f" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="fee-label-ed705c23" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 18212202889 && "$digest" == sha256:9dde0238f7f68d490d85fa7aee922b884c1bd66f15ec51eeb50357ce4ed09974 ]]
+          [[ "$id" == 18303548057 && "$digest" == sha256:473af84580eef63bb166b6aefeca942f2cb1fb270b3904ef1d10ac0960b6769f ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
-      - name: Activate catalog age pricing with unchanged data mounts and validate markets
+      - name: Activate fee label with unchanged data mounts and validate markets
         if: steps.current.outputs.already_live == 'false'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='118dee0fa4c4749231855bc3ee6c1da517914253'
+          sha='ed705c238838cd78473a47dea10e0c54c72ee53b'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -308,7 +308,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='48b0cd4282cc34e1823f916d3e189526c0b69a85'
+            assert json.loads(z.read('release.json'))['tree']=='90c1a86e02acf7ba4041c331c4eec53eae986010'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -337,7 +337,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='d082325924a10f159f6aae3a3c0c58ef813e5d6c' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='118dee0fa4c4749231855bc3ee6c1da517914253' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
@@ -386,6 +386,11 @@ jobs:
             assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
             if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
            verify(p)
+           def fee_label_check(target):
+            page=get(target,"/cars/offer/3ccc7c784fce720e23b582cf/bmw-x5-xdrive40d-m-sport-pro-harman-kardon-driving-p-2024?market=europe&preparedCut=gen_europe_52690178421_1&city=novokuznetsk",True)
+            print("BMW_LABEL",target,"Утилизационный сбор" in page,"Утилизационный сбор · 2027" in page,"4379800" in page,flush=True)
+            assert "Утилизационный сбор · 2027" not in page
+           fee_label_check(p)
            for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
             v=get(p,'/api/catalog/search?market='+m)
             print('OTHER',m,len(v.get('items',[])),flush=True)
@@ -399,6 +404,7 @@ jobs:
            apply(new)
            time.sleep(3)
            verify(None)
+           fee_label_check(None)
            time.sleep(60)
            assert get(None,'/api/health')['releaseSha']==sha and conf.read_text()==new
            print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
