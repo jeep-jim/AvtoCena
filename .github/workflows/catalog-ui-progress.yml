@@ -30,10 +30,21 @@ jobs:
           import subprocess,time,json
           def cli(*a):return subprocess.check_output(a,text=True).strip()
           for _ in range(2):
+           for proc in Path('/proc').glob('[0-9]*'):
+            try:
+             if (proc/'comm').read_text().strip()=='curl':
+              args=(proc/'cmdline').read_bytes().decode().split(chr(0))
+              import urllib.parse as url
+              for arg in args:
+               if arg.startswith(('http://127.0.0.1:','https://avtocena.com/')):
+                u=url.urlsplit(arg)
+                print('REQUEST',u.port,u.path[:18],url.parse_qs(u.query).get('market',[''])[0][:10])
+            except OSError:pass
            apps=json.loads(cli('docker','inspect',*cli('docker','ps','-aq').split()))
            print('APPS',[(x['State']['Status'],x['State']['StartedAt']) for x in apps if 'AVTOCENA_RELEASE_SHA=1bad3ff215ec0f89c5feabf5466bc424c104dc36' in x['Config']['Env']])
            print('LOCK', [line.split()[0] for line in cli('lslocks','-o','COMMAND,PATH').splitlines() if 'avtocena-runtime-change' in line])
            print('TRANSFER',[p.stat().st_size for p in Path('/var/lib/avtocena-aleado').glob('tmp*/verified.zip')])
            print('HEALTH',json.loads(subprocess.check_output(['curl','-fsS','--max-time','12','https://avtocena.com/api/health']))['releaseSha'])
            time.sleep(4)
+          # review 1798805565156
           PY
