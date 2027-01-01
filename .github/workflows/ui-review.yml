@@ -18,7 +18,12 @@ jobs:
             tests
             .github
       - run: |
-          git grep -lE 'Марка автомобиля|Закрыть список марок|ac-brand-options|data-model-picker' -- apps/web scripts .github/workflows | head -50
-          git ls-files .github/workflows |grep -E 'fee|calendar|label|style'
-          curl -fsS https://avtocena.com/api/health | jq -r .releaseSha
-          curl -fsS https://avtocena.com/cars | python -c 'import re,sys;print([x[:110] for x in re.findall(r"<(?:style|script) [^>]*",sys.stdin.read()) if "id=" in x or ".js" in x and "chunks" not in x][:40])'
+          python - <<'PY'
+          import urllib.request,re
+          for url in ['https://avtocena.com/cars','https://www.drom.ru/catalog/','https://auto.ru/catalog/','https://www.carlogos.org/chinese-car-brands/','https://www.chinamobil.ru/']:
+           try:
+            s=urllib.request.urlopen(url, timeout=10).read().decode(errors='ignore')
+            print('SITE',url,len(s),len(set(re.findall('brand-logos/local/[^/]+/([a-z0-9-]+).png',s))))
+            for x in re.findall('.{0,85}(?:arcfox|aeolus).{0,85}',s,re.I)[:3]:print('MATCH',x)
+           except Exception as e: print('SITE',url,str(e)[:45])
+          PY
