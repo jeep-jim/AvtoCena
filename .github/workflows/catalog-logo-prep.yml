@@ -1,0 +1,72 @@
+name: Collect matching catalog brand artwork
+on:
+  push:
+    branches: [interface/logo-prep-20270101]
+    paths: [.github/workflows/catalog-logo-prep.yml]
+permissions:
+  contents: write
+jobs:
+  logos:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b731973f3c69d3010c3840512922d1860a70cd43
+          sparse-checkout: apps/web/public/brand-logos
+      - run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import urllib.request,re,json,pathlib
+          def get(url):return urllib.request.urlopen(url,timeout=12).read()
+          gh='https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/'
+          data=json.loads(get(gh+'data.json'))
+          import concurrent.futures
+          def collect(letter):
+           try:
+            s=get('https://www.autohome.com.cn/grade/carhtml/'+letter+'.html').decode('utf8')
+            return {name:'https:'+src for src,name in re.findall(r'<dt>.*?<img[^>]+src="(//[^"]+)".*?<div><a[^>]+>([^<]+)</a></div></dt>',s,re.S)}
+           except Exception:return {}
+          logos={}
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
+           for group in pool.map(collect,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'):logos.update(group)
+          names={"aeolus":"东风风神","aishang":"埃尚","am-xiaoao":"AM晓澳","arcfox":"ARCFOX极狐","armadillo":"阿莫迪罗","auxun":"AUXUN傲旋","bafeite":"巴菲特汽车","bai-zhi":"百智新能源","baic-new-energy":"北汽新能源","beijing-off-road":"北京越野","bisu":"比速汽车","bochi":"铂驰","ca-cao":"曹操汽车","cavan":"福田卡文汽车","chery-new-energy":"奇瑞新能源","chery-qq":"奇瑞QQ","compaks":"康派斯","cowin":"凯翼","cyberspace":"超境汽车","dorcen":"大乘汽车","durant-guild":"道朗格","enovate":"天际汽车","enranger":"潍柴英致","everus":"理念","fang-cheng-bao":"方程豹","fengdu":"东风风度","fengguang":"东风风光","fengxing":"东风风行","firefly":"firefly萤火虫","foday":"福迪","fukang":"东风富康","fulwin":"奇瑞风云","gac-motor":"广汽传祺","george-patton":"乔治·巴顿","gleagle":"全球鹰","guojin-auto":"国金汽车","hanteng":"汉腾汽车","hefeite":"赫菲特汽车","huajing":"华境","huasong":"华颂","hycan":"合创汽车","hyper":"广汽昊铂","imsa":"IMSA英飒","jinguan":"金冠汽车","jiyue":"极越","juntian":"钧天","kaicheng":"长安凯程","karry":"开瑞","karsing":"卡升","kemuler":"克慕勒","kyc":"长安跨越","lei-ding":"雷丁","leopaard":"猎豹汽车","limgene":"LIMGENE凌际","lingbao":"凌宝汽车","linghui":"领汇","lingxi":"灵悉","lite":"LITE","longcheng":"龙程汽车","lorinser":"Lorinser罗伦士","lumma":"LUMMA","mengshi":"猛士","pocco":"朋克汽车","qiantu":"前途","qijing":"启境","qiling":"骐铃汽车","qixing":"齐星","qiyuan":"长安启源","radar":"吉利雷达","rely":"威麟","renault-korea-samsung":"雷诺三星","rhine":"莱茵汽车","ruichi":"瑞驰汽车","saic-yuejin":"上汽跃进","sinotruk-vgv":"中国重汽VGV","skyworth":"创维汽车","sol":"思皓","traum":"君马汽车","venus":"维努斯","weihao":"伟昊汽车","wm-motor":"威马汽车","wole":"沃勒汽车","xev":"XEV","xiangjie":"享界","xin-yuan":"鑫源汽车","yasheng":"雅升汽车","yipai":"东风奕派","yiwei":"江淮钇为","yuan-cheng":"远程","yudo":"云度","yufeng":"东风御风","yufeng-auto":"予风汽车","zhidou":"知豆","zhijie":"智界","zhirui":"智锐汽车","zhonghua":"中华","zongheng":"纵横","zunjie":"尊界","zx-auto":"中兴","galaxy":"吉利银河","im":"智己汽车","geometry":"吉利几何","songsan-motors":"SONGSAN MOTORS","freelander":"FREELANDER 神行者","faraday-x":"Faraday X"}
+          urls={x['slug']:gh+'optimized/'+x['slug']+'.png' for x in data if x['slug'] in 'aeolus aishang am-xiaoao arcfox armadillo ashok-leyland auxun bafeite bai-zhi baic-new-energy baic-yinxiang beifang-rv beijing-off-road bisu bochi boldmen ca-cao cam carlsson cavan cenntro century chatenet chery-new-energy chery-qq chevrolet-gm-daewoo compaks cowin cyberspace de-tomaso dekra dongfeng-ev donkervoort dorcen ducati durant-guild e eicher elaris enovate enranger etc everus fang-cheng-bao faraday-x fengdu fengguang fengxing ferral fiat-abarth firefly foday freelander fukang fulwin gac-group gac-motor galaxy geometry george-patton gerja gleagle golden-dragon gonow guojin-auto hanteng harley-davidson hefeite higer hino huajing huasong huasu hycan hyper im imsa jcb jinguan jiyue juntian kaicheng karry karsing kemuler kg-mobility-ssangyong kurti kyc lada lei-ding leopaard limgene lingbao linghui lingxi lite longcheng lorinser lumma mansory massey-ferguson melkus mengshi mitsubishi-fuso onvo others piaggio pocco qiantu qijing qiling qixing qiyuan qoros radar rayleigh rely renault-korea-samsung rhine ruf ruichi saic-yuejin scomadi shacman silence sinotruk sinotruk-vgv skyworth sml-isuzu sol songsan-motors spruce spyker srm techart traum triumph tyn-e vanderhall venus weihao wm-motor wole wowsen xev xiangjie xin-yuan yasheng yipai yiwei yuan-cheng yudo yufeng yufeng-auto zhidou zhijie zhirui zhonghua zinoro zongheng zunjie zx-auto'.split() and x['slug']!='triumph'}
+          urls.update({slug:logos[n] for slug,n in names.items() if n in logos and re.fullmatch(r'https://car[0-9]+\.autoimg\.cn/[^ ]+',logos[n])})
+          print('FOUND',len(urls))
+          from PIL import Image,ImageOps,ImageChops
+          from io import BytesIO
+          base=pathlib.Path('apps/web/public/brand-logos/local')
+          def save(item):
+           slug,url=item
+           try:
+            if (base/'dark'/f'{slug}.png').exists():return
+            raw=get(url)
+            im=Image.open(BytesIO(raw))
+            assert im.width*im.height<12000000
+            im=im.convert('RGBA')
+            if im.getextrema()[3][0]==255:
+             im.putalpha(ImageChops.difference(im.convert('RGB'),Image.new('RGB',im.size,'white')).convert('L').point(lambda x:min(255,x*10)))
+            assert im.getbbox()
+            im=im.crop(im.getbbox())
+            im=ImageOps.contain(im,(180,90),Image.Resampling.LANCZOS)
+            for theme in ['dark','light']:
+             dst=base/theme/f'{slug}.png'
+             if dst.exists():continue
+             out=Image.new('RGBA',(180,90))
+             art=im
+             if theme=='dark':
+              gray=im.convert('L')
+              if gray.getextrema()[1]<130:art=ImageOps.invert(gray).convert('RGBA');art.putalpha(im.getchannel('A'))
+             out.alpha_composite(art,((180-im.width)//2,(90-im.height)//2))
+             out.save(dst)
+            print('ADDED',slug)
+           except Exception as e:print('SKIP',slug,type(e).__name__)
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:list(pool.map(save,urls.items()))
+          
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/web/public/brand-logos/local
+          git commit -m 'Add matching local catalog brand marks for both themes'
+          git push origin HEAD:refs/heads/interface/catalog-20270101
+          echo "REVISION $(git rev-parse HEAD) $(git rev-parse HEAD^{tree})"
