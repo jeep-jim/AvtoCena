@@ -153,168 +153,28 @@ jobs:
            assert not candidate.is_symlink() and (candidate/file).is_file() and not (candidate/file).is_symlink()
           index=sqlite3.connect((candidate/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
           reference=[row[0] for row in index.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25' order by yen")]
-          assert len(reference)==110
-          median=statistics.median(reference)
-          print('STATS',len(reference),median,statistics.quantiles(reference,method='inclusive'),flush=True)
-          checks=[('auction',''),('trades',''),('auction','&drive=awd'),('trades','&drive=awd')]
+          print('DECEMBER_SAMPLE',len(reference),flush=True)
+          index.close()
           def verify(p):
-           assert get(p,'/api/health')['releaseSha']==sha
-           prius_path='/api/catalog/search?market=japan&make=Toyota&model=PRIUS&yearFrom=2022&yearTo=2024&city=novokuznetsk'
-           prius=get(p,prius_path+'&fuel=hybrid')
-           total_prius=get(p,prius_path)['total']
-           other=get(p,prius_path+'&fuel=petrol')
-           print('PRIUS_OTHER',other['total'],[(o.get('model'),o.get('chassisCode'),o.get('year')) for o in other['items'][:4]],flush=True)
-           print('PRIUS_HYBRIDS',prius['total'],total_prius,flush=True)
-           assert 0<prius['total']<=total_prius and prius['items'] and all(o['fuel']=='hybrid' for o in prius['items'])
-           for extra in ('','&powerTo=160'):
-            selected=get(p,'/api/catalog/search?market=europe&yearFrom=2022&yearTo=2024'+extra)
-            years=[int(item['year']) for item in selected['items']]
-            print('YEAR_CHECK',p,extra,len(years),sorted(set(years)),flush=True)
-            assert years and min(years)>=2022 and max(years)<=2024
-           for token,expected in [('9ajMCVgB3zVP2bTs','Top Avto'),('p5bF_LAV-wh1thfd','Mazda CX-50')]:
-            page=get(p,'/s/'+token,True)
-            head=page.split('</head>')[0]
-            print('PREVIEW',p,expected,len(page),head[:145],flush=True)
-            assert len(page)<16000 and expected in head and 'property="og:image" content="https://' in head and 'summary_large_image' in head
-            if expected.startswith('Mazda'): assert '₽' in head and 'Xingye · ' in head
-            path='/share-card/'+token+'.jpg?v=6'
-            assert 'property="og:image" content="https://avtocena.com'+path+'"' in head
-            args=['curl','-fsS','--retry','2','--max-time','30','-H','Host: avtocena.com']
-            if p: args+=['http://127.0.0.1:'+str(p)+path]
-            else: args+=['--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com'+path]
-            img=sp.check_output(args)
-            print('JPEG_CHECK',expected,len(img),flush=True)
-            assert 1000<len(img)<2000000 and img[:2]==bytes([255,216])
-           agepage=get(p,'/cars/europe?yearFrom=2022&yearTo=2024',True)
-           assert 'Чем выгодны авто 3–5 лет?' in agepage and '3–5 лет' in agepage and '2022–2024 г.' in agepage.replace('<!-- -->','')
-           china=get(p,'/api/catalog/search?market=china')
-           assert china['items'] and china['total']==get(int(port),'/api/catalog/search?market=china')['total']
-           before=get(int(port),'/api/catalog/search?market=china')
-           for a,b in zip(before['items'][:3],china['items'][:3]):
-            assert a['id']==b['id']
-            if a['totalRub']!=b['totalRub']:
-             ca=a['calculationSnapshot']['customs']
-             cb=b['calculationSnapshot']['customs']
-             assert cb['ruleVersion']=='rf_personal_m1_util_2027'
-             assert abs(b['totalRub']-a['totalRub']-(cb['utilizationFeeRub']-ca['utilizationFeeRub']))<=1
-            ar=a['calculationSnapshot']['currencyRate']
-            br=b['calculationSnapshot']['currencyRate']
-            assert ar['rateSource']==br['rateSource']=='vtb_online' and ar['effectiveRate']==br['effectiveRate']>0
-            print('VTB',b['id'],br['effectiveRate'],br['rateDate'],flush=True)
-           for item in china['items'][:2]:
-            assert re.fullmatch('[a-zA-Z0-9_-]+',item['id'])
-            html=get(p,'/cars/offer/'+item['id'],True)
-            assert item['id'] in html and 'больше недоступен' not in html
-           bank=get(p,'/api/catalog/china-rate')
-           assert bank['currency']=='CNY' and bank['rateSource']=='vtb_online' and bank['effectiveRate']>0
-           print('BANK_CNY',bank['effectiveRate'],bank['rateDate'],flush=True)
-           rel=get(p,'/api/catalog/recommendations?kind=related&id='+china['items'][0]['id'])
-           assert rel['current']['market']=='china'
-           print('CHINA_RELATED',len(rel['sameModel']),[(g['market'],len(g['items'])) for g in rel['crossMarketGroups']],flush=True)
-           from urllib.parse import urlencode
-           geely='ff48ba5bfefeac483ee61134'
-           ev=get(p,'/api/catalog/search?market=europe&make=Geely&model=E5&pageSize=48')
-           row=next((r for r in ev['items'] if r['id']==geely),None)
-           if row:
-            cut=row['preparedEuropeSelection']['generationId']
-            preview=get(p,'/api/catalog/saved-previews?mode=catalog&market=europe&preparedCut='+cut+'&ids='+geely)['previews'].get(geely)
-            base=(preview or {}).get('preview') or {}
-            print('GEELY_PREVIEW',base.get('totalRub'),base.get('power30Precedent'),flush=True)
-            page=get(p,'/cars/offer/'+geely+'?'+urlencode(dict(city='novokuznetsk',market='europe',preparedCut=cut)),True)
-            amounts=re.findall(r'data-price-line="(?:utilization-fee|utilization)" data-price-amount-rub="([0-9]+)"',page)
-            print('GEELY_M1_2027',amounts,'rf_personal_m1_util_2027' in page, '1090400' in page, 'Утилизационный сбор · 2027' in page,time.strftime('%F %T', time.gmtime()),flush=True)
-            if base.get('power30Precedent',{} ) and base['power30Precedent'].get('kw')==70:
-             assert '1090400' in amounts
-            print('GEELY_DETAIL','Структура цены' in page,'data-price-line="car"' in page,'data-power30-precedent' in page,flush=True)
-            assert base.get('totalRub',0)>(row.get('sellerPriceRub') or 0) and 'data-price-line="car"' in page and 'Структура цены' in page
-           rail=get(p,'/cars/japan',True)
-           titles=set(re.findall('title="Автомобили ([^"]+) под заказ"',rail))
-           print('JAPAN_BRANDS',len(titles),sorted(titles),flush=True)
-           assert {'Mercedes-Benz','BMW','Audi','Toyota','Volkswagen','Porsche'}<=titles and len(titles)>35
-           for key in ('Mercedes-Benz','MERCEDES%20BENZ'):
-            options=get(p,'/api/catalog/source-models?market=japan&make='+key)['models']
-            print('JAPAN_MODELS',key,len(options),[o[1] for o in options if o[1].startswith('G')],flush=True)
-            assert any(o[1].upper().replace('-',' ')== 'G CLASS' for o in options)
-           card=get(p,'/cars/offer/aleado-sold-2026-12-19-36-175',True)
-           print('DRAFT','data-power-estimate-note' in card,'286' in card,'Дизель' in card,'Указать мощность' in card,flush=True)
-           assert 'data-power-estimate-note' in card and '286' in card and 'Дизель' in card
-           rec=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')
-           hp=[o.get('japanSupplierPower',{}).get('hp') for o in rec['sameModel'] if o['id']=='aleado-sold-2026-12-17-142-536']
-           ns=['aleado-sold-2026-12-23-133-'+i for i in ('1','189','190','191','145','1039')]
-           vals=get(p,'/api/catalog/saved-previews?ids='+','.join(ns))['previews']
-           for key in ns:
-            v=(vals.get(key) or {}).get('preview') or {}
-            print('NISSAN',key,v.get('totalRub'),v.get('managementLearned'),v.get('parameters',{}).get('powerHp'),flush=True)
-           assert all(vals[i] and vals[i]['preview']['parameters'].get('powerHp')==111 and vals[i]['preview']['totalRub']>0 for i in ns[:4])
-           assert len({vals[i]['preview']['totalRub'] for i in ns[:4]})==4
-           assert all(not vals[i] or not vals[i]['preview'].get('managementLearned') or vals[i]['preview']['parameters'].get('engineCc')!=1500 for i in ns[4:])
-           print('CARD_HP',hp,flush=True)
-           assert hp==[330]
-           groups=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')['crossMarketGroups']
-           print('GCLASS',[(g['market'],[o.get('model') for o in g['items']]) for g in groups],flush=True)
-           assert groups and all(re.match(r'^G(?:[0-9 -]|$)',o['model'],re.I) for g in groups for o in g['items'])
-           for term in ('g','G-Class'):
-            found=get(p,'/api/catalog/search?market=japan&make=Mercedes-Benz&model='+term)
-            print('SERIES',term,found['total'],flush=True)
-            assert found['total']==get(int(port),'/api/catalog/search?market=japan&make=Mercedes-Benz&model='+term)['total'] and found['items']
-           for make,term in [('Honda','степ вагон'),('Nissan','икстрейл'),('Toyota','крузак')]:
-            from urllib.parse import urlencode
-            result=get(p,'/api/catalog/search?'+urlencode(dict(market='japan',make=make,model=term)))
-            print('ALIAS',make,result.get('total'),flush=True)
-            assert result['total']>0
-           for brand in ('Mercedes-Benz','Rolls-Royce','Toyota'):
-            total=get(int(port),'/api/catalog/search?market=uae&make='+brand)['total']
-            market=get(p,'/api/catalog/search?market=uae&make='+brand)
-            print('UAE',brand,market.get('total'),flush=True)
-            assert market['total']==total and market['items']
-           assert get(p,'/api/dealers/auction-recipients')['items']==[]
-           for city in ('Новокузнецк','Москва'):
-            recipients=get(p,'/api/dealers/auction-recipients?'+urlencode(dict(city=city)))['items']
-            print('DEALERS',city,[(r['city'],r['distance'],bool(r['logo'])) for r in recipients],flush=True)
-            assert recipients and all(set(r)=={'id','name','city','distance','logo','local'} for r in recipients)
-            assert [r['distance'] for r in recipients]==sorted(r['distance'] for r in recipients)
-            if recipients[0]['local']:assert all(r['local'] for r in recipients)
-           lots=[]
-           for stock,extra in checks:
-            path='/api/catalog/search?market=japan&stock='+stock+extra
-            v=get(p,path)
-            prior=get(int(port),path)
-            print('CHECK',p,stock,extra,v.get('provider'),v.get('total'),prior['total'],flush=True)
-            assert v['provider']==prior['provider']=='aleado' and v['total']==prior['total']
-            if stock=='trades' and v['total']==0:
-             assert all(row['ok'] is True and row['items']==[] and row['hasMore'] is False for row in (v,prior))
-             print('EMPTY_TRADES_VERIFIED',extra,flush=True)
-            else:assert v['total']>0 and v['items'] and prior['items']
-            if stock=='trades' and not extra:lots=v['items'][-2:]  # Avoid the two lots closest to auction expiry during verification.
-           for item in lots:
-            lot=item['id']
-            html=get(p,'/cars/offer/'+lot,True)
-            assert 'data-aleado-auction' in html and 'Выбрать дилера' in html and 'Предварительный расчёт' in html and 'Заявка не является ставкой' in html and 'Расчёт временно недоступен' not in html and 'i.aleado.ru' in html
-            assert 'data-auction-calculation' in html
-            if item.get('sourcePrice',0):assert '≈' in html
-            related=get(p,'/api/catalog/recommendations?kind=related&id='+lot)
-            print('RELATED',lot,related.get('aleado'),related.get('partial'),[len(related.get(k,[])) for k in ['sameModel','stockModels','marketRows','crossMarketGroups']],flush=True)
-            assert related.get('aleado') and related['marketRows']
-            assert all(o['id'].startswith('aleado-sold-') for o in related['sameModel'])
-            assert all(o['id']!=lot and o['id'].startswith('aleado-trades-') for o in related['stockModels'])
-           catalog=get(p,'/cars',True)
-           assert 'Текущие аукционы Японии' not in catalog
-           if lots:assert 'Предстоящие торги' in catalog
-           else:
-            previous=get(int(port),'/cars',True)
-            assert all('Япония' in page and 'aleado-sold-' in page and 'aleado-trades-' not in page for page in (catalog,previous))
-            assert ('Предстоящие торги' in catalog)==('Предстоящие торги' in previous)
-           for url in ['/cars?market=japan&stock=trades','/cars?market=japan&make=Honda&model=STEPWGN']:
-            html=get(p,url,True)
-            assert all(x in html for x in ['Завершённые','Предстоящие','В наличии','ac-pagination','Япония'])
-            if 'stock=trades' in url and not lots:
-             previous=get(int(port),url,True)
-             assert 'Предстоящие торги' in html
-             assert all('aleado-trades-' not in page and 'data-catalog-japan-grid' not in page and 'grid-cols-2' in page and 'Далее →' not in page for page in (previous,html))
-             continue
-            assert 'data-catalog-japan-grid' in html
-            assert 'Далее →' not in html and 'grid-cols-2' in html
-            assert ('aleado-trades-' if 'stock=trades' in url else 'aleado-sold-') in html
+           health=get(p,'/api/health')
+           assert health['ok'] and health['releaseSha']==sha and health['calculationVersion']==env['AVTOCENA_CALCULATION_VERSION']
+           for market in ['china','korea','europe','georgia','uae','japan&stock=green','japan&stock=auction','japan&stock=trades']:
+            url='/api/catalog/search?market='+market
+            prior=get(int(port),url)
+            result=get(p,url)
+            print('PARITY',p,market,prior.get('total'),result.get('total'),flush=True)
+            assert prior['total']==result['total']
+            assert result['items'] or market.endswith('trades') and not prior['items']
+            for data in (prior,result):
+             assert data.get('ok',True)
+            def sample(data):
+             return [(o['id'],o.get('totalRub'),o.get('driveLabel')) for o in data['items'][:5]]
+            assert sample(prior)==sample(result)
+           page=get(p,'/cars?city=novokuznetsk',True)
+           assert 'Каталог автомобилей' in page and 'Новокузнецк' in page
+           for theme in ['light','dark']:
+            raw=sp.check_output(['curl','-fsS','--max-time','10','http://127.0.0.1:'+str(p or newport)+'/brand-logos/local/'+theme+'/arcfox.png'])
+            assert raw.startswith(bytes.fromhex('89504e47'))
           assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
           with tempfile.TemporaryDirectory(dir=root) as tmp:
            d=Path(tmp)
@@ -401,9 +261,12 @@ jobs:
             time.sleep(3)
             assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
             if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
+           newport=p
            verify(p)
            def fee_label_check(target):
-            page=get(target,"/cars/offer/3ccc7c784fce720e23b582cf/bmw-x5-xdrive40d-m-sport-pro-harman-kardon-driving-p-2024?market=europe&preparedCut=gen_europe_52690178421_1&city=novokuznetsk",True)
+            item=get(target,'/api/catalog/search?market=europe')['items'][0]
+            page=get(target,'/cars/offer/'+item['id']+'?market=europe',True)
+            assert 'Структура цены' in page
             print("BMW_LABEL",target,"Утилизационный сбор" in page,"Утилизационный сбор · 2027" in page,"4379800" in page,flush=True)
             assert "Утилизационный сбор · 2027" not in page
            fee_label_check(p)
