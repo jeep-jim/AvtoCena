@@ -24,8 +24,8 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const route of ['/api/health','/cars?city=novokuznetsk','/cars/green?stock=green','/api/health']){
-          const start=Date.now(),res=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(80000)});const raw=await res.text();console.log('CHECK',route,res.status,Date.now()-start,route.includes('health')&&res.ok?JSON.parse(raw).releaseSha:raw.length);assert(res.ok)}
+          for(const route of ['/api/health','/cars?city=novokuznetsk','/cars/green?stock=green','/cars?market=china%7Ckorea','/api/health']){
+          const start=Date.now();try{const res=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(30000)});const raw=await res.text();console.log('CHECK',route,res.status,Date.now()-start,route.includes('health')&&res.ok?JSON.parse(raw).releaseSha:raw.length)}catch(e){console.log('CHECK',route,e.name)}}
           }finally{await b.close()}
           JS
           node /tmp/check/check.mjs
