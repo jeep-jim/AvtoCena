@@ -34,8 +34,8 @@ jobs:
           current=root/'cycle-1798773410822605957'
           files={'index.sqlite','sales.sqlite','passenger-v2.sqlite','section-times.json'}
           def run(*args):return sp.check_output(args,text=True).strip()
-          def check():
-           assert root.resolve()==root and set(root.glob('cycle-*'))=={old,backup,current}
+          def check(after=False):
+           assert root.resolve()==root and set(root.glob('cycle-*'))==({backup,current} if after else {old,backup,current})
            port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
            apps=json.loads(run('docker','inspect',*run('docker','ps','-aq').split()))
            app,=[c for c in apps if c['State']['Running'] and any(b['HostPort']==port for bs in c['NetworkSettings']['Ports'].values() for b in bs or [])]
@@ -58,7 +58,7 @@ jobs:
             except (FileNotFoundError,ProcessLookupError):pass
            for p in root.rglob('*'):
             if p.is_symlink():assert p.resolve()!=old and old not in p.resolve().parents
-           for d in [old,backup,current]:
+           for d in ([backup,current] if after else [old,backup,current]):
             assert d.resolve()==d and not d.is_mount() and {p.name for p in d.iterdir()}==files.union({'.managed'} if d!=old else set())
             for p in d.iterdir():
              s=p.lstat()
@@ -67,12 +67,38 @@ jobs:
           lock=(root/'import.lock').open('rb')
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           check()
+          times=[]
           for d in [old,backup,current]:
            t=json.loads((d/'section-times.json').read_bytes())
+           times.append(t)
            print('CYCLE',d.name,t.get('sold'),t.get('trades'),sum(p.stat().st_blocks*512 for p in d.iterdir()),flush=True)
            for n in sorted(files-{'section-times.json'}):
             db=sqlite3.connect((d/n).as_uri()+'?mode=ro&immutable=1',uri=True)
             schema=db.execute("select name from sqlite_master where type='table' order by name").fetchall()
             print('DB',n,hashlib.sha256(repr(schema).encode()).hexdigest()[:12],[x for x, in schema if re.fullmatch('[a-zA-Z0-9_]+',x)][:20],flush=True)
+            assert hashlib.sha256(repr(schema).encode()).hexdigest()[:12]=={'index.sqlite':'b766db1b9686','passenger-v2.sqlite':'9659d7250163','sales.sqlite':'e54fc1b7a77e'}[n]
+            if d!=old:
+             if n=='index.sqlite':
+              for section in ('sold','trades'):assert db.execute('select 1 from lots where section=? limit 1',(section,)).fetchone()
+             if n=='sales.sqlite':assert db.execute('select count(*) from sales where yen>0').fetchone()[0]>500000
+             if n=='passenger-v2.sqlite':assert db.execute('select 1 from lots limit 1').fetchone()
             db.close()
+          assert times[0].get('sold') is None and times[0]['trades']==1798264977
+          assert times[2]['trades']>times[1]['trades']>times[0]['trades'] and times[2]['sold']==times[1]['sold']==1798762623
+          def knowledge():
+           return {p:(p.stat().st_ino,p.stat().st_size,p.stat().st_mtime_ns) for p in (root/'encyclopedia').rglob('*') if p.is_file()}
+          change=open('/run/lock/avtocena-runtime-change.lock','rb')
+          fcntl.flock(change,fcntl.LOCK_EX)
+          check()
+          saved=knowledge()
+          assert saved
+          before=shutil.disk_usage(root).free
+          size=sum(p.stat().st_blocks*512 for p in old.iterdir())
+          assert size==3969376256
+          for name in sorted(files):(old/name).unlink()
+          old.rmdir()
+          print('REMOVED',old.name,size,flush=True)
+          check(True)
+          assert saved==knowledge()
+          print('VERIFIED',before,shutil.disk_usage(root).free,'encyclopedia unchanged',len(saved))
           PY
