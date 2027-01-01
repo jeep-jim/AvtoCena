@@ -18,7 +18,7 @@ jobs:
             tests
             .github
       - run: |
-          git grep -lE 'driveLabel|driveType|offer.drive|item.drive|CatalogSortSelect|autobot:|autobot-|Челябинск' -- 'apps/web/*.tsx' | grep -v crm | head -50
-          git ls-files apps/web | grep -Ei 'brand.*logo|logo.*brand|make.*logo|catalog.*css' | grep -v public | tail -42
-          git ls-files .github/workflows | grep -Ei 'reader|presentation|surface|interface|runtime-update'
-          git ls-files apps/web/public | grep -iE 'brand|logo' | cut -d/ -f4-5 |sort|uniq -c|sort -rn|head
+          git grep -l 'avtocena-runtime-change.lock\|web-readers.mjs\|web-readers.json' -- .github/workflows | tail -50
+          git grep -n -E 'Марка автомобиля|Модель автомобиля|ac-catalog-sticky|data-model-picker' -- 'apps/web/*.css' 'apps/web/*.tsx' | cut -c1-180 | head -65
+          git ls-files apps/web/public/brand-logos/local/dark | sed 's@.*/@@;s/.png//'|xargs
+          git ls-files scripts | grep -Ei 'brand|logo|web-.*(release|activate|switch)|deploy-web' | tail -40
