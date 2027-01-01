@@ -46,7 +46,7 @@ for attempt in 1 2 3 4 5; do
   fi
   if [[ "$result" != 124 ]] &&
      ! { [[ "$result" == 255 ]] && grep -Eq \
-         '^(ssh: connect to host .* port 22: Connection timed out|Connection (closed|reset) by .* port 22|kex_exchange_identification: read: Connection reset by peer)$' "$diagnostic"; }; then
+         '^(ssh: connect to host .* port 22: Connection timed out|Connection (closed|reset) by .* port 22|kex_exchange_identification: read: Connection reset by peer)[[:space:]]*$' "$diagnostic"; }; then
     exit "$result"
   fi
   echo "Aleado SSH connection attempt $attempt failed before sending the script" >&2

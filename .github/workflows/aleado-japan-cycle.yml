@@ -102,6 +102,7 @@ jobs:
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
           if [[ "$TRIGGER" == push && "$REPRICE_M1" == true ]]; then mode=reprice; TRIGGER=reprice; fi
+          # Retry transport setup only. The server still checks the sold receipt.
           if [[ "$TRIGGER" == push && "$RECOVER_SOLD" == true && "$(TZ=Asia/Krasnoyarsk date +%F)" == 2027-01-01 ]]; then
             mode=sold
             TRIGGER=recover_sold

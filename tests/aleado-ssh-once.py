@@ -19,6 +19,9 @@ with log.open("a") as output:
     output.write(json.dumps({"kind":kind,"args":args}) + "\n")
 scenario = os.environ["AVTO_FAKE_SCENARIO"]
 if kind == "master":
+    if scenario == "timeout_crlf" and not old:
+        sys.stderr.write("ssh: connect to host 192.0.2.1 port 22: Connection timed out\r\n")
+        sys.exit(255)
     if scenario == "identity":
         print("Host key verification failed.", file=sys.stderr)
         sys.exit(255)
@@ -67,6 +70,11 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(result.returncode, 255)
         self.assertEqual([call["kind"] for call in calls], ["master"] * 5)
         self.assertIn("Connection closed", result.stderr)
+
+    def test_timeout_crlf_before_command(self):
+        result, calls = self.run_transport("timeout_crlf")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual([call["kind"] for call in calls], ["master", "master", "command"])
 
     def test_host_key_error_is_not_retried(self):
         result, calls = self.run_transport("identity")
