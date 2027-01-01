@@ -19,7 +19,7 @@ with log.open("a") as output:
     output.write(json.dumps({"kind":kind,"args":args}) + "\n")
 scenario = os.environ["AVTO_FAKE_SCENARIO"]
 if kind == "master":
-    if scenario == "timeout_crlf" and not old:
+    if scenario == "unreachable" or (scenario == "timeout_crlf" and not old):
         sys.stderr.write("ssh: connect to host 192.0.2.1 port 22: Connection timed out\r\n")
         sys.exit(255)
     if scenario == "identity":
@@ -50,10 +50,16 @@ class TransportTest(unittest.TestCase):
             env = dict(os.environ, PATH=str(root) + ":" + os.environ["PATH"],
                        AVTO_FAKE_LOG=str(log), AVTO_FAKE_SCENARIO=scenario,
                        RUNNER_TEMP=str(root))
+            outcome = root / "outputs"
+            env["ALEADO_RETRY_OUTPUT"] = str(outcome)
             execution = subprocess.run(
                 ["bash", str(HELPER), "root@192.0.2.1", str(root / "known-hosts"), str(root / "key"), str(script)],
                 env=env, capture_output=True, text=True, timeout=10,
             )
+            if scenario == "unreachable":
+                self.assertEqual(outcome.read_text(), "retry=true\n")
+            else:
+                self.assertFalse(outcome.exists())
             self.assertFalse(any(root.glob("aleado-ssh.*")))
             return execution, [json.loads(line) for line in log.read_text().splitlines()]
 
@@ -75,6 +81,11 @@ class TransportTest(unittest.TestCase):
         result, calls = self.run_transport("timeout_crlf")
         self.assertEqual(result.returncode, 0)
         self.assertEqual([call["kind"] for call in calls], ["master", "master", "command"])
+
+    def test_defer_only_without_command(self):
+        result,calls=self.run_transport("unreachable")
+        self.assertEqual(result.returncode,0)
+        self.assertEqual([call["kind"] for call in calls],["master"]*5)
 
     def test_host_key_error_is_not_retried(self):
         result, calls = self.run_transport("identity")

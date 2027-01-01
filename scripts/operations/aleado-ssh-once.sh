@@ -38,6 +38,13 @@ for attempt in 1 2 3 4 5; do
   if [[ -s "$diagnostic" ]]; then
     cat "$diagnostic" >&2
   fi
+  if [[ "$attempt" == 5 && ! -S "$socket" && "$result" == 255 && -n "${ALEADO_RETRY_OUTPUT:-}" ]] &&
+     grep -Eq '^ssh: connect to host .* port 22: Connection timed out[[:space:]]*$' "$diagnostic"; then
+    # No remote command has been sent. Only a predecessor job can defer.
+    echo 'retry=true' >> "$ALEADO_RETRY_OUTPUT"
+    echo '::warning::SSH unavailable before sending payload; deferring to fresh runner'
+    exit 0
+  fi
   if [[ -S "$socket" || "$attempt" == 5 ]]; then
     if [[ "$result" == 124 ]]; then
       echo 'Aleado SSH connection deadline exceeded' >&2

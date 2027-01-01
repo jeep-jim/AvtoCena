@@ -50,7 +50,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     environment: regcloud-staging
-    steps:
+    outputs:
+      retry: ${{ steps.send.outputs.retry }}
+    steps: &aleado_steps
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -82,10 +84,11 @@ jobs:
           node_modules/.bin/esbuild market-input.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/market.cjs"
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Validate live Japan pricing settings before activating the selected section
+        id: send
         env:
           REPRICE_M1: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[reprice-m1-2027]') }}
           TRIGGER: ${{ github.event_name }}
-          RECOVER_SOLD: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Recover Aleado sold slot 2027-01-01 with receipt guard' }}
+          RECOVER_TRADES: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Retry missed Aleado trades 2027-01-01 with pre-command runner failover' }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -103,9 +106,9 @@ jobs:
           [[ "$mode" == trades || "$mode" == sold ]]
           if [[ "$TRIGGER" == push && "$REPRICE_M1" == true ]]; then mode=reprice; TRIGGER=reprice; fi
           # Retry transport setup only. The server still checks the sold receipt.
-          if [[ "$TRIGGER" == push && "$RECOVER_SOLD" == true && "$(TZ=Asia/Krasnoyarsk date +%F)" == 2027-01-01 ]]; then
-            mode=sold
-            TRIGGER=recover_sold
+          if [[ "$TRIGGER" == push && "$RECOVER_TRADES" == true && "$(TZ=Asia/Krasnoyarsk date +%F)" == 2027-01-01 ]]; then
+            mode=trades
+            TRIGGER=recover_trades
           fi
           cd runtime
           (cd tools/aleado && python3 -m unittest test_prepare)
@@ -219,7 +222,7 @@ jobs:
            if local<first:slot=(first-dt.timedelta(days=1)).replace(day=15)
            else:slot=first.replace(day=15) if local>=first.replace(day=15) else first
            return last>=int(slot.timestamp())
-          if 'EVENT_KIND' in ('schedule','recover_sold') and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
+          if 'EVENT_KIND'=='schedule' and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
            print('ALEADO_SOLD_NOT_DUE',flush=True)
            sys.exit(0)
           if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
@@ -458,6 +461,26 @@ jobs:
           compile(data,'cycle','exec')
           p.write_bytes(data)
           PACK
+          if [[ "$GITHUB_JOB" == transport || "$GITHUB_JOB" == retry_transport ]]; then
+            export ALEADO_RETRY_OUTPUT="$GITHUB_OUTPUT"
+          fi
           bash "$GITHUB_WORKSPACE/scripts/operations/aleado-ssh-once.sh" root@151.248.113.177 \
             "$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" "$key_file" "$RUNNER_TEMP/check.py"
 # Calendar-year estimates for stored Aleado lots, 2026-12-30.
+
+  retry_transport:
+    needs: transport
+    if: needs.transport.outputs.retry == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment: regcloud-staging
+    outputs:
+      retry: ${{ steps.send.outputs.retry }}
+    steps: *aleado_steps
+  last_transport:
+    needs: retry_transport
+    if: needs.retry_transport.outputs.retry == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    environment: regcloud-staging
+    steps: *aleado_steps
