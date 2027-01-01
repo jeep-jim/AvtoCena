@@ -1,0 +1,22 @@
+name: Catalog UI review
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/ui-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web
+            scripts
+            tests
+            .github
+      - run: |
+          git grep -lE 'Выбирайте по важности|Найти марку|Не выбирать город|Автобот|Любая модель|Модель автомобиля|Все рынки|Передний привод|Больше пробег' -- 'apps/web/*.tsx' 'apps/web/*.ts' | head -90
+          git ls-files | grep -Ei 'brand.*logo|logo.*brand|make.*logo|autobot|catalog.*css|\.github/workflows/.*(web|ui|release|deploy)' | grep -v public | head -100
