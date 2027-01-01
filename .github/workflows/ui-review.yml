@@ -30,8 +30,9 @@ jobs:
           await page.goto('https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});
           await page.waitForTimeout(3000);
           const action=async l=>l.first().click({timeout:9000});
+          console.log('VIEW',width,await page.title(),await page.locator('.ac-catalog-sticky-sentinel').count());
           let menu=page.locator('nav.ac-catalog-sticky');
-          await page.evaluate(()=>window.scrollTo(0,1200));
+          await page.evaluate(()=>window.scrollTo({top:window.scrollY+document.querySelector('.ac-catalog-sticky-sentinel').getBoundingClientRect().top+480,behavior:'instant'}));
           await menu.waitFor({state:'visible'});
           let gap=await page.evaluate(()=>document.querySelector('.ac-catalog-sticky').getBoundingClientRect().top-document.querySelector('.ac-public-header').getBoundingClientRect().bottom);
           console.log('GAP',width,gap);
@@ -57,6 +58,12 @@ jobs:
           await action(page.locator('[data-city-picker] button').first());
           await page.waitForTimeout(400);
           if(!await sheet.isVisible())await action(menu.locator('.ac-catalog-sticky-icon'));
+          await action(sheet.locator('input[name="make"] + button'));
+          const brand=page.getByRole('dialog',{name:'Выбор марки'});
+          await brand.waitFor();
+          console.log('BRAND',await brand.getByText(/Марка автомобиля/).count(),await brand.locator('input').first().isVisible());
+          await action(brand.getByText('Применить'));
+          await page.waitForTimeout(400);
           console.log('MODEL',await sheet.locator('input[aria-label="Модель автомобиля"] + svg').count());
           await action(sheet.locator('[aria-label="Модель автомобиля"]'));
           await page.locator('[data-model-picker]').waitFor();
