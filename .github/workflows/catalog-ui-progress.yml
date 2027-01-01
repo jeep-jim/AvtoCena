@@ -26,35 +26,19 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
           unset SSH_PRIVATE_KEY
           ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
+          import subprocess as sp,re,json,collections,time
           from pathlib import Path
-          import subprocess,time,json
-          def cli(*a):return subprocess.check_output(a,text=True).strip()
-          for _ in range(2):
-           for proc in Path('/proc').glob('[0-9]*'):
-            try:
-             if (proc/'comm').read_text().strip()=='curl':
-              args=(proc/'cmdline').read_bytes().decode().split(chr(0))
-              import urllib.parse as url
-              for arg in args:
-               if arg.startswith(('http://127.0.0.1:','https://avtocena.com/')):
-                u=url.urlsplit(arg)
-                print('REQUEST',u.port,u.path[:18],url.parse_qs(u.query).get('market',[''])[0][:10])
-            except OSError:pass
-           apps=json.loads(cli('docker','inspect',*cli('docker','ps','-aq').split()))
-           import re
-           for x in apps:
-            if 'AVTOCENA_RELEASE_SHA=f10960b6af35dccc95206b59ed7a80e90a08d98a' in x['Config']['Env']:
-             raw=subprocess.run(['docker','logs','--tail','90',x['Id']],capture_output=True,text=True)
-             print('EVENTS',re.findall(r'(?i)error: [a-z_0-9 -]{3,60}|[a-zA-Z]+Error|ready in [0-9]+|[A-Z_]{7,40}',raw.stderr+raw.stdout)[-18:])
-             print('STATE',x['RestartCount'],x['State']['OOMKilled'])
-             for bs in x['NetworkSettings']['Ports'].values():
-              for b in bs or []:
-               res=subprocess.run(['curl','--max-time','6','-s','-H','Host: avtocena.com','http://127.0.0.1:'+b['HostPort']+'/api/health'],capture_output=True,text=True)
-               print('RESULT',res.returncode,len(res.stdout),list(json.loads(res.stdout))[:10] if res.stdout.startswith('{') else '')
-           print('APPS',[(x['State']['Status'],x['State']['StartedAt']) for x in apps if 'AVTOCENA_RELEASE_SHA=f10960b6af35dccc95206b59ed7a80e90a08d98a' in x['Config']['Env']])
-           print('LOCK', [line.split()[0] for line in cli('lslocks','-o','COMMAND,PATH').splitlines() if 'avtocena-runtime-change' in line])
-           print('TRANSFER',[p.stat().st_size for p in Path('/var/lib/avtocena-aleado').glob('tmp*/verified.zip')])
-           print('HEALTH',json.loads(subprocess.check_output(['curl','-fsS','--max-time','12','https://avtocena.com/api/health']))['releaseSha'])
-           time.sleep(4)
-          # review 1798805565156
+          def run(*args):return sp.check_output(args,text=True,errors='replace')
+          def route(line):
+           m=re.search(r'(?:GET|POST|HEAD) ([^ ?]+)',line)
+           if not m:return 'unknown'
+           p=m[1]
+           return next((x for x in ['/api/health','/api/catalog/brand-logo','/api/catalog/search','/api/catalog/models','/api/catalog/brand-counts','/api/catalog','/cars/offer','/cars','/_next','/brand-logos','/api/'] if p.startswith(x)),'other')
+          print('CHECK',json.loads(run('curl','-fsS','--max-time','20','https://avtocena.com/api/health'))['releaseSha'])
+          for p in Path('/var/log/nginx').glob('*.log'):
+           rows=run('tail','-n','20000',str(p)).splitlines()
+           errors=[x for x in rows if 'upstream timed out' in x or '" 504 ' in x]
+           if errors: print('CHECK',len(errors),collections.Counter(route(x) for x in errors[-250:]).most_common(),[re.findall(r'\d\d:\d\d:\d\d',x)[:1] for x in errors[-3:]])
+           if 'access' in p.name:print('CHECK',collections.Counter(route(x) for x in rows[-1500:]).most_common())
+          print('CHECK',run('uptime').split('load average:')[-1])
           PY
