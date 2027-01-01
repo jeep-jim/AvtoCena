@@ -253,6 +253,12 @@ try:
        'active':receipt_ref(current_ref,gen['rows']),'rollback':receipt_ref(rollback_ref,prior['rows']),
        'deletionPermitted':False}
  print('CHINA_PUBLICATION_PAIR '+json.dumps(pair,separators=(',',':')),flush=True)
+ # Persist pins, never deletion authority. A missing/stale pair blocks collection.
+ with tempfile.NamedTemporaryFile(mode='w',dir=root,delete=False) as pins:
+  json.dump([[pair[k]['generationId'],pair[k]['generationManifestSha256']] for k in ('active','rollback')],pins)
+  pins.flush()
+  os.fsync(pins.fileno())
+ os.replace(pins.name,root/'.protected-v1.json')
 except (OSError,ValueError,TypeError,KeyError,AssertionError):
  print('CHINA_PUBLICATION_PAIR_UNAVAILABLE predecessor_reference',flush=True)
 time.sleep(60)

@@ -37,4 +37,4 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
           unset SSH_PRIVATE_KEY
-          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' < scripts/operations/china-local-cache.py
+          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 - --apply' < scripts/operations/china-local-cache.py
