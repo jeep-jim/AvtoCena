@@ -1,0 +1,78 @@
+name: Verify isolated historical Aleado snapshot
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/aleado-legacy-cycle-20270101.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Measure allocated blocks and Docker references
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
+          import os,subprocess as sp,json,shutil,sqlite3,fcntl,re,hashlib,stat
+          from pathlib import Path
+          root=Path('/var/lib/avtocena-aleado')
+          old=root/'cycle-1798264977835686281'
+          backup=root/'cycle-1798762623704990191'
+          current=root/'cycle-1798773410822605957'
+          files={'index.sqlite','sales.sqlite','passenger-v2.sqlite','section-times.json'}
+          def run(*args):return sp.check_output(args,text=True).strip()
+          def check():
+           assert root.resolve()==root and set(root.glob('cycle-*'))=={old,backup,current}
+           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+           apps=json.loads(run('docker','inspect',*run('docker','ps','-aq').split()))
+           app,=[c for c in apps if c['State']['Running'] and any(b['HostPort']==port for bs in c['NetworkSettings']['Ports'].values() for b in bs or [])]
+           mounts={m['Destination']:Path(m['Source']) for m in app['Mounts']}
+           for dest,src in [('current','index'),('sales','sales')]:
+            assert mounts['/run/avtocena-japan/'+dest+'.sqlite']==current/(src+'.sqlite')
+           assert json.loads(run('curl','-fsS','--max-time','10','-H','Host: avtocena.com','http://127.0.0.1:'+port+'/api/health'))['ok']
+           for c in apps:
+            for m in c['Mounts']:
+             if m.get('Source'):
+              p=Path(m['Source']).resolve()
+              assert p!=old and old not in p.parents and p not in old.parents
+           assert str(old) not in Path('/proc/self/mountinfo').read_text()
+           for proc in Path('/proc').glob('[0-9]*'):
+            try:
+             assert str(old) not in (proc/'maps').read_text()
+             for fd in [proc/'cwd',proc/'root',*(proc/'fd').iterdir()]:
+              try:assert not os.readlink(fd).startswith(str(old))
+              except FileNotFoundError:pass
+            except (FileNotFoundError,ProcessLookupError):pass
+           for p in root.rglob('*'):
+            if p.is_symlink():assert p.resolve()!=old and old not in p.resolve().parents
+           for d in [old,backup,current]:
+            assert d.resolve()==d and not d.is_mount() and {p.name for p in d.iterdir()}==files.union({'.managed'} if d!=old else set())
+            for p in d.iterdir():
+             s=p.lstat()
+             assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_dev==root.stat().st_dev
+           print('CHECK references clear, live healthy',flush=True)
+          lock=(root/'import.lock').open('rb')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          check()
+          for d in [old,backup,current]:
+           t=json.loads((d/'section-times.json').read_bytes())
+           print('CYCLE',d.name,t.get('sold'),t.get('trades'),sum(p.stat().st_blocks*512 for p in d.iterdir()),flush=True)
+           for n in sorted(files-{'section-times.json'}):
+            db=sqlite3.connect((d/n).as_uri()+'?mode=ro&immutable=1',uri=True)
+            schema=db.execute("select name from sqlite_master where type='table' order by name").fetchall()
+            print('DB',n,hashlib.sha256(repr(schema).encode()).hexdigest()[:12],[x for x, in schema if re.fullmatch('[a-zA-Z0-9_]+',x)][:20],flush=True)
+            db.close()
+          PY
