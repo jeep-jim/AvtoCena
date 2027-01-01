@@ -1,7 +1,7 @@
-name: Build verified calendar pricing web image
+name: Build verified catalog interface web image
 on:
   push:
-    branches: [pricing/catalog-calendar-20261230]
+    branches: [interface/catalog-reviewed-20270101]
     paths: [.github/workflows/catalog-calendar-image.yml]
 permissions:
   contents: read
@@ -22,12 +22,14 @@ jobs:
         with:
           persist-credentials: false
           path: runtime
-          ref: 403e9b17ac3000c6e51e76159beb64a2fcfd92e5
-          fetch-depth: 12
+          ref: 1bad3ff215ec0f89c5feabf5466bc424c104dc36
+          fetch-depth: 35
       - working-directory: runtime
         run: |
-          test "$(git rev-parse HEAD)" = 403e9b17ac3000c6e51e76159beb64a2fcfd92e5
-          test "$(git rev-parse HEAD^{tree})" = e3f0006232f61550f0c1448010932e5852650b8d
+          test "$(git rev-parse HEAD)" = 1bad3ff215ec0f89c5feabf5466bc424c104dc36
+          git diff --name-only ed705c238838cd78473a47dea10e0c54c72ee53b HEAD | grep -Ev "^apps/web/(app/|components/|public/brand-logos/local/)" > /tmp/unexpected || true
+          test ! -s /tmp/unexpected
+          echo TREE=$(git rev-parse HEAD^{tree})
           npm ci --ignore-scripts --no-audit --no-fund
           node --import tsx --test tests/russia-customs.test.ts
           git grep -n 'calculateRussiaCustomsForIndividual' -- apps/web/lib | cut -c1-140 | head -40
@@ -49,7 +51,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: catalog-year-403e9b17
+          name: catalog-ui-1bad3ff2
           retention-days: 3
           if-no-files-found: error
           path: |
