@@ -1,0 +1,307 @@
+name: Activate verified catalog interface with retained mounts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/catalog-filters-activate-20270101.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: regcloud-production-release
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/operations/regcloud-staging-known-hosts
+            .github/workflows/catalog-filters-activate-20270101.yml
+            scripts/catalog-next/web-readers.mjs
+            scripts/catalog-next/web-readers.json
+          sparse-checkout-cone-mode: false
+      - name: Require reviewed reader before touching the serving host
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {contract,compatible} from './scripts/catalog-next/web-readers.mjs';
+          const flow=readFileSync('.github/workflows/catalog-filters-activate-20270101.yml','utf8');
+          const pins=[...flow.matchAll(/^ +sha='([0-9a-f]{40})'$/gm)].map(m=>m[1]);
+          if (pins.length!==2 || pins[0]!==pins[1] || ![contract,...compatible].includes(pins[0]))
+            throw Error('Unreviewed release: validate the reader and register it before activation');
+          console.log('Reviewed web reader:',pins[0]);
+          JS
+      - name: Check whether this revision is already live
+        id: current
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          import signal
+          signal.alarm(600)
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          signal.alarm(0)
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          sha='f10960b6af35dccc95206b59ed7a80e90a08d98a'
+          def health():
+           raw=sp.check_output(['curl','-fsS','--retry','2','--retry-delay','4','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
+           data=json.loads(raw)
+           assert data['ok'] and 'AVTOCENA_RELEASE_SHA='+data['releaseSha'] in app['Config']['Env']
+           assert conf.read_text()==old
+           return data['releaseSha']
+          live=health()
+          print('LIVE',port,live,flush=True)
+          print('already_live='+str(live==sha).lower())
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null | tee "$RUNNER_TEMP/live.txt"
+          grep -Ex 'already_live=(true|false)' "$RUNNER_TEMP/live.txt" >> "$GITHUB_OUTPUT"
+      - name: Download exact verified web artifact
+        if: steps.current.outputs.already_live == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api=repos/jeep-jim/AvtoCena/actions/runs/53142521288
+          for k in {1..100}; do
+            gh api "$api" > "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="61da474b4834dc8fd8a4ec507a709014e42ef68d" and .head_branch=="interface/fast-filters-0101-1" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
+            sleep 15
+          done
+          jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
+          gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="catalog-ui-f10960b6" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$id" == 18401649861 && "$digest" == sha256:a79c7c48cdbd2db1dd22dec5d94693b5906f7e680347bf14b95598e3acb068c6 ]]
+          gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
+          echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
+          echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
+      - name: Activate catalog UI with unchanged data mounts and validate markets
+        if: steps.current.outputs.already_live == 'false'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          import signal
+          signal.alarm(600)
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          signal.alarm(0)
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          root=Path('/var/lib/avtocena-aleado')
+          src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
+          assert src.parent.parent==root and src.name=='index.sqlite'
+          h=app['HostConfig']
+          import sys,zipfile,tarfile
+          assert shutil.disk_usage(root).free>20*1024**3
+          sha='f10960b6af35dccc95206b59ed7a80e90a08d98a'
+          def get(p,path,page=False):
+           args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
+           if p:url='http://127.0.0.1:'+str(p)
+           else:
+            url='https://avtocena.com'
+            args+=['--resolve','avtocena.com:443:127.0.0.1']
+           t=time.monotonic()
+           raw=sp.check_output(args+['-L',url+path])
+           if page:
+            html=raw.decode()
+            print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
+            return html
+           return json.loads(raw)
+          import sqlite3,statistics
+          candidate=src.parent
+          for file in ['index.sqlite','sales.sqlite','passenger-v2.sqlite']:
+           assert not candidate.is_symlink() and (candidate/file).is_file() and not (candidate/file).is_symlink()
+          index=sqlite3.connect((candidate/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
+          reference=[row[0] for row in index.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25' order by yen")]
+          print('DECEMBER_SAMPLE',len(reference),flush=True)
+          index.close()
+          def verify(p):
+           health=get(p,'/api/health')
+           assert health['ok'] and health['releaseSha']==sha and health['calculationVersion']==env['AVTOCENA_CALCULATION_VERSION']
+           for market in ['china','korea','europe','georgia','uae','japan&stock=green','japan&stock=auction','japan&stock=trades']:
+            url='/api/catalog/search?market='+market
+            prior=get(int(port),url)
+            result=get(p,url)
+            print('PARITY',p,market,prior.get('total'),result.get('total'),flush=True)
+            assert prior['total']==result['total']
+            assert result['items'] or market.endswith('trades') and not prior['items']
+            for data in (prior,result):
+             assert data.get('ok',True)
+            def sample(data):
+             return [(o['id'],o.get('totalRub'),o.get('driveLabel')) for o in data['items'][:5]]
+            assert sample(prior)==sample(result)
+           page=get(p,'/cars?city=novokuznetsk',True)
+           assert 'Каталог автомобилей' in page and 'Новокузнецк' in page
+           for theme in ['light','dark']:
+            raw=sp.check_output(['curl','-fsS','--max-time','10','http://127.0.0.1:'+str(p or newport)+'/brand-logos/local/'+theme+'/arcfox.png'])
+            assert raw.startswith(bytes.fromhex('89504e47'))
+          assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
+          with tempfile.TemporaryDirectory(dir=root) as tmp:
+           d=Path(tmp)
+           archive=d/'verified.zip'
+           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
+           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='WEB_FILE_DIGEST'
+           with zipfile.ZipFile(archive) as z:
+            image=z.read('image.id').decode().strip()
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
+            assert json.loads(z.read('release.json'))['tree']=='f601be8b17633e00115c7cc0302c92da0572fea7'
+            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
+            z.extract('web.tar.gz',d)
+           with tarfile.open(d/'web.tar.gz') as t:
+            manifest=json.load(t.extractfile('manifest.json'))
+            assert len(manifest)==1 and not manifest[0].get('RepoTags')
+            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
+           import re
+           loaded=docker('load','-i',str(d/'web.tar.gz'))
+           print('aleado_load',loaded[-200:],flush=True)
+           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
+           if ids and ids!=[image]:
+            assert len(ids)==1
+            with tarfile.open(d/'web.tar.gz') as t:
+             index=json.load(t.extractfile('index.json'))
+             def check(digest):
+              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
+              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
+              assert hashlib.sha256(raw).hexdigest()==digest[7:]
+              m=json.loads(raw)
+              if 'config' in m:return m['config']['digest']==image
+              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
+             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
+            image=ids[0]
+          print("MEM",next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),len(app['Mounts']),flush=True)
+          print("WEB",[(c['Name'],c['HostConfig']['Memory'],c['State']['Status']) for c in apps if 'avtocena' in c['Name']],flush=True)
+          assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
+          assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
+          live=get(None,'/api/health')['releaseSha']
+          assert live=='1bad3ff215ec0f89c5feabf5466bc424c104dc36' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
+          print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
+          assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+          env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
+          assert env['CATALOG_CHINA_LOCAL_RUNTIME_SHA']=='c867fbba0115baa8b4013ad40999cc782713e62e'
+          assert env['AVTOCENA_CALCULATION_VERSION']=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
+          env.update(AVTOCENA_RELEASE_SHA=sha)
+          assert all('\n' not in v and '\r' not in v for v in env.values())
+          assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(candidate/'sales.sqlite') for m in app['Mounts'])
+          binds=[]
+          assert len(h['Binds'])==len(app['Mounts'])
+          for b in h['Binds']:
+           binds+=['-v',b]
+          for k,v in app['Config']['Labels'].items():
+           if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+          for p in range(3001,3011):
+           with socket.socket() as s:
+            try:s.bind(('127.0.0.1',p));break
+            except OSError:pass
+          else:raise RuntimeError('slot')
+          cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
+          switched=False
+          def apply(body):
+           tmp=conf.with_suffix('.aleado-tmp')
+           tmp.write_text(body)
+           shutil.copymode(conf,tmp)
+           os.replace(tmp,conf)
+           sp.check_call(['nginx','-t'])
+           sp.check_call(['systemctl','reload','nginx'])
+          try:
+           copies=json.loads(docker('inspect',cid))[0]
+           assert sorted(copies['HostConfig']['Binds'])==sorted(h['Binds'])
+           assert sorted((m['Source'],m['Destination'],m['RW']) for m in copies['Mounts'])==sorted((m['Source'],m['Destination'],m['RW']) for m in app['Mounts'])
+           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+           f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
+           with tempfile.TemporaryDirectory(dir=root) as d:
+            dest=Path(d)/f
+            dest.parent.mkdir(parents=True)
+            docker('cp',app['Id']+':/app/data/'+f,str(dest))
+            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
+            docker('cp',d+'/.' ,cid+':/app/data/')
+           docker('start',cid)
+           print('START',p,flush=True)
+           for i in range(330):
+            time.sleep(3)
+            assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
+            if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
+           newport=p
+           verify(p)
+           def fee_label_check(target):
+            item=get(target,'/api/catalog/search?market=europe')['items'][0]
+            page=get(target,'/cars/offer/'+item['id']+'?market=europe',True)
+            assert 'Структура цены' in page
+            print("BMW_LABEL",target,"Утилизационный сбор" in page,"Утилизационный сбор · 2027" in page,"4379800" in page,flush=True)
+            assert "Утилизационный сбор · 2027" not in page
+           fee_label_check(p)
+           for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
+            v=get(p,'/api/catalog/search?market='+m)
+            print('OTHER',m,len(v.get('items',[])),flush=True)
+            assert v.get('items')
+           assert conf.read_text()==old
+           new=old.replace('proxy_pass http://127.0.0.1:'+port+';',f'proxy_pass http://127.0.0.1:{p};')
+           assert new!=old
+           (root/('nginx-before-'+cid[:12])).write_text(old)
+           docker('update','--restart','unless-stopped',cid)
+           switched=True
+           apply(new)
+           time.sleep(3)
+           verify(None)
+           fee_label_check(None)
+           time.sleep(60)
+           assert get(None,'/api/health')['releaseSha']==sha and conf.read_text()==new
+           print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
+          except BaseException:
+           if switched:
+            assert conf.read_text() in (new,old)
+            apply(old)
+            time.sleep(3)
+           if switched:docker('rm','-f',cid)
+           else:docker('rm','-f',cid)
+           raise
+          # Retain the previous container for rollback but release its database file descriptors after drain.
+          if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
+           docker('stop','-t','30',app['Id'])
+           print('DRAINED',live,flush=True)
+          else:print('DRAIN_PENDING',live,flush=True)
+          PY
+          sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+
