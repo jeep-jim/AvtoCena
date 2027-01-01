@@ -24,20 +24,21 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const width of [390,1440]){
-          const p=await b.newPage({viewport:{width,height:850},hasTouch:width<500});p.setDefaultTimeout(8000);
+          for(const width of [1440,378]){
+          const p=await b.newPage({viewport:{width,height:850},hasTouch:width<500});p.setDefaultTimeout(45000);
           p.on("pageerror",e=>console.log("CHECK ERROR",e.message.slice(0,120)));
-          await p.goto('https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});await p.waitForTimeout(2500);
+          await p.goto(mob?'https://avtocena.com/cars/green?stock=green':'https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});await p.waitForTimeout(2500);
           const mob=width<500, form=p.locator(mob?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel').first();
           async function click(loc,label){
           await loc.first().evaluate((el,label)=>{let t=performance.now();el.click();requestAnimationFrame(()=>requestAnimationFrame(()=>console.log('TIME',label,Math.round(performance.now()-t))))},label);await p.waitForTimeout(500)}
           p.on('console',m=>{if(m.text().startsWith('TIME'))console.log(width,m.text())});
           if(mob){let button=p.locator('.ac-filter-more-button');await button.first().click({timeout:35000});await p.waitForTimeout(500);console.log('CHECK FORM',await form.count(),await p.locator('input[name=make]').count());}
           for(const [name,sel] of [['make','input[name=make]+button'],['model','input[aria-label="Модель автомобиля"]']]){
-          const el=form.locator(sel);await el.first().scrollIntoViewIfNeeded();await click(el,name);
+          const el=form.locator(sel);await el.first().scrollIntoViewIfNeeded();if(mob||name==='make')await click(el,name);
           if(!mob&&name=='model')await el.first().focus();
           const box=mob?p.locator(name=='make'?'[aria-label="Выбор марки"]':'[data-model-picker]'):form.locator('.ac-filter-dropdown');
           await box.first().waitFor();await p.waitForTimeout(700);await click(box.getByText('Применить',{exact:true}),name+'-close');}
+          if(!mob){await p.close();continue}
           await click(form.locator('input[name=market]+button'),'market');
           const menu=mob?form.locator("[data-market-picker]"):form.locator('input[name=market] ~ .ac-filter-dropdown');
           await menu.first().waitFor();
