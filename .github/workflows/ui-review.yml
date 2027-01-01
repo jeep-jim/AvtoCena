@@ -24,9 +24,15 @@ jobs:
           gh='https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/'
           data=json.loads(get(gh+'data.json'))
           cn=get('https://www.autohome.com.cn/grade/carhtml/A.html').decode('gb18030','ignore')
+          import concurrent.futures
+          def collect(letter):
+           try:
+            s=get('https://www.autohome.com.cn/grade/carhtml/'+letter+'.html').decode('utf8')
+            return {name:'https:'+src for src,name in re.findall(r'<dt>.*?<img[^>]+src="(//[^"]+)".*?<div><a[^>]+>([^<]+)</a></div></dt>',s,re.S)}
+           except Exception:return {}
+          logos={}
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
+           for group in pool.map(collect,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'):logos.update(group)
           
-          print('EX',str(data[0])[:520])
-          print('NAMES',' '.join(x['slug'] for x in data if re.search('dong|chin|feng|aeol|leyland|ashok|aish|chery|baic|w.motor|huan|jiy|ling|zh|geely|ducati|hant|foton|faw|forth|stell|lux|gac|hyper|denz|kaic|leop|meng|qian|sky|xiao|yud|zeek|fang|voy|fire|bisu|jcb|piagg',x['slug'])))
-          print('CN',cn[:500].replace('\n',''))
-          print('INDEX',' '.join(re.findall(r'<dt.*?<strong>.*?>([^<>]+)</a>',cn,re.S))[:250])
+          print('LOGOS',len(logos),' '.join(sorted(logos)))
           PY
