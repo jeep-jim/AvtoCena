@@ -41,17 +41,28 @@ jobs:
           def safe(p):
            return p.name if re.fullmatch(r'gen_[a-z]+_[0-9]+_[0-9]+|catalog-[a-z]+|avtocena-[a-z-]+|containerd|docker|releases|generations|cache|log|www|lib|tmp|opt|usr|var|root|srv|data|storage|backups|overlay2|buildkit|journal|apt|archives|sales.sqlite|current.sqlite|passenger-v2.sqlite',p.name) else ident(p)
           out('DISK',*shutil.disk_usage('/'))
-          for c in cs:out('CONTAINER',c['Id'][:9],c['State']['Status'],c['Image'][7:17],c['Created'][:16],[(safe(Path(m['Source']))) for m in c['Mounts'] if 'gen_' in m['Source']])
-          for base in ['/opt','/var/lib','/var/cache','/var/log','/var/www','/tmp','/opt/avtocena','/opt/avtocena/releases','/var/lib/avtocena-china-verified']:
-           if not Path(base).is_dir():continue
-           for size,p in sorted(du(base),reverse=True):
-            if size<40000000 or p==Path(base):continue
-            out('DIR',base,safe(p),size,refs(p),int((time.time()-p.stat().st_mtime)/3600))
-            if base in ('/opt/avtocena/releases','/var/lib','/opt/avtocena','/opt') and (base!='/var/lib' or p.name.startswith('avtocena')) and p.name not in ['avtocena','releases','avtocena-china-verified']:
-             for n,q in sorted(du(p,2),reverse=True)[:18]:
-              if n>90000000 and q!=p:out('SUB',safe(p),safe(q),n,refs(q))
-            if p.name.startswith('gen_china_'):out('GEN',p.name,(p/'.verified').is_file(),(p/'.china-managed').is_file())
-          for line in run('docker','system','df','--format','{{json .}}').splitlines():out('DOCKER',line)
-          out('IMAGES',[(x['Id'][7:17],x['Size'],sum(c['Image']==x['Id'] for c in cs)) for x in json.loads(run('docker','image','inspect',*set(run('docker','images','-aq').split())))])
+          opened=set()
+          for proc in Path('/proc').glob('[0-9]*'):
+           try:
+            for x in [proc/'cwd',*(proc/'fd').iterdir()]:
+             try:opened.add(os.readlink(x))
+             except OSError:pass
+            for line in (proc/'maps').read_text().splitlines():
+             fields=line.split(None,5)
+             if len(fields)==6:opened.add(fields[5])
+           except OSError:pass
+          for base in ['/var/lib/avtocena-china-verified','/opt/avtocena/catalog-green/generations','/var/lib/avtocena-aleado','/opt/avtocena/releases']:
+           for p in Path(base).glob('*'):
+            if p.is_symlink() or not p.is_dir():continue
+            if base.endswith('releases') and ident(p)!='dfa45f38bb':continue
+            size=du(p,0)[0][0]
+            if size<1000000:continue
+            fs=[f for f in p.rglob('*') if f.is_file() and not f.is_symlink()]
+            out('PATH',safe(p),size,'refs',len(refs(p)),'open',sum(x.startswith(str(p)+'/') or x==str(p) for x in opened),'symlinks',sum(x.is_symlink() for x in p.rglob('*')),'links',sum(f.stat().st_nlink>1 for f in fs),'ageHours',int((time.time()-max([f.stat().st_mtime for f in fs]+[p.stat().st_mtime]))/3600))
+            if p.name.startswith('gen_china_'):
+             d=json.loads((p/'GENERATION.json').read_text())
+             out('GEN',p.name,d['rows'],d['source']['sourceObservedAt'],d['generationId']==p.name)
+            if base.endswith('aleado'):out('JAPAN',safe(p),bool(re.fullmatch('cycle-[0-9]+',p.name)),(p/'.managed').is_file())
+            if base.endswith('releases'):out('OLD',len(list(p.rglob('ACCEPTED.json'))),len(list(p.rglob('ROLLED_BACK.json'))))
           out('STABLE',sorted(c['Id'] for c in cs)==sorted(c['Id'] for c in mounts()))
           PY
