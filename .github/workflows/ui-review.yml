@@ -18,5 +18,7 @@ jobs:
             tests
             .github
       - run: |
-          git grep -lE 'Выбирайте по важности|Найти марку|Не выбирать город|Автобот|Любая модель|Модель автомобиля|Все рынки|Передний привод|Больше пробег' -- 'apps/web/*.tsx' 'apps/web/*.ts' | head -90
-          git ls-files | grep -Ei 'brand.*logo|logo.*brand|make.*logo|autobot|catalog.*css|\.github/workflows/.*(web|ui|release|deploy)' | grep -v public | head -100
+          git grep -lE 'driveLabel|driveType|offer.drive|item.drive|CatalogSortSelect|autobot:|autobot-|Челябинск' -- 'apps/web/*.tsx' | grep -v crm | head -50
+          git ls-files apps/web | grep -Ei 'brand.*logo|logo.*brand|make.*logo|catalog.*css' | grep -v public | tail -42
+          git ls-files .github/workflows | grep -Ei 'reader|presentation|surface|interface|runtime-update'
+          git ls-files apps/web/public | grep -iE 'brand|logo' | cut -d/ -f4-5 |sort|uniq -c|sort -rn|head
