@@ -18,7 +18,7 @@ jobs:
             tests
             .github
       - run: |
-          git grep -l 'avtocena-runtime-change.lock\|web-readers.mjs\|web-readers.json' -- .github/workflows | tail -50
-          git grep -n -E 'Марка автомобиля|Модель автомобиля|ac-catalog-sticky|data-model-picker' -- 'apps/web/*.css' 'apps/web/*.tsx' | cut -c1-180 | head -65
-          git ls-files apps/web/public/brand-logos/local/dark | sed 's@.*/@@;s/.png//'|xargs
-          git ls-files scripts | grep -Ei 'brand|logo|web-.*(release|activate|switch)|deploy-web' | tail -40
+          git grep -lE 'Марка автомобиля|Закрыть список марок|ac-brand-options|data-model-picker' -- apps/web scripts .github/workflows | head -50
+          git ls-files .github/workflows |grep -E 'fee|calendar|label|style'
+          curl -fsS https://avtocena.com/api/health | jq -r .releaseSha
+          curl -fsS https://avtocena.com/cars | python -c 'import re,sys;print([x[:110] for x in re.findall(r"<(?:style|script) [^>]*",sys.stdin.read()) if "id=" in x or ".js" in x and "chunks" not in x][:40])'
