@@ -246,7 +246,7 @@ export function VehicleModelSearch({
   const sourceMarket=new URLSearchParams(contextQuery||'').get('market')||'';
   const japaneseAuctions=contextual&&sourceMarket==='japan'&&sourceStock!=='green';
   const supplierKey=JSON.stringify([sourceMarket,sourceStock,make,Boolean(sourceItems)]);
-  const supplierSearches=supplierResult.key===supplierKey?supplierResult.searches:[];
+  const supplierSearches=useMemo(()=>supplierResult.key===supplierKey?supplierResult.searches:[],[supplierKey,supplierResult]);
   const scope=contextual?inventoryScope(sourceMarket,sourceStock):'';
   const inventoryKey=JSON.stringify([scope||sourceMarket,make]);
   const [loadedKey,setLoadedKey]=useState('');
@@ -264,6 +264,7 @@ export function VehicleModelSearch({
   },[scope,open,sourceItems,loadedKey,inventoryKey,inventory,make,contextual,japaneseAuctions,sourceMarket]);
   const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,allowSingleLetter:true,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
   const ungrouped=useMemo(()=>{
+    if(contextual&&multiple&&!open)return [];
     // A Japanese auction option must come from this source's directory or an
     // actual visible auction row. Encyclopedia/stock names are not availability.
     if(japaneseAuctions)return japanSourceModelOptions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(sourceSearch?.(searchQuery,make)||[])]);
@@ -274,7 +275,7 @@ export function VehicleModelSearch({
     // A typed family must expose its distinct model names, including Cross/L
     // variants. The merge above already removes normalized-equal duplicates.
     return contextual&&!searchQuery.trim()?groupFilterModels(merged):merged;
-  },[scope,inventoryKey,loadedKey,marketSearch,sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
+  },[open,multiple,scope,inventoryKey,loadedKey,marketSearch,sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
   const candidates=useMemo(()=>{
     const rows=uniqueOptions(ungrouped);
     if(!contextual)return rows;
@@ -478,10 +479,15 @@ export function VehicleModelSearch({
     return catalogTypedModelSelection(query,items,multiple,directoryComplete,multiple?selectedModels:[]).make;
   };
   const applyTypedModel = () => {
+    if(multiple&&(!query.trim()||query===value.split("|").filter(Boolean).join(", "))){
+      setOpen(false);
+      input.current?.blur();dialogInput.current?.blur();
+      return;
+    }
     const typed=typedSelection();
     const next=mobile&&multiple?[...new Set([...selectedModels,...typed.split("|").filter(Boolean)])].join("|"):typed;
     if(!make){const inferred=typedMake(next);if(inferred)onMakeChange?.(inferred);}
-    onValueChange?.(next);
+    if(next!==value)onValueChange?.(next);
     setQuery(multiple ? next.split("|").join(", ") : next);
     setOpen(false);
     input.current?.blur();dialogInput.current?.blur();

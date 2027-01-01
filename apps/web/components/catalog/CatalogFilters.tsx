@@ -128,7 +128,14 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
-  useDropdown(open, root, close);
+  const [slot,setSlot]=useState<HTMLElement|null>(null);
+  useDropdown(open&&!slot,root,close);
+  useLayoutEffect(()=>{
+    if(!open||!slot)return;
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.stopImmediatePropagation();close()}};
+    window.addEventListener('keydown',escape,true);
+    return()=>window.removeEventListener('keydown',escape,true);
+  },[open,slot]);
   const multiple=["salePeriod","market","bodyType","transmission","fuel","drive"].includes(name);
   const selected=filterSelections(value);
   const active=options.find(item=>item.value===value);
@@ -141,8 +148,11 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   const title=multiple&&selected.length?selected.map(v=>options.find(o=>o.value===v)?.label||v).join(", "):active?.label||placeholder;
   return <div ref={root} className={`relative min-w-0 ${open ? "z-[220]" : "z-0"} ${className}`}>
     <input type="hidden" name={name} value={value} />
-    <button type="button" onClick={() => setOpen((current) => !current)} className={`${name === "auctionGrade" && value ? `ac-japan-badge ${auctionGradeColorClass(value)}` : "ac-filter-control"} flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black`} aria-label={title} aria-expanded={open}><span className="flex min-w-0 items-center gap-2 truncate">{name==="market"&&value&&selected.length===1&&<span aria-hidden="true"><CatalogMarketFlag market={value==="trades"||value==="green"?"japan":value} className="h-4 w-6 shrink-0"/></span>}{!(name==="market"&&value&&selected.length===1)&&<CatalogFilterIcon name={name}/>}<span className="truncate">{!value?({bodyType:"Кузов",transmission:"КПП",fuel:"Топливо",drive:"Привод"}[name]||title):title}</span></span><Chevron open={open} /></button>
-    {open ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"><div className="ac-filter-choices ac-hide-scrollbar max-h-64 overflow-y-auto">{options.map((item) => <button key={item.value || "any"} type="button" onClick={() => choose(item.value)} aria-label={item.label} aria-pressed={chosen(item.value)} className={`ac-filter-option flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold ${chosen(item.value) ? "is-active" : ""}`}><span className="flex items-center gap-2">{name==="market"&&item.value&&<span aria-hidden="true"><CatalogMarketFlag market={item.value==="trades"||item.value==="green"?"japan":item.value} className="h-4 w-6 shrink-0"/></span>}{item.label}</span><span className="flex items-center gap-1">{name==="drive"&&item.value&&<small className="whitespace-nowrap">{item.value==="awd"?"4 WD":"2 WD"}</small>}{chosen(item.value) ? <span>✓</span> : null}</span></button>)}</div></div> : null}
+    <button type="button" onClick={() => {if(name==="market")setSlot(root.current?.closest("form")?.querySelector<HTMLElement>('[data-market-slot]')??null);setOpen(current=>!current)}} className={`${name === "auctionGrade" && value ? `ac-japan-badge ${auctionGradeColorClass(value)}` : "ac-filter-control"} flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black`} aria-label={title} aria-expanded={open}><span className="flex min-w-0 items-center gap-2 truncate">{name==="market"&&value&&selected.length===1&&<span aria-hidden="true"><CatalogMarketFlag market={value==="trades"||value==="green"?"japan":value} className="h-4 w-6 shrink-0"/></span>}{!(name==="market"&&value&&selected.length===1)&&<CatalogFilterIcon name={name}/>}<span className="truncate">{!value?({bodyType:"Кузов",transmission:"КПП",fuel:"Топливо",drive:"Привод"}[name]||title):title}</span></span><Chevron open={open} /></button>
+    {open && slot ? createPortal(<div data-market-picker className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="ac-filter-choices ac-hide-scrollbar grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain" style={{gridAutoRows:"minmax(40px,1fr)"}}>{options.map((item) => <button key={item.value || "any"} type="button" onClick={() => choose(item.value)} aria-label={item.label} aria-pressed={chosen(item.value)} className={`ac-filter-option flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold ${chosen(item.value) ? "is-active" : ""}`}><span className="flex items-center gap-2">{name==="market"&&item.value&&<span aria-hidden="true"><CatalogMarketFlag market={item.value==="trades"||item.value==="green"?"japan":item.value} className="h-4 w-6 shrink-0"/></span>}{item.label}</span><span className="flex items-center gap-1">{name==="drive"&&item.value&&<small className="whitespace-nowrap">{item.value==="awd"?"4 WD":"2 WD"}</small>}{chosen(item.value) ? <span>✓</span> : null}</span></button>)}</div>
+      <button type="button" className="min-h-10 shrink-0 rounded-xl bg-[var(--ac-surface-2)] text-sm font-bold" onClick={close}>Свернуть</button>
+    </div>,slot) : open ? <div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"><div className="ac-filter-choices ac-hide-scrollbar max-h-64 overflow-y-auto">{options.map((item) => <button key={item.value || "any"} type="button" onClick={() => choose(item.value)} aria-label={item.label} aria-pressed={chosen(item.value)} className={`ac-filter-option flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold ${chosen(item.value) ? "is-active" : ""}`}><span className="flex items-center gap-2">{name==="market"&&item.value&&<span aria-hidden="true"><CatalogMarketFlag market={item.value==="trades"||item.value==="green"?"japan":item.value} className="h-4 w-6 shrink-0"/></span>}{item.label}</span><span className="flex items-center gap-1">{name==="drive"&&item.value&&<small className="whitespace-nowrap">{item.value==="awd"?"4 WD":"2 WD"}</small>}{chosen(item.value) ? <span>✓</span> : null}</span></button>)}</div></div> : null}
   </div>;
 }
 
@@ -493,6 +503,15 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   const panel=useRef<HTMLFormElement>(null);
   const [choosing,setChoosing]=useState(false);
+  const [marketEpoch,refreshMarket]=useState(0);
+  const marketSlot=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const slot=marketSlot.current;
+    if(!slot||!mobileOpen)return;
+    const watcher=new MutationObserver(()=>refreshMarket(n=>n+1));
+    watcher.observe(slot,{childList:true});
+    return()=>watcher.disconnect();
+  },[mobileOpen]);
   useLayoutEffect(()=>{
     const form=panel.current;
     if(!form)return;
@@ -504,7 +523,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   },[]);
   useEffect(() => {
     // Commit a group of choices together when its menu closes.
-    if(choosing&&!mobileOpen)return;
+    if(choosing&&!mobileOpen || mobileOpen&&document.querySelector("[data-market-picker]"))return;
     const nextInitial = draftFromInitial(initial);
     const initialSorting = initialSort(initial.sort || "");
     const serverQuery = catalogQuery(nextInitial, initialSorting.key, initialSorting.direction);
@@ -530,9 +549,9 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
       if (onlyAwdChanged) setDrivePreview({formKey,city});
       startTransition(()=>router.push(href, { scroll: false }));
     // Let a chassis/lot/frame number be typed before spending supplier requests.
-    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly || onlyAwdChanged ? 0 : 90);
+    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly || onlyAwdChanged || !mobileOpen ? 0 : 60);
     return () => window.clearTimeout(timer);
-  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen, onlyAwdChanged, choosing]);
+  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen, onlyAwdChanged, choosing,marketEpoch]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
@@ -744,6 +763,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
     {mobileOpen ? createPortal(<div className="ac-mobile-filter-backdrop fixed inset-0 z-[10040] flex items-end bg-black/65 lg:hidden" onClick={() => setMobileOpen(false)}><form data-no-route-loader="true" data-catalog-filter-scope={disclosureScope} aria-busy={updating} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} role="dialog" aria-modal="true" aria-label="Фильтры каталога" className="ac-mobile-filter-sheet flex w-full max-h-[91dvh] flex-col overflow-hidden rounded-t-[30px] bg-[var(--ac-surface)] text-[var(--ac-text)]" onClick={(event) => event.stopPropagation()}>
       <div className="ac-mobile-filter-header shrink-0 px-4 pt-1"><div className="mx-auto h-1 w-10 rounded-full bg-[var(--ac-muted)]/35" /><div className="flex items-center justify-between gap-2 py-2"><div className="min-w-0 flex items-center gap-2" role="status" aria-live="polite" aria-busy={updating}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><span className="text-sm font-normal tabular-nums"><span data-catalog-filter-count-label>{countLabel}</span></span></div><button type="button" data-ac-react-close="1" data-ac-mobile-close="1" onClick={() => setMobileOpen(false)} className="ac-mobile-filter-collapse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ac-muted)]" aria-label="Свернуть фильтры" title="Свернуть фильтры"><Chevron /></button></div></div>
+      <div data-market-slot ref={marketSlot} />
       <div className="ac-hide-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         <section className="ac-mobile-filter-section"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></section>
         {chips.length ? <section className="mb-4"><div className="mb-2 text-[10px] font-black normal-case tracking-normal text-[var(--ac-muted)]">Выбрано</div><FilterChips chips={chips} onRemove={removeFilter} compact /></section> : null}
