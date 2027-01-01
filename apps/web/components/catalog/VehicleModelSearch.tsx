@@ -544,7 +544,7 @@ export function VehicleModelSearch({
       onFocus={() => {if(mobile&&multiple)setQuery("");setOpen(true);}}
       onBlur={(event) => {
         if (!closingWithoutApply.current && !mobile && multiple && !root.current?.contains(event.relatedTarget as Node)) applyTypedModel();
-      className={inputClassName} style={multiple?{paddingRight:42}:undefined}
+      }}
       onChange={(event) => {
         setQuery(event.target.value);
         if (!multiple) onValueChange?.(event.target.value);
@@ -562,7 +562,7 @@ export function VehicleModelSearch({
         }else if (exact) choose(exact, true);
         else { setOpen(false); input.current?.blur(); submitRef.current?.({make, model:japaneseAuctions?query.trim():clean(query)}); }
       }}
-      className={inputClassName}
+      className={inputClassName} style={multiple?{paddingRight:42}:undefined}
       required={required}
       aria-label="Модель автомобиля"
       aria-expanded={open}
