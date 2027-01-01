@@ -28,7 +28,11 @@ jobs:
           ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
           from pathlib import Path
           import subprocess,time,json
+          def cli(*a):return subprocess.check_output(a,text=True).strip()
           for _ in range(2):
+           apps=json.loads(cli('docker','inspect',*cli('docker','ps','-aq').split()))
+           print('APPS',[(x['State']['Status'],x['State']['StartedAt']) for x in apps if 'AVTOCENA_RELEASE_SHA=1bad3ff215ec0f89c5feabf5466bc424c104dc36' in x['Config']['Env']])
+           print('LOCK', [line.split()[0] for line in cli('lslocks','-o','COMMAND,PATH').splitlines() if 'avtocena-runtime-change' in line])
            print('TRANSFER',[p.stat().st_size for p in Path('/var/lib/avtocena-aleado').glob('tmp*/verified.zip')])
            print('HEALTH',json.loads(subprocess.check_output(['curl','-fsS','--max-time','12','https://avtocena.com/api/health']))['releaseSha'])
            time.sleep(4)
