@@ -1,0 +1,64 @@
+name: Collect matching catalog brand artwork
+on:
+  push:
+    branches: [interface/logo-extra-20270101]
+    paths: [.github/workflows/catalog-logo-prep.yml]
+permissions:
+  contents: write
+jobs:
+  logos:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8ead4a2dbfd6321ce52409e2b0473799bc447974
+          sparse-checkout: apps/web/public/brand-logos
+      - run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import urllib.request,pathlib,concurrent.futures,shutil
+          def get(url):return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AvtoCenaCatalog/1.0 (https://avtocena.com)'}),timeout=15).read()
+          urls={"ashok-leyland":"https://thumb.wikimedia.org/wikipedia/en/thumb/d/df/Ashok_Leyland_logo.svg/250px-Ashok_Leyland_logo.svg.png","ducati":"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Ducati_red_logo.svg/250px-Ducati_red_logo.svg.png","harley-davidson":"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Harley_Davidson_orange_logo.svg/250px-Harley_Davidson_orange_logo.svg.png","massey-ferguson":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/MF_Logo_2022.png/250px-MF_Logo_2022.png","mitsubishi-fuso":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Fuso_logo.svg/250px-Fuso_logo.svg.png","piaggio":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Piaggio_Group_logo.svg/250px-Piaggio_Group_logo.svg.png","triumph":"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Logo_Triumph.svg/250px-Logo_Triumph.svg.png"}
+          from PIL import Image,ImageOps,ImageChops
+          from io import BytesIO
+          base=pathlib.Path('apps/web/public/brand-logos/local')
+          def save(item):
+           slug,url=item
+           try:
+            if (base/'dark'/f'{slug}.png').exists():return
+            raw=get(url)
+            im=Image.open(BytesIO(raw))
+            assert im.width*im.height<12000000
+            im=im.convert('RGBA')
+            if im.getextrema()[3][0]==255:
+             im.putalpha(ImageChops.difference(im.convert('RGB'),Image.new('RGB',im.size,'white')).convert('L').point(lambda x:min(255,x*10)))
+            assert im.getbbox()
+            im=im.crop(im.getbbox())
+            im=ImageOps.contain(im,(180,90),Image.Resampling.LANCZOS)
+            for theme in ['dark','light']:
+             dst=base/theme/f'{slug}.png'
+             if dst.exists():continue
+             out=Image.new('RGBA',(180,90))
+             art=im
+             if theme=='dark':
+              gray=im.convert('L')
+              if gray.getextrema()[1]<130:art=ImageOps.invert(gray).convert('RGBA');art.putalpha(im.getchannel('A'))
+             out.alpha_composite(art,((180-im.width)//2,(90-im.height)//2))
+             out.save(dst)
+            print('ADDED',slug)
+           except Exception as e:print('SKIP',slug,type(e).__name__)
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:list(pool.map(save,urls.items()))
+          
+          for name,src in [('fiat-abarth','abarth'),('kg-mobility-ssangyong','ssangyong'),('chevrolet-gm-daewoo','chevrolet')]:
+           for theme in ['light','dark']:
+            p=base/theme/(src+'.png')
+            dst=base/theme/(name+'.png')
+            if p.exists() and not dst.exists():shutil.copyfile(p,dst);print('ALIAS',name,theme)
+          
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/web/public/brand-logos/local
+          git commit -m 'Add matching local catalog brand marks for both themes'
+          git push origin HEAD:refs/heads/interface/catalog-20270101
+          echo "REVISION $(git rev-parse HEAD) $(git rev-parse HEAD^{tree})"
