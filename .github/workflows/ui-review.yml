@@ -18,17 +18,63 @@ jobs:
             tests
             .github
       - run: |
-          python - <<'PY'
-          import urllib.request,re,concurrent.futures
-          def get(url):return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AvtoCenaCatalog/1.0 (https://avtocena.com)'}),timeout=10).read()
-          def one(s):
+          npm install --no-save --ignore-scripts --prefix /tmp/check playwright-core@1.55.0
+          cat >/tmp/check/check.mjs <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+          try {
+          for(const width of [390,1440]){
+          const page=await b.newPage({viewport:{width,height:900}});
+          page.setDefaultTimeout(12000);
+          await page.goto('https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});
+          await page.waitForTimeout(3000);
+          const action=async l=>l.first().click({timeout:9000});
+          let menu=page.locator('nav.ac-catalog-sticky');
+          await page.evaluate(()=>window.scrollTo(0,1200));
+          await menu.waitFor({state:'visible'});
+          let gap=await page.evaluate(()=>document.querySelector('.ac-catalog-sticky').getBoundingClientRect().top-document.querySelector('.ac-public-header').getBoundingClientRect().bottom);
+          console.log('GAP',width,gap);
           
-           t={'ashok-leyland':'Ashok_Leyland','boldmen':'Boldmen','cenntro':'Cenntro','chatenet':'Automobiles_Chatenet','dekra':'Dekra','ducati':'Ducati_Motor_Holding','elaris':'Elaris','harley-davidson':'Harley-Davidson','jcb':'JCB_(company)','massey-ferguson':'Massey_Ferguson','mitsubishi-fuso':'Mitsubishi_Fuso_Truck_and_Bus_Corporation','piaggio':'Piaggio','scomadi':'Scomadi','silence':'Silence_(company)','sml-isuzu':'SML_Isuzu','triumph':'Triumph_Motorcycles_Ltd','vanderhall':'Vanderhall_Motor_Works','srm':'Shineray_Group'}.get(s)
-           if not t:return
-           try:
-            page=get('https://en.wikipedia.org/wiki/'+t).decode()
-            print('LOGO',s,re.findall(r'<img[^>]+src="([^"]+)"',page[page.find('infobox'):])[:2][0].split('?')[0][:170])
-           except:print('MISS',s)
-          with concurrent.futures.ThreadPoolExecutor(3) as pool:list(pool.map(one,["ashok-leyland","baic-yinxiang","beifang-rv","boldmen","cam","cenntro","century","chatenet","chevrolet-gm-daewoo","dekra","dongfeng-ev","ducati","e","elaris","etc","ferral","fiat-abarth","gerja","harley-davidson","huasu","jcb","kg-mobility-ssangyong","kurti","massey-ferguson","mitsubishi-fuso","others","piaggio","rayleigh","scomadi","silence","sml-isuzu","spruce","srm","triumph","tyn-e","vanderhall","wowsen"]))
-          PY
-          curl -fsS https://avtocena.com/api/health | jq '{releaseSha,calculationVersion}'
+          await action(menu.locator('.ac-sort-select>button'));
+          let sort=menu.locator('.ac-filter-dropdown');
+          await sort.waitFor();
+          
+          const last=await sort.locator('button').last().boundingBox();
+          console.log('SORT',width,last.y+last.height,await sort.locator('button').last().innerText());
+          
+          await page.keyboard.press('Escape');
+          console.log('BOT',width,await page.locator('.ab-fab').isVisible());
+          if(width===390){
+          
+          await action(menu.locator('.ac-catalog-sticky-icon'));
+          const sheet=page.locator('.ac-mobile-filter-sheet');
+          await sheet.waitFor();
+          await action(sheet.locator('.ac-catalog-city-filter button'));
+          await page.getByText('Выбрать город',{exact:true}).waitFor();
+          const left=await page.getByText('Не выбирать город',{exact:true}).boundingBox(),right=await page.getByText('Выбрать город',{exact:true}).boundingBox();
+          console.log('CITY',left.y===right.y,left.x<right.x,await page.getByRole('button',{name:'Новокузнецк',exact:true}).count());
+          await action(page.locator('[data-city-picker] button').first());
+          await page.waitForTimeout(400);
+          if(!await sheet.isVisible())await action(menu.locator('.ac-catalog-sticky-icon'));
+          console.log('MODEL',await sheet.locator('input[aria-label="Модель автомобиля"] + svg').count());
+          await action(sheet.locator('[aria-label="Модель автомобиля"]'));
+          await page.locator('[data-model-picker]').waitFor();
+          
+          await action(page.locator('[data-model-picker]').getByText('Применить'));
+          await page.waitForTimeout(400);
+          await action(sheet.locator('input[name="drive"] + button'));
+          console.log('DRIVE',await sheet.getByText('2 WD').count(),await sheet.getByText('4 WD').count());
+          }
+          if(width===390){
+          await page.goto('https://avtocena.com/cars',{waitUntil:'domcontentloaded'});
+          await page.waitForTimeout(2000);
+          await action(page.locator('.ac-footer-autobot'));
+          await page.waitForTimeout(500);
+          console.log('FOOTER',await page.evaluate(()=>localStorage.getItem('avtocena.autobot.hide-launcher.v1')));
+          }
+          await page.close();
+          }
+          }finally{await b.close()}
+          JS
+          node /tmp/check/check.mjs
