@@ -41,6 +41,16 @@ jobs:
                 print('REQUEST',u.port,u.path[:18],url.parse_qs(u.query).get('market',[''])[0][:10])
             except OSError:pass
            apps=json.loads(cli('docker','inspect',*cli('docker','ps','-aq').split()))
+           import re
+           for x in apps:
+            if 'AVTOCENA_RELEASE_SHA=1bad3ff215ec0f89c5feabf5466bc424c104dc36' in x['Config']['Env']:
+             raw=subprocess.run(['docker','logs','--tail','90',x['Id']],capture_output=True,text=True)
+             print('EVENTS',re.findall(r'(?i)error: [a-z_0-9 -]{3,60}|[a-zA-Z]+Error|ready in [0-9]+|[A-Z_]{7,40}',raw.stderr+raw.stdout)[-18:])
+             print('STATE',x['RestartCount'],x['State']['OOMKilled'])
+             for bs in x['NetworkSettings']['Ports'].values():
+              for b in bs or []:
+               res=subprocess.run(['curl','--max-time','6','-s','-H','Host: avtocena.com','http://127.0.0.1:'+b['HostPort']+'/api/health'],capture_output=True,text=True)
+               print('RESULT',res.returncode,len(res.stdout),list(json.loads(res.stdout))[:10] if res.stdout.startswith('{') else '')
            print('APPS',[(x['State']['Status'],x['State']['StartedAt']) for x in apps if 'AVTOCENA_RELEASE_SHA=1bad3ff215ec0f89c5feabf5466bc424c104dc36' in x['Config']['Env']])
            print('LOCK', [line.split()[0] for line in cli('lslocks','-o','COMMAND,PATH').splitlines() if 'avtocena-runtime-change' in line])
            print('TRANSFER',[p.stat().st_size for p in Path('/var/lib/avtocena-aleado').glob('tmp*/verified.zip')])
