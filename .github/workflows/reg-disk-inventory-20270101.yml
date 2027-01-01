@@ -1,0 +1,57 @@
+name: Read-only REG disk and local generation references
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/reg-disk-inventory-20270101.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Measure allocated blocks and Docker references
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
+          import os,subprocess as sp,json,pathlib,shutil,time,hashlib,re
+          from pathlib import Path
+          def run(*args):return sp.check_output(args,text=True).strip()
+          def out(*a):print('AUDIT',*a,flush=True)
+          def ident(s):return hashlib.sha256(str(s).encode()).hexdigest()[:10]
+          def du(p,depth=1):
+           return [(int(n),Path(s)) for line in run('du','-x','-B1','--max-depth='+str(depth),str(p)).splitlines() for n,s in [line.split('\t',1)]]
+          def mounts():
+           return json.loads(run('docker','inspect',*run('docker','ps','-aq').split()))
+          cs=mounts()
+          def refs(p):
+           return [c['Id'][:9] for c in cs for m in c['Mounts'] if (m['Source']==str(p) or m['Source'].startswith(str(p)+'/') or str(p).startswith(m['Source']+'/'))]
+          def safe(p):
+           return p.name if re.fullmatch(r'gen_[a-z]+_[0-9]+_[0-9]+|catalog-[a-z]+|avtocena-[a-z-]+|containerd|docker|releases|generations|cache|log|www|lib|tmp|opt|usr|var|root|srv|data|storage|backups|overlay2|buildkit|journal|apt|archives|sales.sqlite|current.sqlite|passenger-v2.sqlite',p.name) else ident(p)
+          out('DISK',*shutil.disk_usage('/'))
+          for c in cs:out('CONTAINER',c['Id'][:9],c['State']['Status'],c['Image'][7:17],c['Created'][:16],[(safe(Path(m['Source']))) for m in c['Mounts'] if 'gen_' in m['Source']])
+          for base in ['/opt','/var/lib','/var/cache','/var/log','/var/www','/tmp','/opt/avtocena','/opt/avtocena/releases','/var/lib/avtocena-china-verified']:
+           if not Path(base).is_dir():continue
+           for size,p in sorted(du(base),reverse=True):
+            if size<40000000 or p==Path(base):continue
+            out('DIR',base,safe(p),size,refs(p),int((time.time()-p.stat().st_mtime)/3600))
+            if base in ('/opt/avtocena/releases','/var/lib','/opt/avtocena','/opt') and (base!='/var/lib' or p.name.startswith('avtocena')) and p.name not in ['avtocena','releases','avtocena-china-verified']:
+             for n,q in sorted(du(p,2),reverse=True)[:18]:
+              if n>90000000 and q!=p:out('SUB',safe(p),safe(q),n,refs(q))
+            if p.name.startswith('gen_china_'):out('GEN',p.name,(p/'.verified').is_file(),(p/'.china-managed').is_file())
+          for line in run('docker','system','df','--format','{{json .}}').splitlines():out('DOCKER',line)
+          out('IMAGES',[(x['Id'][7:17],x['Size'],sum(c['Image']==x['Id'] for c in cs)) for x in json.loads(run('docker','image','inspect',*set(run('docker','images','-aq').split())))])
+          out('STABLE',sorted(c['Id'] for c in cs)==sorted(c['Id'] for c in mounts()))
+          PY
