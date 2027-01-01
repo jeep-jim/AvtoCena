@@ -500,12 +500,8 @@ export function VehicleModelSearch({
   const options=<>
 
 
-      {mobile&&<div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2">
-        {mobile&&<span className="text-sm font-bold">Модель автомобиля</span>}
-        {multiple ? <button type="button" aria-label="Закрыть список моделей" title="Свернуть список моделей" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ac-muted)]" onPointerDown={event=>event.preventDefault()} onClick={collapseModels}><CatalogChevron /></button> : <button type="button" aria-label="Закрыть список моделей" className="min-h-11 rounded-xl px-3 text-sm font-bold" onPointerDown={event=>event.preventDefault()} onClick={applyTypedModel}>Готово ×</button>}
-      </div>}
       {mobile&&<input ref={dialogInput} autoFocus type="search" aria-label="Поиск модели" value={query} autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder="Начните вводить модель" className="my-2 h-12 w-full shrink-0 rounded-xl bg-[var(--ac-surface-2)] px-3 text-base font-bold outline-none" onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();applyTypedModel();}}}/>}
-      {mobile&&multiple&&selectedModels.length>0&&<div className="ac-hide-scrollbar flex shrink-0 gap-2 overflow-x-auto pb-2"><button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{onValueChange?.("");setQuery("");}} className="shrink-0 rounded-full px-3 py-2 text-xs font-bold">Очистить</button>{selectedModels.map(model=><button key={model} type="button" aria-label={`Убрать модель ${model}`} onPointerDown={event=>event.preventDefault()} onClick={()=>onValueChange?.(selectedModels.filter(value=>value!==model).join("|"))} className="shrink-0 rounded-full bg-[var(--ac-surface-2)] px-3 py-2 text-xs font-bold">{model} ×</button>)}</div>}
+      {mobile&&multiple&&selectedModels.length>0&&<div className="ac-hide-scrollbar flex shrink-0 gap-2 overflow-x-auto pb-2">{selectedModels.map(model=><button key={model} type="button" aria-label={`Убрать модель ${model}`} onPointerDown={event=>event.preventDefault()} onClick={()=>onValueChange?.(selectedModels.filter(value=>value!==model).join("|"))} className="shrink-0 rounded-full bg-[var(--ac-surface-2)] px-3 py-2 text-xs font-bold">{model} ×</button>)}</div>}
       {multiple && !mobile && <><button type="button" className="ac-filter-option min-h-11 w-full rounded-xl text-sm font-bold" onClick={() => { onValueChange?.(""); setQuery(""); }}>Любая модель</button></>}
       <div className={`ac-model-options ac-hide-scrollbar min-h-0 overflow-y-auto overscroll-contain ${mobile?"flex-1":"max-h-[min(18rem,35dvh)]"}`}>
         {!canSearch ? <div className="px-3 py-4 text-sm font-bold text-[var(--ac-muted)]">Введите минимум 2 символа модели</div> : null}
@@ -527,7 +523,10 @@ export function VehicleModelSearch({
         {contextual&&suggestionError?<button type="button" className="px-3 py-4 text-sm font-bold" onClick={()=>setRetry(value=>value+1)}>Не удалось загрузить все модели. Повторить</button>:null}
         {canSearch && !searching && !suggestionError && !items.length ? <div className="px-3 py-4 text-sm font-bold text-[var(--ac-muted)]">Модель не найдена. Попробуйте часть названия</div> : null}
       </div>
-      <button type="button" onPointerDown={event=>event.preventDefault()} onClick={applyTypedModel} className="mt-2 min-h-11 shrink-0 w-full rounded-xl bg-red-500 px-4 text-sm font-bold text-white">Применить</button>
+      <div className="mt-2 flex shrink-0 gap-2">
+        {multiple&&selectedModels.length>0&&<button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{onValueChange?.("");setQuery("");}} className="min-h-11 min-w-fit basis-1/4 rounded-xl bg-[var(--ac-surface-2)] px-3 text-sm font-bold">Очистить</button>}
+        <button type="button" onPointerDown={event=>event.preventDefault()} onClick={applyTypedModel} className="min-h-11 flex-1 rounded-xl bg-red-500 px-4 text-sm font-bold text-white">Применить</button>
+      </div>
   </>;
 
   return <div ref={root} className={`relative min-w-0 ${open ? "z-[235]" : "z-0"} ${className}`}>
@@ -545,7 +544,7 @@ export function VehicleModelSearch({
       onFocus={() => {if(mobile&&multiple)setQuery("");setOpen(true);}}
       onBlur={(event) => {
         if (!closingWithoutApply.current && !mobile && multiple && !root.current?.contains(event.relatedTarget as Node)) applyTypedModel();
-      }}
+      className={inputClassName} style={multiple?{paddingRight:42}:undefined}
       onChange={(event) => {
         setQuery(event.target.value);
         if (!multiple) onValueChange?.(event.target.value);
@@ -569,6 +568,7 @@ export function VehicleModelSearch({
       aria-expanded={open}
       aria-autocomplete="list"
     />
+    {multiple&&<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ac-muted)]"><path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
     {open&&!mobile?<div className="ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2">{options}</div>:null}
     {open&&mobile?createPortal(<div data-model-picker className="fixed inset-x-0 z-[25000] flex items-start justify-center bg-black/65 p-2 backdrop-blur-md" style={{top:viewport?.top||0,height:viewport?.height||'100dvh'}} onMouseDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();if(event.target===event.currentTarget)applyTypedModel();}}><div ref={dialog} role="dialog" aria-modal="true" aria-label="Выбор моделей" className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-3xl bg-[var(--ac-surface)] p-3 text-[var(--ac-text)]">{options}</div></div>,document.body):null}
   </div>;

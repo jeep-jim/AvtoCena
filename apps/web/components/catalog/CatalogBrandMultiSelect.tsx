@@ -180,7 +180,6 @@ export function CatalogBrandMultiSelect({
       : `Выбрано марок: ${selected.length}`;
 
   const menu=<div data-japan-source-directory-state={japaneseAuctions?(statsLoading?'loading':statsUnavailable?'unavailable':statsLoaded?'ready':'loading'):undefined} className={phone?"flex h-full min-h-0 flex-col rounded-2xl bg-[var(--ac-surface)] p-3 text-[var(--ac-text)]":"ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2"}>
-      {phone&&<button type="button" className="min-h-11 text-right font-bold" onClick={()=>{setOpen(false);setQuery("")}}>Марка автомобиля　×</button>}
       <div className="mb-1.5">
         <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти марку" className="ac-filter-search h-10 w-full rounded-xl px-3 text-sm font-bold outline-none" />
       </div>

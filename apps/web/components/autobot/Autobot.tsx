@@ -17,8 +17,14 @@ export function Autobot(){
  const launcher=useMovableLauncher();
  const automaticPaths=useRef(new Set<string>());
  const [restored,setRestored]=useState(false);
- const [hideLauncher,setHideLauncher]=useState(false);
- useEffect(()=>{const sync=()=>{try{setHideLauncher(localStorage.getItem(HIDDEN_LAUNCHER_KEY)==='true');}catch{}};sync();window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync);},[]);
+ const [hideLauncher,setHideLauncher]=useState(true);
+ useEffect(()=>{
+  const mobile=matchMedia('(max-width:899px)');
+  const sync=()=>{let saved:string|null=null;try{saved=localStorage.getItem(HIDDEN_LAUNCHER_KEY);}catch{}
+   setHideLauncher(saved===null?mobile.matches:saved==='true');};
+  sync();window.addEventListener('storage',sync);mobile.addEventListener('change',sync);
+  return()=>{window.removeEventListener('storage',sync);mobile.removeEventListener('change',sync);};
+ },[]);
  function changeLauncherVisibility(hidden:boolean){setHideLauncher(hidden);try{localStorage.setItem(HIDDEN_LAUNCHER_KEY,String(hidden));}catch{}}
  const [electrified,setElectrified]=useState(false);
 
@@ -41,7 +47,7 @@ export function Autobot(){
  function close(){setOpened(false);setSheetOffset(0);drag.current=null;}
  async function send(value=text){const question=value.trim();if(!question||sending.current)return;sending.current=true;setBusy(true);setError('');setText('');const previous=history.current.slice(-12);setMessages(m=>[...m,{role:'user',text:question,path:pathname}]);if(matchMedia('(max-width:899px)').matches)input.current?.blur();const controller=new AbortController();abort.current=controller;
  try{const r=await fetch('/api/autobot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question,history:previous.map(m=>({role:m.role,text:(m.text+(m.calculationForm?'\nДанные формы расчёта: '+JSON.stringify(m.calculationForm):'')).slice(0,3000)})),path:location.pathname+location.search,pageContext:{title:document.title,headings:Array.from(document.querySelectorAll('main h1, main h2')).slice(0,6).map(h=>h.textContent?.slice(0,160)||'')}}),signal:controller.signal});const d=await r.json();if(!r.ok)throw Error(d.error||'Не удалось получить ответ.');setMessages(m=>[...m,{role:'assistant',...d}].slice(-40));}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Не удалось получить ответ.');setText(question);}finally{setBusy(false);sending.current=false;abort.current=null;}}
- useEffect(()=>{void fetch('/api/autobot').then(r=>r.json()).then(d=>setConnected(d.connected)).catch(()=>setConnected(null));const open=(e:Event)=>{opener.current=document.activeElement as HTMLElement;window.dispatchEvent(new Event('autobot-public-opening'));setOpened(true);const q=(e as CustomEvent).detail?.text;if(typeof q==='string'&&q.trim())void send(q.slice(0,4000));};const team=()=>close();window.addEventListener('autobot-open',open);window.addEventListener('team-assistant-open',team);return()=>{window.removeEventListener('autobot-open',open);window.removeEventListener('team-assistant-open',team);abort.current?.abort();};},[]);
+ useEffect(()=>{void fetch('/api/autobot').then(r=>r.json()).then(d=>setConnected(d.connected)).catch(()=>setConnected(null));const open=(e:Event)=>{if((e as CustomEvent).detail?.fromFooter&&matchMedia("(max-width:899px)").matches)changeLauncherVisibility(false);opener.current=document.activeElement as HTMLElement;window.dispatchEvent(new Event('autobot-public-opening'));setOpened(true);const q=(e as CustomEvent).detail?.text;if(typeof q==='string'&&q.trim())void send(q.slice(0,4000));};const team=()=>close();window.addEventListener('autobot-open',open);window.addEventListener('team-assistant-open',team);return()=>{window.removeEventListener('autobot-open',open);window.removeEventListener('team-assistant-open',team);abort.current?.abort();};},[]);
  useEffect(()=>{if(privatePage)close();},[privatePage]);
  useEffect(()=>{const d=dialog.current;if(!opened||!d)return;const mq=matchMedia('(max-width:899px)'),old=document.body.style.overflow,oldRoot=document.documentElement.style.overflow;const sync=()=>{d.close();if(mq.matches){d.showModal();document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';delete document.documentElement.dataset.teamAssistantOpen;}else{d.show();document.body.style.overflow=old;document.documentElement.style.overflow=oldRoot;document.documentElement.dataset.teamAssistantOpen='true';}};sync();mq.addEventListener('change',sync);return()=>{mq.removeEventListener('change',sync);d.close();delete document.documentElement.dataset.teamAssistantOpen;document.body.style.overflow=old;document.documentElement.style.overflow=oldRoot;opener.current?.focus({preventScroll:true});};},[opened]);
  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight;},[messages.length,busy,opened]);

@@ -22,7 +22,7 @@ export function StickyCatalogControls({chips,onRemove,sort,onSort,hidden=false,h
   const observer=new ResizeObserver(measure);if(header)observer.observe(header);if(sentinel.current)observer.observe(sentinel.current);window.addEventListener("resize",measure);window.addEventListener(PUBLIC_HEADER_LAYOUT_EVENT,measure);return()=>{observer.disconnect();window.removeEventListener("resize",measure);window.removeEventListener(PUBLIC_HEADER_LAYOUT_EVENT,measure);};
  },[]);
  useEffect(()=>{const marker=sentinel.current;if(!marker)return;const observer=new IntersectionObserver(([entry])=>setVisible(entry.boundingClientRect.top<top),{rootMargin:`-${top}px 0px 0px 0px`,threshold:0});observer.observe(marker);return()=>observer.disconnect();},[top]);
- return <><div ref={sentinel} className="ac-catalog-sticky-sentinel" aria-hidden="true"/>{visible&&!hidden&&createPortal(<nav className="ac-catalog-sticky backdrop-blur-xl" style={{top}} aria-label="Выбранные фильтры и сортировка">
+ return <><div ref={sentinel} className="ac-catalog-sticky-sentinel" aria-hidden="true"/>{visible&&!hidden&&createPortal(<nav className="ac-catalog-sticky backdrop-blur-xl" style={{top:Math.max(0,top-1)}} aria-label="Выбранные фильтры и сортировка">
   <div className="ac-catalog-sticky-inner" style={{paddingLeft:leftPadding}}>
    <div className="ac-catalog-sticky-chips" tabIndex={0} aria-label="Выбранные параметры">{chips.length?chips.map(chip=><SelectedFilterChip key={chip.key} chip={chip} onRemove={onRemove} />):<span className="ac-catalog-sticky-empty">Все автомобили</span>}</div>
    <div className="ac-catalog-sticky-sort min-w-0 w-56"><CatalogSortSelect showAuctionDate={showAuctionDate} value={sort} onChange={onSort} hidePrice={hidePrice}/></div>

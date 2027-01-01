@@ -63,7 +63,7 @@ export function PublicLegalFooter({partnersEnabled=false,knowledgeEnabled=false}
             <div aria-label="Инструменты АвтоЦены" className="ac-public-footer-tools mt-4 grid grid-cols-2 gap-2 [&>button]:justify-center [&>button]:rounded-xl [&>button]:border [&>button]:border-[var(--ac-border)] [&>button]:px-2 [&>button]:whitespace-nowrap [&>button]:text-xs sm:[&>button]:text-sm [&>button:hover]:bg-[var(--ac-surface-2)]">
               <PageQrButton key={pathname} />
               {!/^\/(crm|partner|login|account)(\/|$)/.test(pathname||'') && (
-                <button type="button" className="ac-footer-autobot min-h-11 gap-2" aria-label="Открыть АвтоБота" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event('autobot-open'))}>
+                <button type="button" className="ac-footer-autobot min-h-11 gap-2" aria-label="Открыть АвтоБота" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new CustomEvent('autobot-open',{detail:{fromFooter:true}}))}>
                   <Bot size={18} className="shrink-0" aria-hidden="true" />
                   АвтоБот
                 </button>

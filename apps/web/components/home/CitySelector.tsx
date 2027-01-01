@@ -9,7 +9,7 @@ import type { searchRussianCities } from "../../lib/location/cities";
 export {persistCity} from "../../lib/location/selected-city";
 
 type Props = { portalTarget?:HTMLElement|null; value: string; syncStored?: boolean; syncStoredOnMount?: boolean; persistSelection?: boolean; onStoredChange?: (city: string) => void; triggerLabel?: string; onChange: (city: string) => void };
-const POPULAR_CITIES = ["Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", "Красноярск", "Омск", "Самара", "Челябинск", "Ростов-на-Дону", "Уфа", "Новокузнецк", "Барнаул", "Иркутск", "Владивосток"];
+const POPULAR_CITIES = ["Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань", "Красноярск", "Омск", "Самара", "Новокузнецк", "Ростов-на-Дону", "Уфа", "Челябинск", "Барнаул", "Иркутск", "Владивосток"];
 
 export function LocationIcon({ className = "" }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-12A7 7 0 1 0 5 9c0 6.4 7 12 7 12Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="12" cy="9" r="2.6" stroke="currentColor" strokeWidth="2" /></svg>;
@@ -58,10 +58,12 @@ export function CityPickerDialog({onChange,onClose,persistSelection=true,portalT
         {suggestions.map(item=><button key={item.value} type="button" onPointerDown={event=>event.preventDefault()} onClick={() => choose(item.value)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left hover:bg-[var(--ac-surface-2)]"><span className="min-w-0 font-black">{item.city}</span><span className="max-w-[45%] text-right text-xs text-[var(--ac-muted)]">{item.region}</span></button>)}
         {!suggestions.length&&!loading?<div className="grid grid-cols-2 gap-2">{popular.map(city=><button key={city} type="button" onPointerDown={event=>event.preventDefault()} onClick={() => choose(city)} className="min-h-12 rounded-xl bg-[var(--ac-surface-2)] px-3 py-3 text-left text-sm font-black">{city}</button>)}</div>:null}
         {query.trim().length>=2&&!loading&&!suggestions.length?<p className="mt-2 text-sm text-[var(--ac-muted)]">Город не найден. Можно сохранить название вручную; доставку уточним.</p>:null}
-        <p className="mt-3 text-xs text-[var(--ac-muted)]">Данные о городах: <a href="https://github.com/hflabs/city" target="_blank" rel="noreferrer" className="underline">HFLabs / DaData</a>, CC BY-SA 4.0.</p>
-        <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(persistSelection)persistCity("");onChange("");onClose();}} className="mt-2 min-h-11 w-full text-sm underline">Не выбирать город</button>
+        <p className="mt-3 text-center text-xs text-[var(--ac-muted)] opacity-80">Данные о городах: <a href="https://github.com/hflabs/city" target="_blank" rel="noreferrer" className="underline">HFLabs / DaData</a>, CC BY-SA 4.0.</p>
       </div>
-      <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>choose(suggestions[0]?.value||query)} disabled={!query.trim()} className="avto-button mt-3 min-h-12 shrink-0 rounded-2xl text-sm font-black disabled:opacity-45">Выбрать город</button>
+      <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
+        <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>{if(persistSelection)persistCity("");onChange("");onClose();}} className="min-h-12 rounded-2xl bg-[var(--ac-surface-2)] px-2 text-sm font-bold">Не выбирать город</button>
+      <button type="button" onPointerDown={event=>event.preventDefault()} onClick={()=>choose(suggestions[0]?.value||query)} disabled={!query.trim()} className="avto-button min-h-12 shrink-0 rounded-2xl text-sm font-black disabled:opacity-45">Выбрать город</button>
+      </div>
     </section>
   </div>,portalTarget||document.body);
 }

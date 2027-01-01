@@ -23,3 +23,13 @@
  .ac-catalog-sticky-sort .ac-sort-mobile-icon{display:block;flex:none}
  .ac-catalog-sticky-sort .ac-filter-dropdown{left:auto;right:0;width:280px;max-width:calc(100vw - 68px)}
 }
+
+/* Match the spacing in the market picker and scroll the whole menu on short screens. */
+html body .ac-sort-select .ac-filter-dropdown > [role="group"].ac-hide-scrollbar {
+ display:grid!important; gap:6px!important; max-height:none!important; overflow:visible!important;
+}
+html body .ac-sort-select .ac-filter-dropdown {
+ max-height:max(135px,calc(100dvh - 180px))!important; overflow-y:auto!important;
+ overscroll-behavior:contain;
+}
+html body .ac-mobile-filter-sheet .ac-sort-select .ac-filter-dropdown > p {margin-top:0!important;padding-top:0!important}

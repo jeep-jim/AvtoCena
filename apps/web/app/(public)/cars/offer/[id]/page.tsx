@@ -121,7 +121,7 @@ function knownValue(value: unknown) {
 function driveValue(value: unknown) {
   const normalized = knownValue(value);
   if (!normalized) return "";
-  return /привод/i.test(normalized) ? normalized : `${normalized} привод`;
+  return normalized.replace(/^(передний|задний)(?: привод)?$/i,"$1\u00a0·\u00a02\u00a0WD").replace(/^(полный)(?: привод)?$/i,"$1\u00a0·\u00a04\u00a0WD");
 }
 
 function safeExternalUrl(value: unknown) {
