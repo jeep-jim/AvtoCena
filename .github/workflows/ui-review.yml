@@ -19,20 +19,18 @@ jobs:
             .github
       - run: |
           python - <<'PY'
-          import urllib.request,re,json,pathlib
-          def get(url):return urllib.request.urlopen(url,timeout=12).read()
-          gh='https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/'
-          data=json.loads(get(gh+'data.json'))
-          cn=get('https://www.autohome.com.cn/grade/carhtml/A.html').decode('gb18030','ignore')
-          import concurrent.futures
-          def collect(letter):
+          import urllib.request,re,concurrent.futures
+          def get(url):return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AvtoCenaCatalog/1.0 (https://avtocena.com)'}),timeout=10).read()
+          def one(s):
            try:
-            s=get('https://www.autohome.com.cn/grade/carhtml/'+letter+'.html').decode('utf8')
-            return {name:'https:'+src for src,name in re.findall(r'<dt>.*?<img[^>]+src="(//[^"]+)".*?<div><a[^>]+>([^<]+)</a></div></dt>',s,re.S)}
-           except Exception:return {}
-          logos={}
-          with concurrent.futures.ThreadPoolExecutor(4) as pool:
-           for group in pool.map(collect,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'):logos.update(group)
-          
-          print('LOGOS',len(logos),' '.join(sorted(logos)))
+            raw=get('https://avtocena.com/api/catalog/brand-logo/'+s+'?theme=dark')
+            if raw.startswith(b'\x89PNG'):print('EXISTS',s);return
+           except:pass
+           t={'ashok-leyland':'Ashok_Leyland','boldmen':'Boldmen','cenntro':'Cenntro','chatenet':'Automobiles_Chatenet','dekra':'Dekra','ducati':'Ducati_Motor_Holding','elaris':'Elaris','harley-davidson':'Harley-Davidson','jcb':'JCB_(company)','massey-ferguson':'Massey_Ferguson','mitsubishi-fuso':'Mitsubishi_Fuso_Truck_and_Bus_Corporation','piaggio':'Piaggio','scomadi':'Scomadi','silence':'Silence_(company)','sml-isuzu':'SML_Isuzu','triumph':'Triumph_Motorcycles_Ltd','vanderhall':'Vanderhall_Motor_Works','srm':'Shineray_Group'}.get(s)
+           if not t:return
+           try:
+            page=get('https://en.wikipedia.org/wiki/'+t).decode()
+            print('LOGO',s,[u for u in re.findall(r'<img[^>]+src="([^"]+)"',page) if 'upload.wikimedia' in u and re.search('logo|emblem|symbol',u,re.I)][:2])
+           except:print('MISS',s)
+          with concurrent.futures.ThreadPoolExecutor(3) as pool:list(pool.map(one,["ashok-leyland","baic-yinxiang","beifang-rv","boldmen","cam","cenntro","century","chatenet","chevrolet-gm-daewoo","dekra","dongfeng-ev","ducati","e","elaris","etc","ferral","fiat-abarth","gerja","harley-davidson","huasu","jcb","kg-mobility-ssangyong","kurti","massey-ferguson","mitsubishi-fuso","others","piaggio","rayleigh","scomadi","silence","sml-isuzu","spruce","srm","triumph","tyn-e","vanderhall","wowsen"]))
           PY
