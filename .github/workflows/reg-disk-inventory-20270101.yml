@@ -65,4 +65,12 @@ jobs:
             if base.endswith('aleado'):out('JAPAN',safe(p),bool(re.fullmatch('cycle-[0-9]+',p.name)),(p/'.managed').is_file())
             if base.endswith('releases'):out('OLD',len(list(p.rglob('ACCEPTED.json'))),len(list(p.rglob('ROLLED_BACK.json'))))
           out('STABLE',sorted(c['Id'] for c in cs)==sorted(c['Id'] for c in mounts()))
+          allowed=set('GENERATION.json source-ref.json details.sqlite query.sqlite FILTER_SEMANTICS.json FX_RECEIPT.json RECONCILIATION.json DISPOSITIONS.ndjson checks .china-managed .verified index.sqlite sales.sqlite .managed'.split())
+          for pattern in ['avtocena-china-verified/gen_china_*','avtocena-aleado/cycle-*']:
+           for d in Path('/var/lib').glob(pattern):
+            if d.is_symlink() or not d.is_dir():continue
+            out('SHAPE',d.name,sorted(f.name if f.name in allowed else ident(f.name) for f in d.iterdir()))
+            if (d/'GENERATION.json').is_file():
+             g=json.loads((d/'GENERATION.json').read_bytes())
+             out('META',d.name,g['source']['sourceObservedAt'],hashlib.sha256((d/'GENERATION.json').read_bytes()).hexdigest(),(d/'source-ref.json').is_file() and json.loads((d/'source-ref.json').read_bytes()).get('generationManifestSha256')==hashlib.sha256((d/'GENERATION.json').read_bytes()).hexdigest())
           PY
