@@ -276,6 +276,18 @@ jobs:
             assert v.get('items')
            for route in ['/cars/china','/cars/green?stock=green','/cars/korea','/cars/europe','/cars']:
             assert len(get(p,route,True))>5000
+           # Warm the actual offer readers before exposing them to parallel requests.
+           for market in ['uae','china','korea','georgia','europe','japan&stock=green']:
+            first=get(p,'/api/catalog/search?market='+market)['items'][0]
+            assert re.fullmatch('[a-zA-Z0-9_-]+',first['id'])
+            path='/cars/offer/'+first['id']+'?market='+market
+            for attempt in range(2):
+             begin=time.monotonic()
+             html=get(p,path,True)
+             elapsed=time.monotonic()-begin
+             print('OFFER_WARM',market,attempt,round(elapsed,2),flush=True)
+             assert len(html)>5000 and get(p,'/api/health')['ok']
+             if attempt:assert elapsed<10
            for sample in range(6):
             time.sleep(10)
             start=time.monotonic()
