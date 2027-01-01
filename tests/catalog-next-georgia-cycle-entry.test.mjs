@@ -240,6 +240,7 @@ test('bootstrap restores the pinned complete archive, then accepts on the servin
  const first=await run(f,args);assert.equal(first.completed,true,first.errorCode);assert.equal(first.status,'prepared_for_code_release');
  assert.equal(first.restoredGenerations,1);assert.equal(first.preparedGenerations,0);assert.equal(first.sourceRequests+first.officialFxRequests,0);
  assert.equal(first.generationId,f.prior.reference.generationId);assert.equal((await f.state.read('accepted')).found,false);
+ assert.equal(first.acceptedReference,undefined);
  const repeat=await run(f,args);assert.equal(repeat.completed,true);assert.equal(repeat.restoredGenerations,0);
  assert.equal(repeat.sourceFileVerified,true);assert.equal(repeat.sourceFileAdded,false);
  assert.equal(repeat.sourceFileAlreadyPresent,true);assert.equal(repeat.sourceFileBytes,100);
@@ -267,6 +268,7 @@ test('bootstrap restores the pinned complete archive, then accepts on the servin
   EXPECTED_CONTROLLER_SHA:f.environment.GITHUB_SHA,GEORGIA_CYCLE_ACTION:'finalize'}});
  assert.equal(finalized.status,'accepted',finalized.errorCode);assert.equal(finalized.published,true);assert.equal(finalized.leaseReleased,true);
  assert.deepEqual((await f.state.read('accepted')).value.current,f.prior.reference);
+ assert.deepEqual(finalized.acceptedReference,f.prior.reference);
  assert.equal(finalized.sourceRequests+finalized.officialFxRequests+finalized.preparedGenerations,0);
  assert.doesNotMatch(JSON.stringify({first,repeat,finalized,progress}),/synthetic-key|synthetic-secret|never-report-private/);
 });
@@ -304,6 +306,8 @@ test('48 elapsed hours uses the accepted source observation; due refresh owns bo
   assert.equal(report.presentationStatus,due?'not_applicable_empty_source':'not_requested');
   assert.equal(report.preparedGenerations,due?1:0);assert.equal(report.restoredGenerations,0);assert.equal(f.deleted.length,0);
   const accepted=(await f.state.read('accepted')).value;
+  assert.equal(report.leaseReleased,true);
+  assert.deepEqual(report.acceptedReference,accepted.current);
   if(due){
    assert.equal(accepted.current.generationId,'gen_georgia_77_1');assert.deepEqual(accepted.rollback,previous);
    assert(accepted.current.sourceObservedAt>previous.sourceObservedAt);assert.equal(accepted.current.runtimeSha,f.preparationPlan.runtimeSha);
@@ -332,6 +336,7 @@ test('a partial provider capture reports attempts and cannot reserve, price or r
  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
  f.hooks.capture=async()=>{throw Object.assign(Error('georgia_complete_native_provider_refused'),{report:{sourceRequests:3,hostSessions:1}});};
  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.sourceRequests,3);assert.equal(report.officialFxRequests,0);
+ assert.equal(report.acceptedReference,undefined);
  assert.equal(report.preparedGenerations,0);assert.equal((await f.state.read('accepted')).sha256,before);
  assert.equal((await f.state.read('intent')).value.status,'committed');
  assert.equal(f.events.some(v=>v.kind==='host'&&['init','publish'].includes(v.method)),false);
