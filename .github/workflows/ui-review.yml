@@ -20,16 +20,13 @@ jobs:
       - run: |
           python - <<'PY'
           import urllib.request,re,json,pathlib
-          s=urllib.request.urlopen('https://avtocena.com/cars',timeout=15).read().decode()
-          brands=set(re.findall('brand-logos/local/[^/]+/([a-z0-9-]+).png',s))
-          missing=brands-{p.stem for p in pathlib.Path('apps/web/public/brand-logos/local/dark').glob('*.png')}
-          print('MISSING',' '.join(sorted(missing)))
-          for url in ['https://www.drom.ru/catalog/arcfox/','https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/data.json','https://raw.githubusercontent.com/GoodCarBadCar/CarLogos/master/README.md','https://www.carlogos.org/car-logos/arcfox-logo.png','https://www.carlogos.org/car-logos/aeolus-logo.png','https://www.autohome.com.cn/grade/carhtml/A.html','https://car.autohome.com.cn/AsLeftMenu/As_LeftListNew.ashx?typeId=1&brandId=0&fctId=0&seriesId=0']:
-           try:
-            b=urllib.request.urlopen(url,timeout=8).read()
-            s=b.decode('gb18030' if 'autohome' in url else 'utf8','ignore')
-            print('SITE',url,len(b),s[:80] if b[:1]!=b'\x89' else 'png')
-            if 'drom' in url:print('IMG',re.findall(r'[^ "<>]+(?:logo|firm|mark)[^ "<>]+',s)[:12])
-            if 'data.json' in url:print('HITS',[x['slug'] for x in json.loads(s) if x['slug'] in missing])
-           except Exception as e:print('ERROR',str(e)[:65])
+          def get(url):return urllib.request.urlopen(url,timeout=12).read()
+          gh='https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/'
+          data=json.loads(get(gh+'data.json'))
+          cn=get('https://www.autohome.com.cn/grade/carhtml/A.html').decode('gb18030','ignore')
+          
+          print('EX',str(data[0])[:520])
+          print('NAMES',' '.join(x['slug'] for x in data if re.search('dong|chin|feng|aeol|leyland|ashok|aish|chery|baic|w.motor|huan|jiy|ling|zh|geely|ducati|hant|foton|faw|forth|stell|lux|gac|hyper|denz|kaic|leop|meng|qian|sky|xiao|yud|zeek|fang|voy|fire|bisu|jcb|piagg',x['slug'])))
+          print('CN',cn[:500].replace('\n',''))
+          print('INDEX',' '.join(re.findall(r'<dt.*?<strong>.*?>([^<>]+)</a>',cn,re.S))[:250])
           PY
