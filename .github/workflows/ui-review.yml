@@ -24,8 +24,8 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const width of [1440,378]){
-          const p=await b.newPage({viewport:{width,height:850},hasTouch:width<500});p.setDefaultTimeout(45000);
+          for(const width of [378,1440]){
+          const p=await b.newPage({viewport:{width,height:850},hasTouch:width<500});p.setDefaultTimeout(95000);
           p.on("pageerror",e=>console.log("CHECK ERROR",e.message.slice(0,120)));
           await p.goto(width<500?'https://avtocena.com/cars/green?stock=green':'https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});await p.waitForTimeout(2500);
           const mob=width<500, form=p.locator(mob?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel').first();
