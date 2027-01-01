@@ -26,20 +26,14 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
           unset SSH_PRIVATE_KEY
           ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
-          import subprocess as sp,re,json,collections,time
+          import subprocess as sp,json,re,time
           from pathlib import Path
-          def run(*args):return sp.check_output(args,text=True,errors='replace')
-          def route(line):
-           m=re.search(r'(?:GET|POST|HEAD) ([^ ?]+)',line)
-           if not m:return 'unknown'
-           p=m[1]
-           return next((x for x in ['/api/health','/api/catalog/brand-logo','/api/catalog/search','/api/catalog/models','/api/catalog/brand-counts','/api/catalog','/cars/offer','/cars','/_next','/brand-logos','/api/'] if p.startswith(x)),'other')
-          print('CHECK',run('docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}}')[:180])
-          for p in Path('/var/log/nginx').glob('*.log'):
-           rows=run('tail','-n','20000',str(p)).splitlines()
-           errors=[x for x in rows if 'upstream timed out' in x or '" 504 ' in x]
-           if errors: print('CHECK',len(errors),collections.Counter(route(x) for x in errors[-250:]).most_common(),[re.findall(r'\d\d:\d\d:\d\d',x)[:1] for x in errors[-3:]])
-           if 'access' in p.name:print('CHECK',collections.Counter(route(x) for x in rows[-1500:]).most_common())
-          print('CHECK',run('uptime').split('load average:')[-1])
-          print('CHECK',run('curl','-sS','--max-time','80','-w',' %{http_code} %{time_total}','https://avtocena.com/api/health')[:245])
+          def run(*args):return sp.check_output(args,text=True).strip()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+          print('CHECK',port,run('uptime').split('load average:')[-1],flush=True)
+          for i in range(4):
+           print('CHECK',run('docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}}').splitlines()[:3],flush=True)
+           res=sp.run(['curl','-fsS','--max-time','8','-H','Host: avtocena.com','http://127.0.0.1:'+port+'/api/health'],capture_output=True,text=True)
+           print('CHECK',res.returncode,json.loads(res.stdout)['releaseSha'] if res.returncode==0 else 'timeout',flush=True)
+           time.sleep(2)
           PY
