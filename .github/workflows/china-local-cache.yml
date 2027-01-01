@@ -1,0 +1,40 @@
+name: Retain current and rollback China local caches
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/china-local-cache.yml]
+  workflow_run:
+    workflows: ['China independent daily - accepted source and retained image']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '37 4,16 * * *'
+concurrency:
+  group: catalog-next-china-local-cache
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/operations/regcloud-staging-known-hosts
+            scripts/operations/china-local-cache.py
+          sparse-checkout-cone-mode: false
+      - name: Verify published pair and isolated local caches
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' < scripts/operations/china-local-cache.py
