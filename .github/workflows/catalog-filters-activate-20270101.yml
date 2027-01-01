@@ -274,6 +274,15 @@ jobs:
             v=get(p,'/api/catalog/search?market='+m)
             print('OTHER',m,len(v.get('items',[])),flush=True)
             assert v.get('items')
+           for route in ['/cars/china','/cars/green?stock=green','/cars/korea','/cars/europe','/cars']:
+            assert len(get(p,route,True))>5000
+           for sample in range(6):
+            time.sleep(10)
+            start=time.monotonic()
+            assert get(p,'/api/health')['releaseSha']==sha
+            elapsed=time.monotonic()-start
+            print('READINESS',sample,round(elapsed,2),flush=True)
+            assert elapsed<10
            assert conf.read_text()==old
            new=old.replace('proxy_pass http://127.0.0.1:'+port+';',f'proxy_pass http://127.0.0.1:{p};')
            assert new!=old
