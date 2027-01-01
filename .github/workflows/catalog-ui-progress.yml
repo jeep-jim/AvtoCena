@@ -1,0 +1,35 @@
+name: Read-only catalog UI transfer progress
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/catalog-ui-progress.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Measure allocated blocks and Docker references
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=4 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -' <<'PY'
+          from pathlib import Path
+          import subprocess,time,json
+          for _ in range(2):
+           print('TRANSFER',[p.stat().st_size for p in Path('/var/lib/avtocena-aleado').glob('tmp*/verified.zip')])
+           print('HEALTH',json.loads(subprocess.check_output(['curl','-fsS','--max-time','12','https://avtocena.com/api/health']))['releaseSha'])
+           time.sleep(4)
+          PY
