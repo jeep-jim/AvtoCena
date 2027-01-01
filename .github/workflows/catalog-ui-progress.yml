@@ -38,11 +38,9 @@ jobs:
           for p in Path('/var/log/nginx').glob('*.log'):
            rows=run('tail','-n','20000',str(p)).splitlines()
            errors=[x for x in rows if 'upstream timed out' in x or '" 504 ' in x]
+           for x in errors[-12:]:
+            print('CHECK',re.findall(r'\d\d:\d\d:\d\d',x)[:1],route(x),re.findall('market=(china|japan|green|europe|korea|uae|georgia)',x)[:2],('aleado' if '/offer/aleado' in x else 'regular'),re.findall('127.0.0.1:([0-9]+)',x)[:1])
            if errors: print('CHECK',len(errors),collections.Counter(route(x) for x in errors[-250:]).most_common(),[re.findall(r'\d\d:\d\d:\d\d',x)[:1] for x in errors[-3:]])
            if 'access' in p.name:print('CHECK',collections.Counter(route(x) for x in rows[-1500:]).most_common())
           print('CHECK',run('uptime').split('load average:')[-1])
-          for x in errors[-12:]:
-           m=re.search(r'/cars/offer/([a-zA-Z0-9_-]+)',x)
-           print('CHECK',re.findall(r'\d\d:\d\d:\d\d',x)[:1],route(x),re.findall('market=(china|japan|green|europe|korea|uae|georgia)',x)[:2],('aleado' if m and m[1].startswith('aleado') else 'regular'),re.findall('127.0.0.1:([0-9]+)',x)[:1])
-          
           PY
