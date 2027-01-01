@@ -85,6 +85,7 @@ jobs:
         env:
           REPRICE_M1: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[reprice-m1-2027]') }}
           TRIGGER: ${{ github.event_name }}
+          RECOVER_SOLD: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Recover Aleado sold slot 2027-01-01 with receipt guard' }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -101,6 +102,10 @@ jobs:
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
           if [[ "$TRIGGER" == push && "$REPRICE_M1" == true ]]; then mode=reprice; TRIGGER=reprice; fi
+          if [[ "$TRIGGER" == push && "$RECOVER_SOLD" == true && "$(TZ=Asia/Krasnoyarsk date +%F)" == 2027-01-01 ]]; then
+            mode=sold
+            TRIGGER=recover_sold
+          fi
           cd runtime
           (cd tools/aleado && python3 -m unittest test_prepare)
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-japan.test.ts
@@ -213,7 +218,7 @@ jobs:
            if local<first:slot=(first-dt.timedelta(days=1)).replace(day=15)
            else:slot=first.replace(day=15) if local>=first.replace(day=15) else first
            return last>=int(slot.timestamp())
-          if 'EVENT_KIND'=='schedule' and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
+          if 'EVENT_KIND' in ('schedule','recover_sold') and mode=='sold' and sold_already_published(previous.parent/'section-times.json',int(time.time())):
            print('ALEADO_SOLD_NOT_DUE',flush=True)
            sys.exit(0)
           if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
