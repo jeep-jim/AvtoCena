@@ -24,61 +24,17 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const width of [390,1440]){
+          for(const width of [1440,1024,900]){
           const page=await b.newPage({viewport:{width,height:900}});
           page.setDefaultTimeout(12000);
           await page.goto('https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});
           await page.waitForTimeout(3000);
           const action=async l=>l.first().click({timeout:9000});
           console.log('VIEW',width,await page.title(),await page.locator('.ac-catalog-sticky-sentinel').count());
-          let menu=page.locator('nav.ac-catalog-sticky');
-          await page.evaluate(()=>window.scrollTo({top:window.scrollY+document.querySelector('.ac-catalog-sticky-sentinel').getBoundingClientRect().top+480,behavior:'instant'}));
-          await menu.waitFor({state:'visible'});
-          let gap=await page.evaluate(()=>document.querySelector('.ac-catalog-sticky').getBoundingClientRect().top-document.querySelector('.ac-public-header').getBoundingClientRect().bottom);
-          console.log('GAP',width,gap);
-          
-          await action(menu.locator('.ac-sort-select>button'));
-          let sort=menu.locator('.ac-filter-dropdown');
-          await sort.waitFor();
-          
-          const last=await sort.locator('button').last().boundingBox();
-          console.log('SORT',width,last.y+last.height,await sort.locator('button').last().innerText());
-          
-          await page.keyboard.press('Escape');
-          console.log('BOT',width,await page.locator('.ab-fab').isVisible());
-          if(width===390){
-          
-          await action(menu.locator('.ac-catalog-sticky-icon'));
-          const sheet=page.locator('.ac-mobile-filter-sheet');
-          await sheet.waitFor();
-          await action(sheet.locator('.ac-catalog-city-filter button'));
-          await page.getByText('Выбрать город',{exact:true}).waitFor();
-          const left=await page.getByText('Не выбирать город',{exact:true}).boundingBox(),right=await page.getByText('Выбрать город',{exact:true}).boundingBox();
-          console.log('CITY',left.y===right.y,left.x<right.x,await page.getByRole('button',{name:'Новокузнецк',exact:true}).count());
-          await action(page.locator('[data-city-picker] button').first());
-          await page.waitForTimeout(400);
-          if(!await sheet.isVisible())await action(menu.locator('.ac-catalog-sticky-icon'));
-          await action(sheet.locator('input[name="make"] + button'));
-          const brand=page.getByRole('dialog',{name:'Выбор марки'});
-          await brand.waitFor();
-          console.log('BRAND',await brand.getByText(/Марка автомобиля/).count(),await brand.locator('input').first().isVisible());
-          await action(brand.getByText('Применить'));
-          await page.waitForTimeout(400);
-          console.log('MODEL',await sheet.locator('input[aria-label="Модель автомобиля"] + svg').count());
-          await action(sheet.locator('[aria-label="Модель автомобиля"]'));
-          await page.locator('[data-model-picker]').waitFor();
-          
-          await action(page.locator('[data-model-picker]').getByText('Применить'));
-          await page.waitForTimeout(400);
-          await action(sheet.locator('input[name="drive"] + button'));
-          console.log('DRIVE',await sheet.getByText('2 WD').count(),await sheet.getByText('4 WD').count());
-          }
-          if(width===390){
-          await page.goto('https://avtocena.com/cars',{waitUntil:'domcontentloaded'});
-          await page.waitForTimeout(2000);
-          await action(page.locator('.ac-footer-autobot'));
-          await page.waitForTimeout(500);
-          console.log('FOOTER',await page.evaluate(()=>localStorage.getItem('avtocena.autobot.hide-launcher.v1')));
+          for(const y of [0,1200,3600]){
+          await page.evaluate(y=>window.scrollTo(0,y),y);
+          await page.waitForTimeout(800);
+          console.log('DESKTOP',width,await page.evaluate(()=>[scrollY,...['.ac-public-header','.ac-catalog-sticky-sentinel','.ac-catalog-sticky','.ac-catalog-sidebar','.ac-catalog-filter-panel','.ac-sort-select'].map(s=>{let a=document.querySelector(s);return a?[s,getComputedStyle(a).position,...['top','bottom'].map(k=>a.getBoundingClientRect()[k])].join(','):s+' none'})].join(' ')));
           }
           await page.close();
           }
