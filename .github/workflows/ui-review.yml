@@ -24,7 +24,6 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          console.log('CHECK',await (await fetch('https://avtocena.com/api/health')).json().then(v=>[v.releaseSha,v.ok]));
           for(const width of [390,1440]){
           const p=await b.newPage({viewport:{width,height:850},hasTouch:width<500});p.setDefaultTimeout(8000);
           await p.goto('https://avtocena.com/cars?city=novokuznetsk',{waitUntil:'domcontentloaded'});await p.waitForTimeout(2500);
