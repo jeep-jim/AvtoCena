@@ -34,13 +34,12 @@ jobs:
            if not m:return 'unknown'
            p=m[1]
            return next((x for x in ['/api/health','/api/catalog/brand-logo','/api/catalog/search','/api/catalog/models','/api/catalog/brand-counts','/api/catalog','/cars/offer','/cars','/_next','/brand-logos','/api/'] if p.startswith(x)),'other')
-          print('CHECK',json.loads(run('curl','-fsS','--max-time','20','https://avtocena.com/api/health'))['releaseSha'])
+          print('CHECK',run('docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}}')[:180])
           for p in Path('/var/log/nginx').glob('*.log'):
            rows=run('tail','-n','20000',str(p)).splitlines()
            errors=[x for x in rows if 'upstream timed out' in x or '" 504 ' in x]
-           for x in errors[-12:]:
-            print('CHECK',re.findall(r'\d\d:\d\d:\d\d',x)[:1],route(x),re.findall('market=(china|japan|green|europe|korea|uae|georgia)',x)[:2],('aleado' if '/offer/aleado' in x else 'regular'),re.findall('127.0.0.1:([0-9]+)',x)[:1])
            if errors: print('CHECK',len(errors),collections.Counter(route(x) for x in errors[-250:]).most_common(),[re.findall(r'\d\d:\d\d:\d\d',x)[:1] for x in errors[-3:]])
            if 'access' in p.name:print('CHECK',collections.Counter(route(x) for x in rows[-1500:]).most_common())
           print('CHECK',run('uptime').split('load average:')[-1])
+          print('CHECK',run('curl','-sS','--max-time','80','-w',' %{http_code} %{time_total}','https://avtocena.com/api/health')[:245])
           PY
