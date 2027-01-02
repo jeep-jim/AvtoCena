@@ -47,8 +47,12 @@ jobs:
           data=logs.stdout+logs.stderr
           print('PROBE categories',Counter(re.findall(r'(?i)\b(?:[A-Za-z]*Error|SQLITE_\w+|ECONN\w+|ETIMEDOUT|ENOENT|EACCES|ChunkLoadError|ENOMEM|timeout|failed to find server action)\b',data)).most_common(15))
           print('PROBE frames',Counter(re.findall(r'at ([a-zA-Z0-9_.]{3,52}) \(',data)).most_common(10))
+          msgs=[re.sub(r'[^a-zA-Zа-яА-Я :_\-]',' ',x)[:90] for x in data.splitlines() if 'Error' in x and not re.search(r'(?i)token|password|cookie|secret|authorization|@|https:|bearer|key=',x)]
+          print('PROBE messages',Counter(msgs).most_common(5))
+          print('PROBE digests',Counter(re.findall(r"digest: ['\"]?(\d+)",data)).most_common(6))
+          print('PROBE lognames',[x.name for x in Path('/var/log/nginx').glob('*access*')][:8])
           for f in Path('/var/log/nginx').glob('*access*.log'):
-           lines=sp.check_output(['tail','-n','80000',str(f)],text=True,errors='replace').splitlines()
+           lines=sp.check_output(['tail','-n','350000',str(f)],text=True,errors='replace').splitlines()
            hits=[x for x in lines if '/cars/offer/49b396ade3c20ac3ce557bb4' in x]
            if hits:print('PROBE Peugeot statuses',Counter(re.findall(r'HTTP/[\d.]+" (\d+)', '\n'.join(hits))), 'rsc',sum('_rsc=' in x for x in hits))
           for route in ['/api/health','/cars','/cars/offer/49b396ade3c20ac3ce557bb4/peugeot-2008-2014?market=china&preparedCut=gen_china_53172683670_1']:
