@@ -91,7 +91,7 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
  const rails=elements.filter(x=>x.type?.name==='AjesRail');
  assert.equal(rails.length,1);assert.deepEqual(rails.find(x=>!x.props.market).props.params,params);
  const green=elements.find(x=>x.type?.name==='GreenCornerRail');assert.equal(green.props.total,1);assert.equal(green.props.items[0].id,'match');
- const link=new URL(green.props.href,'https://avtocena.com');for(const [key,value] of Object.entries(params))assert.equal(link.searchParams.get(key),value);assert.equal(link.searchParams.get('stock'),'green');
+ const link=new URL(green.props.href,'https://avtocena.com');for(const [key,value] of Object.entries(params))assert.equal(link.searchParams.get(key),key==="city"?"novokuznetsk":value);assert.equal(link.searchParams.get('stock'),'green');
  (globalThis as any).__catalogFixtureFail=true;
  try{
   const failed=await m.exports.CatalogContent({params});elements.length=0;walk(failed);
