@@ -7,20 +7,21 @@ import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 const playwright=await import(process.env.PLAYWRIGHT_MODULE||createRequire(import.meta.url).resolve('playwright'));const {chromium}=playwright.default||playwright;
 const out='/tmp/avtocena-autobot-session';fs.mkdirSync(out,{recursive:true});
-await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Autobot} from './apps/web/components/autobot/Autobot';createRoot(document.getElementById('root')).render(<Autobot/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,external:['/autobot/*'],platform:'browser',jsx:'automatic',outfile:out+'/app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'navigation',setup(b){b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:process.cwd(),contents:a.path==='next/link'?`import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children);}`:`export const usePathname=()=>location.pathname;export const useRouter=()=>({push:()=>{},back:()=>{},refresh:()=>{}});`}));}}]});
+await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Autobot} from './apps/web/components/autobot/Autobot';createRoot(document.getElementById('root')).render(<Autobot/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,external:['/autobot/*'],platform:'browser',jsx:'automatic',outfile:out+'/app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'navigation',setup(b){b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:process.cwd(),contents:a.path==='next/link'?`import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children);}`:`export const useSearchParams=()=>new URLSearchParams(location.search);export const usePathname=()=>location.pathname;export const useRouter=()=>({push:()=>{},back:()=>{},refresh:()=>{}});`}));}}]});
 const utilities=await postcss([tailwindcss({content:['apps/web/components/autocalc/AutoCalcPage.tsx','apps/web/components/home/CitySelector.tsx','apps/web/components/catalog/InlineOfferParameters.tsx','apps/web/components/autocalc/KnowledgeSuggestions.tsx']}),autoprefixer]).process('@tailwind base;@tailwind components;@tailwind utilities;:root{--ac-surface:#202b38;--ac-surface-2:#2c3849;--ac-border:#ffffff22;--ac-text:#fff;--ac-muted:#abb5c3}',{from:undefined});
 fs.writeFileSync(out+'/app.css',utilities.css+'\n'+fs.readFileSync(out+'/app.css','utf8'));
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox']});
+browser.on('context',c=>c.on('page',p=>p.on('pageerror',e=>console.log('PROBE error',e.message.slice(0,150)))));
 try{
  const context=await browser.newContext();let sent;let sendCount=0;let formMode=false;let calculationBody;
  const formSeed={make:'Honda',model:'Fit',market:'japan',currency:'RUB',price:'1000',city:'Кемерово',draft:{year:'2023',productionMonth:'6',fuel:'petrol',engineCc:'1496',powerHp:'110',vehicleCategory:'M1'}};
  await context.route('https://autobot.test/**',route=>{const u=new URL(route.request().url());
  if(u.pathname==='/api/autobot'){if(route.request().method()==='POST'){sendCount++;sent=route.request().postDataJSON();return route.fulfill({json:{text:'Город — Омск.',cards:[],sources:[{title:'Лишний источник',url:'https://unrequested.test/source'}]}});}return route.fulfill({json:{connected:true}});}
  if(u.pathname.startsWith('/api/'))return route.fulfill({status:403,json:{}});
- if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(out+'/app.js','utf8')});
+ if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync(out+'/app.js','utf8')});
  if(u.pathname==='/app.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(out+'/app.css','utf8')});
- return route.fulfill({contentType:'text/html',body:'<!doctype html><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});});
- const page=await context.newPage();await page.goto('https://autobot.test/cars');await page.getByRole('button',{name:'Открыть АвтоБота',exact:true}).click();
+ return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});});
+ const page=await context.newPage();page.on('pageerror',e=>console.log('PROBE error',e.message.slice(0,160)));await page.goto('https://autobot.test/cars');await page.getByRole('button',{name:'Открыть АвтоБота',exact:true}).click();
  await page.getByLabel('Сообщение АвтоБоту').fill('Мой город Омск');await page.getByRole('button',{name:'Отправить вопрос'}).click();await page.getByText('Город — Омск.',{exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Лишний источник'}).count(),0);
  await page.getByLabel('Сообщение АвтоБоту').fill('Сколько стоит');await page.reload();await page.getByText('Город — Омск.',{exact:true}).waitFor();assert.equal(await page.getByLabel('Сообщение АвтоБоту').inputValue(),'Сколько стоит');
  await page.getByRole('button',{name:'Отправить вопрос'}).click();await page.getByRole('button',{name:'Отправить вопрос'}).waitFor();assert.ok(sent.history.some(m=>m.text==='Мой город Омск'));
@@ -42,11 +43,18 @@ try{
   if(u.pathname==='/api/autocalc'){calculationBody=route.request().postDataJSON();return route.fulfill({json:{totalRub:1234567,rateDate:'2026-10-19',breakdown:[{title:'Автомобиль',amountRub:1000}],warnings:[]}});}
   if(u.pathname==='/api/autocalc/knowledge')return route.fulfill({json:{models:[],choices:[]}});
   if(u.pathname.startsWith('/api/'))return route.fulfill({status:403,json:{}});
-  if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(out+'/app.js','utf8')});
+  if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync(out+'/app.js','utf8')});
   if(u.pathname==='/app.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(out+'/app.css','utf8')});
-  return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
+  return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
  });
- const phone=await mobile.newPage();await phone.goto('https://autobot.test/cars/offer/test-car');await phone.getByRole('button',{name:'Открыть АвтоБота',exact:true}).tap();
+ async function fromFooter(p){
+   await p.locator('.ab-fab').waitFor({state:'attached'});
+   await p.waitForTimeout(150);
+   assert.equal(await p.locator('.ab-fab').isVisible(),false);
+   assert.equal(await p.locator('dialog.ab-panel').isVisible(),false);
+   await p.evaluate(()=>window.dispatchEvent(new CustomEvent('autobot-open',{detail:{fromFooter:true}})));
+ }
+ const phone=await mobile.newPage();await phone.goto('https://autobot.test/cars/offer/test-car');await fromFooter(phone);
  await phone.getByLabel('Сообщение АвтоБоту').fill('Какой расход?');const before=sendCount;
  await phone.getByRole('button',{name:'Отправить вопрос'}).tap();await phone.getByText('Ответ на первое нажатие',{exact:true}).waitFor();
  assert.equal(sendCount,before+1);assert.equal(await phone.getByLabel('Сообщение АвтоБоту').evaluate(e=>e===document.activeElement),false);
@@ -72,7 +80,7 @@ try{
  await picker.getByLabel('Поиск города').fill('Омск');await picker.getByRole('button',{name:'Выбрать город',exact:true}).tap();
  await form.getByRole('button',{name:'Выбрать город. Сейчас: Омск',exact:true}).waitFor();
  await phone.waitForFunction(()=>{try{return JSON.parse(sessionStorage.getItem('avtocena.autobot.tab.v1')||'{}').messages?.some(m=>m.calculationForm?.city==='Омск');}catch{return false;}});
- await phone.reload();const restoredForm=phone.getByRole('region',{name:'Расчёт автомобиля в чате'});await restoredForm.waitFor();
+ await phone.reload();await phone.locator(".ab-fab").waitFor();assert.equal(await phone.locator("dialog.ab-panel").isVisible(),false);await phone.locator(".ab-fab").tap();const restoredForm=phone.getByRole('region',{name:'Расчёт автомобиля в чате'});await restoredForm.waitFor();
  assert.equal(await restoredForm.getByLabel('Валюта',{exact:true}).inputValue(),'RUB');await restoredForm.getByRole('button',{name:'Выбрать город. Сейчас: Омск',exact:true}).waitFor();
 
  // A mobile launcher moves only after holding and stays below the header.
@@ -109,13 +117,13 @@ try{
     return route.fulfill(historyUnavailable?{status:503,json:{}}:{json:{revision:'settings-1',canControlPage:scenario.control,pageControl}});
    }
    if(u.pathname==='/api/autobot')return route.fulfill({json:{connected:true}});
-   if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(out+'/app.js','utf8')});
+   if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync(out+'/app.js','utf8')});
    if(u.pathname==='/app.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(out+'/app.css','utf8')});
    if(u.pathname.startsWith('/api/'))return route.fulfill({status:403,json:{}});
-   return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
+   return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
   });
   const staffPage=await staffContext.newPage();await staffPage.goto('https://autobot.test/cars');
-  await staffPage.getByRole('button',{name:'Открыть АвтоБота',exact:true}).click();
+  await fromFooter(staffPage);
   await staffPage.getByRole('button',{name:'Настройки АвтоБота',exact:true}).click();
   assert.equal(await staffPage.getByRole('switch',{name:'Управление сайтом',exact:true}).count(),0,scenario.name);
   assert.equal(await staffPage.getByText('Рабочий чат команды →',{exact:true}).count(),0);
