@@ -1,3 +1,5 @@
+import {CatalogMotion} from "@/components/catalog/CatalogMotion";
+import "../../components/catalog/catalog-motion.css";
 import '@fontsource-variable/onest/wght.css';
 import '../public-typography.css';
 import "../../components/catalog/MobileCatalogDropdowns.css";
@@ -292,7 +294,7 @@ html[data-theme="light"] .ac-public-footer-dealers:focus-visible {
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <span data-public-typography="onest" hidden aria-hidden="true"/><CookieNotice/>
+      <span data-public-typography="onest" hidden aria-hidden="true"/><CookieNotice/><CatalogMotion/>
       <CatalogFilterDisclosureProvider>{children}</CatalogFilterDisclosureProvider>
       <style dangerouslySetInnerHTML={{ __html: publicPageFixes }} />
       <script dangerouslySetInnerHTML={{ __html: priceTrendTapGuard }} />
