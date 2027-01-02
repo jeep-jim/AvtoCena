@@ -1,7 +1,7 @@
 name: Catalog UI review
 on:
   push:
-    branches: [main]
+    branches: [diagnostics/mobile-assistant-0102-1]
     paths: [.github/workflows/ui-review.yml]
 permissions:
   contents: read
@@ -24,8 +24,39 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const route of ['/api/health','/cars?city=novokuznetsk','/cars/green?stock=green','/cars?market=china%7Ckorea','/api/health']){
-          const start=Date.now();try{const res=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(30000)});const raw=await res.text();console.log('CHECK',route,res.status,Date.now()-start,route.includes('health')&&res.ok?JSON.parse(raw).releaseSha:raw.length)}catch(e){console.log('CHECK',route,e.name)}}
+          const origin='https://avtocena.com';
+          const health=async()=>{let t=Date.now();try{const r=await fetch(origin+'/api/health',{signal:AbortSignal.timeout(25000)});console.log('PROBE health',r.status,Date.now()-t,(await r.json()).releaseSha)}catch(e){console.log('PROBE health',e.name)}};
+          await health();
+          for(const width of [390,1440]){
+          const p=await b.newPage({viewport:{width,height:860},hasTouch:width===390});
+          p.setDefaultTimeout(30000);
+          try{
+          let calls=0;
+          p.on('request',r=>{if(new URL(r.url()).pathname==='/api/autobot')calls++});
+          await p.goto(origin+'/cars/china',{waitUntil:'domcontentloaded',timeout:90000});
+          await p.waitForTimeout(3500);
+          const bot=p.locator('.ab-fab').first(),panel=p.locator('dialog.ab-panel');
+          assert.equal(await p.locator('html[data-ac-motion]').count(),0);
+          assert.equal(await p.getByRole('switch',{name:/Анимации/}).count(),0);
+          assert.equal(await bot.count(),1);
+          console.log('PROBE',width,'launcher',await bot.isVisible(),'requests',calls);
+          assert.equal(await bot.isVisible(),width>899);
+          assert.equal(await panel.isVisible(),false);
+          if(width===390){
+          assert.equal(calls,0);
+          const footer=p.locator('footer').getByText(/автобот/i).first();
+          await footer.click();
+          await panel.waitFor();
+          console.log('PROBE footer opened',await panel.isVisible());
+          await p.reload({waitUntil:'domcontentloaded',timeout:90000});
+          await p.waitForTimeout(2500);
+          assert.equal(await panel.isVisible(),false);
+          console.log('PROBE mobile dialog stayed closed on reload');
+          }
+          }catch(e){console.log('PROBE fail',width,e.message.slice(0,150));process.exitCode=1}
+          await p.close()
+          }
+          await health();
           }finally{await b.close()}
           JS
           node /tmp/check/check.mjs
