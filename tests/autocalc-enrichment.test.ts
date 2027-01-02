@@ -5,6 +5,7 @@ import {extractKnownSource} from '../apps/web/lib/autocalc/load';
 import {sourceIdentity} from '../apps/web/lib/autocalc/sources';
 test('DubiCars real listing: exact power, gallery and price; rounded litres stay unresolved',async()=>{
  const data=await extractKnownSource(readFileSync('tests/fixtures/autocalc/dubicars-977430.html','utf8'),'https://www.dubicars.com/2020-hyundai-kona-hyundai-kona-gcc-specs-2020-mid-option-gls-20l-in-excellent-condition-977430.html');
+ console.log("DEBUG",data.draft.powerHp,data.draft.year,data.market,data.price,data.images.length,data.notes, (await import('../apps/web/lib/catalog/offer-quality')).isCatalogYearAllowed(2020,'uae'));
  assert.equal(data.draft.powerHp,'150');assert.equal(data.draft.fuel,'petrol');assert.equal(data.price,'7900');assert.equal(data.currency,'USD');assert.equal(data.images.length,15);assert.equal(data.draft.engineCc,undefined);assert.match(data.notes?.join(' ')||'',/2 L/);
 });
 test('AutoScout detail uses own vehicle and public price, not registration as manufacture date',async()=>{

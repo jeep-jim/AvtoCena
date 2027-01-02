@@ -112,7 +112,7 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
    const cards=elements.find(x=>x.type?.name==='CatalogLoadMore');assert.ok(cards,source);assert.equal(cards.props.initialCount,1);
    assert.equal(cards.props.query.market,'china');assert.equal(cards.props.query.powerTo,160);
    assert.equal(elements.some(x=>x.type?.name==='AjesRail'),false);
-   const {q,options}=independentCalls.at(-1);assert.equal(options.unsupported,false);assert.equal(q.city,'Новокузнецк');assert.equal(q.page,2);
+   const {q,options}=independentCalls.at(-1);assert.equal(options.unsupported,false);assert.equal(q.city,'novokuznetsk');assert.equal(q.page,2);
   }
   assert.equal(independentCalls.length,2);
   elements.length=0;walk(await m.exports.CatalogContent({params:{market:'japan',source:'existing',stock:'all'}}));
