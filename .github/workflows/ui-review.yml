@@ -1,7 +1,7 @@
 name: Catalog UI review
 on:
   push:
-    branches: [main]
+    branches: [diagnostics/catalog-motion-0102-5]
     paths: [.github/workflows/ui-review.yml]
 permissions:
   contents: read
@@ -24,8 +24,48 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const route of ['/api/health','/cars?city=novokuznetsk','/cars/green?stock=green','/cars?market=china%7Ckorea','/api/health']){
-          const start=Date.now();try{const res=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(30000)});const raw=await res.text();console.log('CHECK',route,res.status,Date.now()-start,route.includes('health')&&res.ok?JSON.parse(raw).releaseSha:raw.length)}catch(e){console.log('CHECK',route,e.name)}}
+          const origin='https://avtocena.com';
+          const health=async()=>{let t=Date.now();try{const r=await fetch(origin+'/api/health',{signal:AbortSignal.timeout(25000)});console.log('PROBE health',r.status,Date.now()-t,(await r.json()).releaseSha)}catch(e){console.log('PROBE health',e.name)}};
+          await health();
+          for(const width of [390,1440]){
+          const p=await b.newPage({viewport:{width,height:860},hasTouch:width===390});
+          p.setDefaultTimeout(30000);
+          try{
+          await p.addInitScript(()=>{
+          console.log('MOTION document',location.pathname.slice(0,45));
+          document.addEventListener('click',e=>{let a=e.target.closest('a');if(a)console.log('MOTION tap',a.pathname.slice(0,65),a.target,a.closest('article')!=null)},true);
+          const base=Element.prototype.animate;
+          Element.prototype.animate=function(...args){console.log('MOTION',this.tagName,args[1]?.duration);return base.apply(this,args)};
+          document.addEventListener('animationstart',e=>{if(e.animationName==='ac-open-panel')console.log('MOTION panel')});
+          });
+          p.on('console',msg=>{if(msg.text().startsWith('MOTION'))console.log('PROBE',width,msg.text())});
+          p.on('pageerror',e=>console.log('PROBE error',e.message.slice(0,110)));
+          await p.goto(origin+'/cars/china',{waitUntil:'domcontentloaded',timeout:120000});
+          await p.waitForSelector('html[data-ac-motion="on"]');
+          const link=p.locator('article a[href*="/cars/offer/"]').first();
+          const toggle=p.locator('button[role=switch]').filter({hasText:'Анимации'}).first();
+          if(width===390){
+          await p.locator('.ac-filter-more-button').first().click();
+          await p.waitForTimeout(350);
+          await p.locator('.ac-mobile-filter-sheet [data-ac-mobile-close]').first().click();
+          await p.waitForTimeout(300);
+          }
+          await link.scrollIntoViewIfNeeded();await p.waitForTimeout(500);
+          await link.click();await p.waitForURL('**/cars/offer/**');await p.locator('.ac-offer-page').first().waitFor();
+          await p.waitForTimeout(700);console.log('PROBE detail',width,p.url().slice(0,92),await p.locator('.ac-offer-page button[aria-label="Открыть фотографии автомобиля"]').count(),await p.evaluate(()=>document.querySelector('.ac-offer-page button[aria-label="Открыть фотографии автомобиля"]')?.getBoundingClientRect().top));
+          await p.goBack({waitUntil:'domcontentloaded'});
+          await link.waitFor();await p.waitForTimeout(700);
+          console.log('PROBE back',width,await link.isVisible());
+          await toggle.click();await p.waitForSelector('html:not([data-ac-motion])');
+          await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(1800);
+          console.log('PROBE off',width,await toggle.getAttribute('aria-checked'),await p.locator('html').getAttribute('data-ac-motion'));
+          await toggle.click();await p.waitForSelector('html[data-ac-motion="on"]');
+          await p.emulateMedia({reducedMotion:'reduce'});await p.waitForSelector('html:not([data-ac-motion])');
+          console.log('PROBE reduced',width,await toggle.isDisabled());
+          }catch(e){console.log('PROBE fail',width,e.message.slice(0,110));process.exitCode=1}
+          await p.close()
+          }
+          await health();
           }finally{await b.close()}
           JS
           node /tmp/check/check.mjs
