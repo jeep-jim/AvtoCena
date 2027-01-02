@@ -7,7 +7,7 @@ import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 const playwright=await import(process.env.PLAYWRIGHT_MODULE||createRequire(import.meta.url).resolve('playwright'));const {chromium}=playwright.default||playwright;
 const out='/tmp/avtocena-autobot-session';fs.mkdirSync(out,{recursive:true});
-await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Autobot} from './apps/web/components/autobot/Autobot';createRoot(document.getElementById('root')).render(<Autobot/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,external:['/autobot/*'],platform:'browser',jsx:'automatic',outfile:out+'/app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'navigation',setup(b){b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:process.cwd(),contents:a.path==='next/link'?`import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children);}`:`export const usePathname=()=>location.pathname;export const useRouter=()=>({push:()=>{},back:()=>{},refresh:()=>{}});`}));}}]});
+await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Autobot} from './apps/web/components/autobot/Autobot';createRoot(document.getElementById('root')).render(<Autobot/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,external:['/autobot/*'],platform:'browser',jsx:'automatic',outfile:out+'/app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'navigation',setup(b){b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({resolveDir:process.cwd(),contents:a.path==='next/link'?`import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children);}`:`export const useSearchParams=()=>new URLSearchParams(location.search);export const usePathname=()=>location.pathname;export const useRouter=()=>({push:()=>{},back:()=>{},refresh:()=>{}});`}));}}]});
 const utilities=await postcss([tailwindcss({content:['apps/web/components/autocalc/AutoCalcPage.tsx','apps/web/components/home/CitySelector.tsx','apps/web/components/catalog/InlineOfferParameters.tsx','apps/web/components/autocalc/KnowledgeSuggestions.tsx']}),autoprefixer]).process('@tailwind base;@tailwind components;@tailwind utilities;:root{--ac-surface:#202b38;--ac-surface-2:#2c3849;--ac-border:#ffffff22;--ac-text:#fff;--ac-muted:#abb5c3}',{from:undefined});
 fs.writeFileSync(out+'/app.css',utilities.css+'\n'+fs.readFileSync(out+'/app.css','utf8'));
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox']});
@@ -46,7 +46,14 @@ try{
   if(u.pathname==='/app.css')return route.fulfill({contentType:'text/css',body:fs.readFileSync(out+'/app.css','utf8')});
   return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
  });
- const phone=await mobile.newPage();await phone.goto('https://autobot.test/cars/offer/test-car');await phone.getByRole('button',{name:'Открыть АвтоБота',exact:true}).tap();
+ async function fromFooter(p){
+   await p.locator('.ab-fab').waitFor({state:'attached'});
+   await p.waitForTimeout(150);
+   assert.equal(await p.locator('.ab-fab').isVisible(),false);
+   assert.equal(await p.locator('dialog.ab-panel').isVisible(),false);
+   await p.evaluate(()=>window.dispatchEvent(new CustomEvent('autobot-open',{detail:{fromFooter:true}})));
+ }
+ const phone=await mobile.newPage();await phone.goto('https://autobot.test/cars/offer/test-car');await fromFooter(phone);
  await phone.getByLabel('Сообщение АвтоБоту').fill('Какой расход?');const before=sendCount;
  await phone.getByRole('button',{name:'Отправить вопрос'}).tap();await phone.getByText('Ответ на первое нажатие',{exact:true}).waitFor();
  assert.equal(sendCount,before+1);assert.equal(await phone.getByLabel('Сообщение АвтоБоту').evaluate(e=>e===document.activeElement),false);
@@ -72,7 +79,7 @@ try{
  await picker.getByLabel('Поиск города').fill('Омск');await picker.getByRole('button',{name:'Выбрать город',exact:true}).tap();
  await form.getByRole('button',{name:'Выбрать город. Сейчас: Омск',exact:true}).waitFor();
  await phone.waitForFunction(()=>{try{return JSON.parse(sessionStorage.getItem('avtocena.autobot.tab.v1')||'{}').messages?.some(m=>m.calculationForm?.city==='Омск');}catch{return false;}});
- await phone.reload();const restoredForm=phone.getByRole('region',{name:'Расчёт автомобиля в чате'});await restoredForm.waitFor();
+ await phone.reload();await phone.locator(".ab-fab").waitFor();assert.equal(await phone.locator("dialog.ab-panel").isVisible(),false);await phone.locator(".ab-fab").tap();const restoredForm=phone.getByRole('region',{name:'Расчёт автомобиля в чате'});await restoredForm.waitFor();
  assert.equal(await restoredForm.getByLabel('Валюта',{exact:true}).inputValue(),'RUB');await restoredForm.getByRole('button',{name:'Выбрать город. Сейчас: Омск',exact:true}).waitFor();
 
  // A mobile launcher moves only after holding and stays below the header.
@@ -115,7 +122,7 @@ try{
    return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script>'});
   });
   const staffPage=await staffContext.newPage();await staffPage.goto('https://autobot.test/cars');
-  await staffPage.getByRole('button',{name:'Открыть АвтоБота',exact:true}).click();
+  await fromFooter(staffPage);
   await staffPage.getByRole('button',{name:'Настройки АвтоБота',exact:true}).click();
   assert.equal(await staffPage.getByRole('switch',{name:'Управление сайтом',exact:true}).count(),0,scenario.name);
   assert.equal(await staffPage.getByText('Рабочий чат команды →',{exact:true}).count(),0);
