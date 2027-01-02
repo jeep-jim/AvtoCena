@@ -1,7 +1,7 @@
 name: Catalog UI review
 on:
   push:
-    branches: [main]
+    branches: [diagnostics/page-motion-0102-1]
     paths: [.github/workflows/ui-review.yml]
 permissions:
   contents: read
@@ -24,8 +24,33 @@ jobs:
           import assert from 'node:assert/strict';
           const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
           try {
-          for(const route of ['/api/health','/cars?city=novokuznetsk','/cars/green?stock=green','/cars?market=china%7Ckorea','/api/health']){
-          const start=Date.now();try{const res=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(30000)});const raw=await res.text();console.log('CHECK',route,res.status,Date.now()-start,route.includes('health')&&res.ok?JSON.parse(raw).releaseSha:raw.length)}catch(e){console.log('CHECK',route,e.name)}}
+          const origin='https://avtocena.com';
+          const health=async()=>{let t=Date.now();try{const r=await fetch(origin+'/api/health',{signal:AbortSignal.timeout(25000)});console.log('PROBE health',r.status,Date.now()-t,(await r.json()).releaseSha)}catch(e){console.log('PROBE health',e.name)}};
+          await health();
+          for(const width of [390,1440]){
+          const p=await b.newPage({viewport:{width,height:860},hasTouch:width===390});
+          p.setDefaultTimeout(30000);
+          try{
+          await p.goto(origin+'/cars/china',{waitUntil:'domcontentloaded',timeout:65000});
+          await p.waitForTimeout(2300);
+          const card='article a[href*="/cars/offer/"]';
+          await p.locator(card).first().waitFor();
+          await p.evaluate(()=>{window.long=[];new PerformanceObserver(l=>window.long.push(...l.getEntries().map(e=>[e.startTime,e.duration]))).observe({type:'longtask'})});
+          for(const num of [2,3,2]){
+           const next=p.locator('.ac-pagination a[aria-label="Страница '+num+'"]').first();
+           await next.scrollIntoViewIfNeeded();
+           await p.waitForTimeout(300);
+           const prev=await p.locator(card).first().getAttribute('href');
+           const start=await p.evaluate(()=>performance.now());
+           await next.click();
+           await p.waitForFunction(([s,prev])=>document.querySelector(s)&&document.querySelector(s).getAttribute('href')!==prev,[card,prev]);
+           const result=await p.evaluate(async start=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return [Math.round(performance.now()-start),performance.getEntriesByType('resource').filter(x=>x.startTime>=start&&x.name.startsWith(location.origin+'/cars')&& !x.name.includes('/offer/')).map(x=>[Math.round(x.responseStart-x.requestStart),Math.round(x.duration)]),window.long?.filter(x=>x[0]>=start).map(x=>x[1])]},start);
+           console.log('PROBE page',width,num,JSON.stringify(result));
+          }
+          }catch(e){console.log('PROBE fail',width,e.message.slice(0,110))}
+          await p.close()
+          }
+          await health();
           }finally{await b.close()}
           JS
           node /tmp/check/check.mjs
