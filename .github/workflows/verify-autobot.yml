@@ -36,3 +36,5 @@ jobs:
           path: |
             /tmp/avtocena-autobot-session/structured-answer-desktop.png
           if-no-files-found: ignore
+
+# Compare unchanged live code with the motion candidate
