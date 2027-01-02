@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion:no-preference) {
+ html[data-ac-motion] :is(.ac-filter-dropdown,[data-market-picker],[data-city-picker] section,[data-model-picker]>div,[aria-label="Выбор марки"]>div,.ac-mobile-filter-sheet,.ac-mobile-drawer) {
+  animation:ac-open-panel 155ms cubic-bezier(.2,.8,.25,1);
+  transform-origin:50% 0;
+ }
+ html[data-ac-motion] :is(.ac-mobile-filter-sheet,.ac-mobile-drawer) {transform-origin:50% 100%}
+ html[data-ac-motion] .ac-catalog-sticky-sort .ac-filter-dropdown {transform-origin:95% 0}
+ html[data-ac-motion] :is(.ac-filter-control,.ac-filter-option,.ac-filter-more-button,.ac-catalog-sticky-icon,.ac-mobile-filter-sheet button,.ac-catalog-card>a,.ac-pagination a):active {
+  scale:.982;
+ }
+ @keyframes ac-open-panel {
+  from {opacity:.35;scale:.96}
+  to {opacity:1;scale:1}
+ }
+}
